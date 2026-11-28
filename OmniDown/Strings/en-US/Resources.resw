@@ -93,8 +93,8 @@
   <data name="StatusToastRestartAriaButtonLabel.Text" xml:space="preserve"><value>Restart aria2</value></data>
   <data name="StatusToastCopyButtonLabel.Text" xml:space="preserve"><value>Copy</value></data>
   <data name="NewDownloadDialogTitle" xml:space="preserve"><value>New download</value></data>
-  <data name="LinkTaskTabHeader" xml:space="preserve"><value>Link task</value></data>
-  <data name="TorrentTaskTabHeader" xml:space="preserve"><value>Torrent task</value></data>
+  <data name="LinkTaskTabHeader" xml:space="preserve"><value>Add link</value></data>
+  <data name="TorrentTaskTabHeader" xml:space="preserve"><value>Add torrent</value></data>
   <data name="NewDownloadUrlHeader" xml:space="preserve"><value>Download URL</value></data>
   <data name="NewDownloadUrlPlaceholder" xml:space="preserve"><value>One URL per line</value></data>
   <data name="NewDownloadTaskNameHeader" xml:space="preserve"><value>Task name</value></data>
@@ -669,4 +669,129 @@
   <data name="TrackerEditDialogTitle" xml:space="preserve"><value>Edit Tracker</value></data>
   <data name="TrackerAddressInvalidMessage" xml:space="preserve"><value>Enter a valid UDP, HTTP, HTTPS, WS, or WSS Tracker address.</value></data>
   <data name="TrackerAddressDuplicateMessage" xml:space="preserve"><value>This Tracker already exists in the list.</value></data>
+  <data name="MoveDownloadAction" xml:space="preserve"><value>Move to…</value></data>
+  <data name="MoveDownloadInProgress" xml:space="preserve"><value>Moving download…</value></data>
+  <data name="MoveDownloadCompleted" xml:space="preserve"><value>Download moved.</value></data>
+  <data name="ReplaceDownloadSourceAction" xml:space="preserve"><value>Replace link…</value></data>
+  <data name="ReplacementDownloadLink" xml:space="preserve"><value>Replacement download link</value></data>
+  <data name="ReplaceDownloadSourceConfirm" xml:space="preserve"><value>Replace link</value></data>
+  <data name="ReplaceDownloadSourceCompleted" xml:space="preserve"><value>Download link replaced.</value></data>
+  <data name="NextDownloadMethodsUnavailable" xml:space="preserve"><value>Start Aria2 Next 3.1.2 or later to use this action.</value></data>
+  <data name="MediaChooseTracks" xml:space="preserve"><value>Choose media tracks</value></data>
+  <data name="MediaInspecting" xml:space="preserve"><value>Inspecting media…</value></data>
+  <data name="MediaFinalizing" xml:space="preserve"><value>Finalizing media…</value></data>
+  <data name="MediaLiveNotSupported" xml:space="preserve"><value>Only on-demand HLS and DASH are supported here. This source is live.</value></data>
+  <data name="MediaVideoTrack" xml:space="preserve"><value>Video quality</value></data>
+  <data name="MediaAudioTrack" xml:space="preserve"><value>Audio track</value></data>
+  <data name="MediaSubtitleTrack" xml:space="preserve"><value>Subtitles</value></data>
+  <data name="MediaOutputFormat" xml:space="preserve"><value>Output format</value></data>
+  <data name="MediaStartDownload" xml:space="preserve"><value>Start download</value></data>
+  <data name="MediaTrackNone" xml:space="preserve"><value>None</value></data>
+  <data name="MediaTrackAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="MediaTrackNumber" xml:space="preserve"><value>Track {0}</value></data>
+  <data name="MediaEngineRequired" xml:space="preserve"><value>Start an Aria2 Next engine with media track selection support.</value></data>
+  <data name="MediaProbeFailed" xml:space="preserve"><value>The engine could not inspect this media source.</value></data>
+  <data name="MediaProbeTimedOut" xml:space="preserve"><value>Media inspection took too long. When the task pauses, select Choose media tracks to continue.</value></data>
+  <data name="MediaInlineProbeTimedOut" xml:space="preserve"><value>Media inspection took too long.</value></data>
+  <data name="MediaRetryInspection" xml:space="preserve"><value>Retry inspection</value></data>
+  <data name="MediaAddSeparately" xml:space="preserve"><value>Add each media link separately to choose its tracks.</value></data>
+  <data name="TaskDetailsSplitInput.Header" xml:space="preserve"><value>Splits</value></data>
+  <data name="TaskDetailsConnectionsInput.Header" xml:space="preserve"><value>Maximum connections per server</value></data>
+  <data name="TaskDetailsProxyInput.PlaceholderText" xml:space="preserve"><value>No proxy</value></data>
+  <data name="TaskDetailsProxyInput.AutomationProperties.Name" xml:space="preserve"><value>Task proxy address</value></data>
+  <data name="TaskDetailsApplyOptionsButton.Content" xml:space="preserve"><value>Apply</value></data>
+  <data name="TaskDetailNoFiles" xml:space="preserve"><value>No file details are available.</value></data>
+  <data name="TaskDetailNoSources" xml:space="preserve"><value>No source details are available.</value></data>
+  <data name="TaskDetailFileSelected" xml:space="preserve"><value>Selected</value></data>
+  <data name="TaskDetailFileSkipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="TaskDetailUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="TaskDetailArchivedFile" xml:space="preserve"><value>Saved task record</value></data>
+  <data name="TaskDetailFileMetricsUnknown" xml:space="preserve"><value>{0} downloaded · Size unknown · {1}</value></data>
+  <data name="TaskDetailSourceUsed" xml:space="preserve"><value>In use</value></data>
+  <data name="TaskDetailMediaWaiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="TaskDetailMediaDownloading" xml:space="preserve"><value>Downloading segments</value></data>
+  <data name="TaskDetailMediaRecording" xml:space="preserve"><value>Recording</value></data>
+  <data name="TaskDetailMediaPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="TaskDetailMediaComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="TaskDetailMediaFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="TaskDetailMediaRemoved" xml:space="preserve"><value>Removed</value></data>
+  <data name="TaskDetailMediaMuxed" xml:space="preserve"><value>Video and audio</value></data>
+  <data name="TaskDetailOptionsUnavailable" xml:space="preserve"><value>This task has no editable engine options.</value></data>
+  <data name="TaskDetailOptionsLoading" xml:space="preserve"><value>Loading task options…</value></data>
+  <data name="TaskDetailOptionsReadFailed" xml:space="preserve"><value>Could not load task options. Reopen Options to try again.</value></data>
+  <data name="TaskDetailRequestCredentials" xml:space="preserve"><value>Request credentials: ••••</value></data>
+  <data name="TaskDetailProxyCredentials" xml:space="preserve"><value>Proxy credentials are masked. A proxy with credentials is read-only here.</value></data>
+  <data name="TaskDetailProxyAddressHelp" xml:space="preserve"><value>Enter http://host:port or https://host:port. Leave blank to clear the current proxy.</value></data>
+  <data name="TaskDetailProxyPauseHelp" xml:space="preserve"><value>Connection and proxy settings can be edited while a link download is paused or waiting.</value></data>
+  <data name="TaskDetailInvalidNumber" xml:space="preserve"><value>Check the connection counts and speed limits.</value></data>
+  <data name="TaskDetailInvalidProxy" xml:space="preserve"><value>Enter an HTTP(S) proxy address without credentials, a path, or parameters.</value></data>
+  <data name="TaskDetailOptionsSaved" xml:space="preserve"><value>Task options applied.</value></data>
+  <data name="TaskDetailOptionsNotConfirmed" xml:space="preserve"><value>The engine returned different values. The editor shows the values reported by the engine.</value></data>
+  <data name="TaskDetailOptionsWriteFailed" xml:space="preserve"><value>Could not apply task options.</value></data>
+  <data name="TaskDetailsActivityTab.Text" xml:space="preserve"><value>Activity</value></data>
+  <data name="TaskDetailsActiveConnectionsLabel.Text" xml:space="preserve"><value>Connections</value></data>
+  <data name="TaskDetailsMediaHeading.Text" xml:space="preserve"><value>Media</value></data>
+  <data name="TaskDetailsProgressHeading.Text" xml:space="preserve"><value>Task progress</value></data>
+  <data name="TaskDetailsOptionSourceLabel.Text" xml:space="preserve"><value>Source URL</value></data>
+  <data name="TaskDetailsRefererLabel.Text" xml:space="preserve"><value>Referrer</value></data>
+  <data name="TaskDetailsPrimaryUrlLabel.Text" xml:space="preserve"><value>Primary URL</value></data>
+  <data name="TaskDetailsSourceFilesLabel.Text" xml:space="preserve"><value>Selected / total files</value></data>
+  <data name="TaskDetailsMirrorCountLabel.Text" xml:space="preserve"><value>Mirrors</value></data>
+  <data name="TaskDetailsSourceCountsLabel.Text" xml:space="preserve"><value>In use / queued</value></data>
+  <data name="TaskDetailsSourceStateLabel.Text" xml:space="preserve"><value>Status</value></data>
+  <data name="TaskDetailsSourceFilesCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="TaskDetailSourceWaiting" xml:space="preserve"><value>Queued</value></data>
+  <data name="TaskDetailsProxyInput.Header" xml:space="preserve"><value>Task proxy</value></data>
+  <data name="TaskDetailFileMetrics" xml:space="preserve"><value>{0} / {1} · {2:0.#}% · {3}</value></data>
+  <data name="BtState.Text" xml:space="preserve"><value>Torrent status</value></data>
+  <data name="BtFiles.Text" xml:space="preserve"><value>Selected / total files</value></data>
+  <data name="BtPeers.Text" xml:space="preserve"><value>Peers / seeds</value></data>
+  <data name="BtUploaded.Text" xml:space="preserve"><value>Uploaded</value></data>
+  <data name="BtRatio.Text" xml:space="preserve"><value>Share ratio</value></data>
+  <data name="BtSeedingTime.Text" xml:space="preserve"><value>Seeding time</value></data>
+  <data name="BtAvailability.Text" xml:space="preserve"><value>Availability</value></data>
+  <data name="BtCurrentTracker.Text" xml:space="preserve"><value>Current Tracker</value></data>
+  <data name="BtEditTrackers.Text" xml:space="preserve"><value>Edit trackers</value></data>
+  <data name="BtEditWebSeeds.Text" xml:space="preserve"><value>Web seeds</value></data>
+  <data name="BtWebSeeds.Text" xml:space="preserve"><value>Web seeds</value></data>
+  <data name="BtPeersInactive" xml:space="preserve"><value>The task is waiting or paused. Live peers are unavailable.</value></data>
+  <data name="BtDetailsLoading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="BtNoPeers" xml:space="preserve"><value>No peers yet.</value></data>
+  <data name="BtNoTrackers" xml:space="preserve"><value>No trackers.</value></data>
+  <data name="BtReadFailed" xml:space="preserve"><value>Could not retrieve details from the engine.</value></data>
+  <data name="BtTrackerUnsupported" xml:space="preserve"><value>This engine does not support live tracker details or editing.</value></data>
+  <data name="BtWaitingForFiles" xml:space="preserve"><value>Waiting for file selection</value></data>
+  <data name="BtReadingMetadata" xml:space="preserve"><value>Fetching metadata</value></data>
+  <data name="BtSeeding" xml:space="preserve"><value>Seeding</value></data>
+  <data name="BtPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="BtDownloading" xml:space="preserve"><value>Downloading</value></data>
+  <data name="BtChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="BtSelectedFileSummary" xml:space="preserve"><value>{0} / {1} · {2}</value></data>
+  <data name="BtPeerSummary" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="BtNoWebSeeds" xml:space="preserve"><value>None configured</value></data>
+  <data name="BtTrackersInactive" xml:space="preserve"><value>Start the task to see live tracker status and edit trackers or web seeds.</value></data>
+  <data name="BtTrackerWorking" xml:space="preserve"><value>Working</value></data>
+  <data name="BtTrackerUpdating" xml:space="preserve"><value>Updating</value></data>
+  <data name="BtTrackerError" xml:space="preserve"><value>Failed</value></data>
+  <data name="BtTrackerIdle" xml:space="preserve"><value>Not contacted</value></data>
+  <data name="BtTrackerConfigured" xml:space="preserve"><value>Configured</value></data>
+  <data name="BtTrackerCounts" xml:space="preserve"><value>Seeds {0} · Leechers {1}</value></data>
+  <data name="BtTrackerTier" xml:space="preserve"><value>Tier {0}</value></data>
+  <data name="BtSeeder" xml:space="preserve"><value>Seeder</value></data>
+  <data name="BtPeerConnecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="BtPeerConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="BtPeerChokesDownload" xml:space="preserve"><value>Peer chokes download</value></data>
+  <data name="BtPeerChokesUpload" xml:space="preserve"><value>Client chokes upload</value></data>
+  <data name="BtPeerRow" xml:space="preserve"><value>{0} · {1} · ↓ {2}/s · ↑ {3}/s</value></data>
+  <data name="BtPriorityOffItem.Content" xml:space="preserve"><value>Skip</value></data>
+  <data name="BtPriorityHighItem.Content" xml:space="preserve"><value>High</value></data>
+  <data name="BtPriorityTopItem.Content" xml:space="preserve"><value>Top</value></data>
+  <data name="BtPriorityNormalItem.Content" xml:space="preserve"><value>Normal</value></data>
+  <data name="BtFilePriorityComboBox.AutomationProperties.Name" xml:space="preserve"><value>File priority</value></data>
+  <data name="BtOneUrlPerLine" xml:space="preserve"><value>One URL per line</value></data>
+  <data name="BtInvalidUrl" xml:space="preserve"><value>Enter valid tracker or web seed URLs.</value></data>
+  <data name="BtEditTrackerTitle" xml:space="preserve"><value>Edit trackers</value></data>
+  <data name="BtEditWebSeedTitle" xml:space="preserve"><value>Edit web seeds</value></data>
+  <data name="BtEditFailed" xml:space="preserve"><value>Could not apply BitTorrent settings. Check that the task is still editable.</value></data>
+  <data name="TaskDetailApplyBt" xml:space="preserve"><value>Apply</value></data>
 </root>

@@ -1,9 +1,12 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using OmniDown.Controls;
 using OmniDown.Models;
+using OmniDown.Services.Downloads;
 using OmniDown.Services.Engine;
 using OmniDown.Services.Localization;
+using OmniDown.Services.Settings;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,10 +18,98 @@ namespace OmniDown
 {
     public sealed partial class MainWindow
     {
+        private async void TaskDetailsPane_MoveDownloadRequested(object? sender, DownloadTask task)
+        {
+            if (sender is not TaskDetailsPaneControl pane || !CheckNextDownloadMethods())
+            {
+                return;
+            }
+
+            await RunTaskFileOperationAsync(pane, async () =>
+            {
+                string? directory = await ((ISettingsHostActions)this).PickDownloadDirectoryAsync();
+                if (directory is null || string.Equals(directory, task.SaveDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                ShowMessage(Strings.Get("MoveDownloadInProgress"), InfoBarSeverity.Informational);
+                await _downloadCoordinator.MoveDownloadAsync(task, directory);
+                ShowMessage(Strings.Get("MoveDownloadCompleted"), InfoBarSeverity.Success);
+            });
+        }
+
+        private async void TaskDetailsPane_ReplaceDownloadSourceRequested(object? sender, DownloadTask task)
+        {
+            if (sender is not TaskDetailsPaneControl pane || !CheckNextDownloadMethods())
+            {
+                return;
+            }
+
+            await RunTaskFileOperationAsync(pane, async () =>
+            {
+                TextBox link = new()
+                {
+                    Header = Strings.Get("ReplacementDownloadLink"),
+                    Text = task.SourceUri
+                };
+                ContentDialog dialog = new()
+                {
+                    XamlRoot = Content.XamlRoot,
+                    Title = Strings.Get("ReplaceDownloadSourceAction"),
+                    Content = link,
+                    PrimaryButtonText = Strings.Get("ReplaceDownloadSourceConfirm"),
+                    CloseButtonText = Strings.Get("CancelButtonText"),
+                    DefaultButton = ContentDialogButton.Primary
+                };
+                link.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled =
+                    DownloadCoordinator.IsHttpSource(link.Text.Trim()) &&
+                    !string.Equals(link.Text.Trim(), task.SourceUri, StringComparison.Ordinal);
+                dialog.IsPrimaryButtonEnabled = false;
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    return;
+                }
+
+                await _downloadCoordinator.ReplaceDownloadSourceAsync(
+                    task, link.Text.Trim(), _settingsPageViewModel.DownloadSettings.SplitCount);
+                ShowMessage(Strings.Get("ReplaceDownloadSourceCompleted"), InfoBarSeverity.Success);
+            });
+        }
+
+        private bool CheckNextDownloadMethods()
+        {
+            if (SupportsNextDownloadMethods)
+            {
+                return true;
+            }
+
+            ShowMessage(Strings.Get("NextDownloadMethodsUnavailable"), InfoBarSeverity.Warning);
+            return false;
+        }
+
+        private async Task RunTaskFileOperationAsync(TaskDetailsPaneControl pane, Func<Task> operation)
+        {
+            pane.SetFileOperationInProgress(true);
+            try
+            {
+                await operation();
+                await RefreshDownloadsAsync();
+            }
+            catch (Exception ex)
+            {
+                ShowUserError(UserErrorContext.TaskOperation, ex);
+            }
+            finally
+            {
+                pane.SetFileOperationInProgress(false);
+            }
+        }
+
         private async void ResumeTasksButton_Click(object sender, RoutedEventArgs e)
         {
             await RunTaskOperationSetAsync(
-                GetSelectedTasks().Where(IsPausedTask).ToArray(),
+                GetSelectedTasks().Where(task => IsPausedTask(task) && !task.MediaSelectionPending).ToArray(),
                 tasks => _downloadCoordinator.ResumeAsync(tasks),
                 Strings.Get("TasksResumedMessage"));
         }
@@ -107,7 +198,21 @@ namespace OmniDown
                 return;
             }
 
-            if (IsErrorTaskStatus(task.Status))
+            if (task.IsPaused && task.MediaSelectionPending)
+            {
+                if (!_isNewDownloadDialogOpen)
+                {
+                    try
+                    {
+                        await ChooseMediaTracksAsync(task);
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowUserError(UserErrorContext.TaskOperation, ex);
+                    }
+                }
+            }
+            else if (IsErrorTaskStatus(task.Status))
             {
                 await RunTaskOperationAsync(
                     task,
@@ -382,7 +487,7 @@ namespace OmniDown
             }
 
             DownloadTask[] activeTasks = selectedTasks.Where(IsActiveTransferTask).ToArray();
-            DownloadTask[] pausedTasks = selectedTasks.Where(IsPausedTask).ToArray();
+            DownloadTask[] pausedTasks = selectedTasks.Where(task => IsPausedTask(task) && !task.MediaSelectionPending).ToArray();
             DownloadTask[] recoverableTasks = selectedTasks.Where(IsRecoverableTask).ToArray();
             DownloadTask[] sharingTasks = selectedTasks.Where(task => task.IsSharing && task.IsEd2kTransfer).ToArray();
 

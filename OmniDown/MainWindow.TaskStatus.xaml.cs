@@ -183,6 +183,7 @@ namespace OmniDown
                 DownloadSnapshot snapshot = await _downloadCoordinator.RefreshAsync();
                 ShowTaskStatusNotifications();
                 ApplyTaskFilter(_currentTaskFilter);
+                TaskDetailsPane?.RefreshTransferDetails();
                 UpdateDashboard();
                 UpdateGlobalSpeeds(snapshot.DownloadSpeed, snapshot.UploadSpeed);
                 UpdateWidgets(snapshot);
@@ -241,6 +242,7 @@ namespace OmniDown
             bool canShow = _isTaskDetailsPaneOpen && _currentTaskFilter != "Settings";
             TaskDetailsHostColumn.Width = canShow ? new GridLength(360) : new GridLength(0);
             TaskDetailsPane.Visibility = canShow ? Visibility.Visible : Visibility.Collapsed;
+            TaskDetailsPane.RefreshTransferDetails();
         }
 
         private void UpdateTaskDetailsPane()

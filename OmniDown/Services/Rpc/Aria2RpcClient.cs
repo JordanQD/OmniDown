@@ -22,6 +22,10 @@ public sealed class Aria2RpcClient : IDisposable
     {
         Timeout = TimeSpan.FromSeconds(8)
     };
+    private readonly HttpClient _moveClient = new(new HttpClientHandler { UseProxy = false })
+    {
+        Timeout = TimeSpan.FromHours(6)
+    };
     private Uri _endpoint = new("http://127.0.0.1:6800/jsonrpc");
     private string _secret = string.Empty;
     private int _nextRequestId;
@@ -75,21 +79,71 @@ public sealed class Aria2RpcClient : IDisposable
         return SendAsync<Aria2Ed2kSearchResults>("aria2.getEd2kSearchResults", [gid], cancellationToken);
     }
 
-    public async Task<string> AddUriAsync(
+    public Task RemoveEd2kSearchAsync(string gid, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<string>("aria2.removeEd2kSearch", [gid], cancellationToken);
+    }
+
+    public Task<JsonElement> ProbeAsync(string uri, Dictionary<string, object>? options = null)
+    {
+        return SendAsync<JsonElement>("aria2.probe", [uri, options ?? []], CancellationToken.None);
+    }
+
+    public Task<string> MoveDownloadAsync(string gid, string directory)
+    {
+        return SendAsync<string>("aria2.moveDownload", [gid, directory], CancellationToken.None, _moveClient);
+    }
+
+    public Task<Aria2TaskStatus> TellStatusAsync(string gid, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<Aria2TaskStatus>("aria2.tellStatus", [gid, TaskKeys], cancellationToken);
+    }
+
+    public Task<string> RetryMediaAsync(string gid, CancellationToken cancellationToken)
+    {
+        return SendAsync<string>("aria2.retryMedia", [gid], cancellationToken);
+    }
+
+    internal async Task<Aria2BtPeer[]> GetBtPeersAsync(string gid) =>
+        (await SendAsync<JsonElement>("aria2.getPeers", [gid], CancellationToken.None)).Deserialize<Aria2BtPeer[]>() ?? [];
+
+    internal async Task<Aria2BtTracker[]> GetBtTrackersAsync(string gid) =>
+        (await SendAsync<JsonElement>("aria2.getBtTrackers", [gid], CancellationToken.None)).Deserialize<Aria2BtTracker[]>() ?? [];
+
+    internal Task<string> ReplaceBtTrackersAsync(string gid, Aria2BtTrackerConfig[] trackers) =>
+        SendAsync<string>("aria2.replaceBtTrackers", [gid, JsonSerializer.SerializeToElement(trackers)], CancellationToken.None);
+
+    internal Task<string> ReplaceBtWebSeedsAsync(string gid, string[] urls) =>
+        SendAsync<string>("aria2.replaceBtWebSeeds", [gid, urls], CancellationToken.None);
+
+    public Task<JsonElement> ChangeUriAsync(string gid, string[] oldUris, string replacementUri)
+    {
+        return SendAsync<JsonElement>("aria2.changeUri", [gid, 1, oldUris, new[] { replacementUri }], CancellationToken.None);
+    }
+
+    public Task<string> AddUriAsync(
         string uri,
         string? outputFileName,
         string directory,
         int splitCount,
         string? referer = null,
         string? cookie = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Dictionary<string, object>? requestOptions = null,
+        bool requireExistingPath = false)
     {
-        Dictionary<string, string> options = new()
+        Dictionary<string, object> options = requestOptions is null ? [] : new(requestOptions);
+        options["dir"] = directory;
+        options["split"] = Math.Clamp(splitCount, 1, 256).ToString(CultureInfo.InvariantCulture);
+        options["continue"] = requireExistingPath ? "false" : "true";
+        if (requireExistingPath)
         {
-            ["dir"] = directory,
-            ["split"] = Math.Clamp(splitCount, 1, 256).ToString(CultureInfo.InvariantCulture),
-            ["continue"] = "true"
-        };
+            // aria2-next 3.1 verifies its persisted length and validators before
+            // resuming with continue=false. An unmatched existing file is kept.
+            options["allow-overwrite"] = "false";
+            options["auto-file-renaming"] = "false";
+            options["media"] = "file";
+        }
 
         if (!string.IsNullOrWhiteSpace(outputFileName))
         {
@@ -108,7 +162,7 @@ public sealed class Aria2RpcClient : IDisposable
             options["header"] = $"Cookie: {sanitizedCookie}";
         }
 
-        return await SendAsync<string>("aria2.addUri", [new[] { uri }, options], cancellationToken);
+        return SendAsync<string>("aria2.addUri", [new[] { uri }, options], cancellationToken);
     }
 
     public async Task<string> AddTorrentAsync(
@@ -202,6 +256,20 @@ public sealed class Aria2RpcClient : IDisposable
         return SendAsync<object>("aria2.forcePause", [gid], cancellationToken);
     }
 
+    internal async Task StartProbedMediaAsync(
+        string gid, string video, string audio, string subtitles, string container,
+        Dictionary<string, string>? options = null)
+    {
+        options ??= new();
+        options["media-video"] = video;
+        options["media-audio"] = audio;
+        options["media-subtitles"] = subtitles;
+        options["media-format"] = container;
+        options["media-pause-after-probe"] = "false";
+        await ChangeOptionAsync(gid, options);
+        await UnpauseAsync(gid);
+    }
+
     public Task UnpauseAsync(string gid, CancellationToken cancellationToken = default)
     {
         return SendAsync<string>("aria2.unpause", [gid], cancellationToken);
@@ -235,13 +303,16 @@ public sealed class Aria2RpcClient : IDisposable
     public void Dispose()
     {
         _httpClient.Dispose();
+        _moveClient.Dispose();
     }
 
     private async Task<T> SendAsync<T>(
         string method,
         IReadOnlyList<object> methodParameters,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        HttpClient? client = null)
     {
+        client ??= _httpClient;
         List<object> parameters = [];
         if (!string.IsNullOrWhiteSpace(_secret))
         {
@@ -264,14 +335,14 @@ public sealed class Aria2RpcClient : IDisposable
 
         try
         {
-            response = await _httpClient.PostAsync(_endpoint, content, cancellationToken);
+            response = await client.PostAsync(_endpoint, content, cancellationToken);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            AppLogger.Warning("Aria2Rpc", $"timeout method={method} seconds={_httpClient.Timeout.TotalSeconds:0}");
+            AppLogger.Warning("Aria2Rpc", $"timeout method={method} seconds={client.Timeout.TotalSeconds:0}");
             throw new Aria2RpcException(
                 Aria2RpcFailureKind.Timeout,
-                $"aria2 RPC method {method} timed out after {_httpClient.Timeout.TotalSeconds:0} seconds.",
+                $"aria2 RPC method {method} timed out after {client.Timeout.TotalSeconds:0} seconds.",
                 ex);
         }
         catch (HttpRequestException ex)
@@ -376,6 +447,9 @@ public sealed class Aria2RpcClient : IDisposable
             case int value:
                 writer.WriteNumberValue(value);
                 break;
+            case JsonElement value:
+                value.WriteTo(writer);
+                break;
             case string[] values:
                 writer.WriteStartArray();
                 foreach (string value in values)
@@ -394,6 +468,16 @@ public sealed class Aria2RpcClient : IDisposable
 
                 writer.WriteEndObject();
                 break;
+            case Dictionary<string, object> options:
+                writer.WriteStartObject();
+                foreach (KeyValuePair<string, object> option in options)
+                {
+                    writer.WritePropertyName(option.Key);
+                    WriteParameter(writer, option.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
             default:
                 throw new NotSupportedException($"aria2 RPC parameter type {parameter.GetType().Name} is not supported.");
         }
@@ -402,6 +486,16 @@ public sealed class Aria2RpcClient : IDisposable
     private static T ReadResult<T>(JsonElement result)
     {
         Type resultType = typeof(T);
+        if (resultType == typeof(JsonElement))
+        {
+            return (T)(object)result.Clone();
+        }
+
+        if (resultType == typeof(Aria2TaskStatus))
+        {
+            return (T)(object)ReadTaskStatus(result);
+        }
+
         if (resultType == typeof(object))
         {
             return (T)(object)new object();
@@ -467,6 +561,8 @@ public sealed class Aria2RpcClient : IDisposable
             TotalLength = TryGetString(item, "totalLength"),
             CompletedLength = TryGetString(item, "completedLength"),
             DownloadSpeed = TryGetString(item, "downloadSpeed"),
+            Connections = TryGetString(item, "connections"),
+            PieceCount = TryGetString(item, "numPieces"),
             UploadSpeed = TryGetString(item, "uploadSpeed"),
             UploadLength = TryGetString(item, "uploadLength"),
             Seeder = TryGetString(item, "seeder"),
@@ -475,6 +571,9 @@ public sealed class Aria2RpcClient : IDisposable
             BitTorrent = item.TryGetProperty("bittorrent", out JsonElement bitTorrent) ? bitTorrent.Clone() : null,
             Ed2k = item.TryGetProperty("ed2k", out JsonElement ed2k) && ed2k.ValueKind == JsonValueKind.Object
                 ? JsonSerializer.Deserialize<Ed2kTaskInfo>(ed2k.GetRawText())
+                : null,
+            Media = item.TryGetProperty("media", out JsonElement media) && media.ValueKind == JsonValueKind.Object
+                ? JsonSerializer.Deserialize<Aria2MediaStatus>(media)
                 : null,
             Directory = TryGetString(item, "dir"),
             Files = ReadFiles(item)
@@ -494,6 +593,11 @@ public sealed class Aria2RpcClient : IDisposable
         {
             result.Add(new Aria2FileStatus
             {
+                Index = TryGetString(file, "index"),
+                Length = TryGetString(file, "length"),
+                CompletedLength = TryGetString(file, "completedLength"),
+                Selected = TryGetString(file, "selected"),
+                Priority = TryGetString(file, "priority"),
                 Path = TryGetString(file, "path"),
                 Uris = ReadUris(file)
             });
@@ -515,6 +619,7 @@ public sealed class Aria2RpcClient : IDisposable
         {
             result.Add(new Aria2UriStatus
             {
+                Status = TryGetString(uri, "status"),
                 Uri = TryGetString(uri, "uri")
             });
         }
@@ -573,11 +678,14 @@ public sealed class Aria2RpcClient : IDisposable
         "totalLength",
         "completedLength",
         "downloadSpeed",
+        "connections",
+        "numPieces",
         "uploadSpeed",
         "uploadLength",
         "seeder",
         "bittorrent",
         "ed2k",
+        "media",
         "dir",
         "files"
     ];

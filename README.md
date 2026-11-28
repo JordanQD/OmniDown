@@ -6,10 +6,10 @@
 
 **A native WinUI 3 download manager for Windows.**
 
-**Engine compatibility reference versions:** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 2.5.6](https://github.com/AnInsomniacy/aria2-next/releases/tag/v2.5.6)
+**Engine compatibility reference versions:** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 3.1.2](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.2)
 
 > [!NOTE]
-> These are documented compatibility reference versions, not hard-coded version requirements or an exhaustive test matrix. Newer aria2-next releases are available, but full compatibility with them has not been verified for OmniDown.
+> The aria2-next 3.1.2 workflows listed below were tested on Windows x64. Engine selection remains configurable.
 
 OmniDown is a native Windows desktop application built with Windows App SDK, WinUI 3, C#, and XAML. It uses local JSON-RPC to control an aria2 or aria2-next download engine. The UI is native—not an Electron or WebView wrapper.
 
@@ -47,6 +47,8 @@ OmniDown uses WinUI 3 controls and Windows App SDK APIs directly for its desktop
 - Configure global and per-task speed limits, concurrency, connections, and retry behavior
 - Configure BitTorrent trackers, seeding, encryption, proxies, and listening ports
 - Resume interrupted downloads, restore sessions, and clear task history
+- With aria2-next 3.1.2, validate ordinary browser downloads before takeover, move unfinished HTTP(S) or BitTorrent downloads, and resume a single-file HTTP(S) download with a replacement URL
+- Add on-demand HLS or DASH streams from the desktop app or OmniDown Connect, choose tracks, and save as MP4 or MKV
 - Use system notifications, taskbar progress, tray operation, and sleep prevention during downloads
 - Switch between light, dark, and system themes
 - Optionally enable clipboard link detection, protocol associations, a local browser extension API, and Windows widgets
@@ -76,7 +78,13 @@ OmniDown connects only to the RPC service it starts itself on `127.0.0.1`. You c
 
 Engine executables are not checked into Git. For local development, place an executable under `OmniDown/Engines/aria2/win-<architecture>`. Debug builds copy it to the output directory; Release builds and published packages always exclude these binaries. This allows convenient local debugging without accidentally distributing the engine.
 
+For x64 development with aria2-next 3.1.2, import `aria2-next-3.1.2-windows-x86_64.exe` in the app or place it at `OmniDown/Engines/aria2/win-x64/aria2-next.exe`.
+
 OmniDown can check for and install updates to an imported aria2-next engine, but it does not automatically perform the initial engine download. App settings, task cache, and sessions are stored in `%LOCALAPPDATA%\OmniDown`, independently of build output directories. Imported engines live in MSIX `LocalState` and persist across F5/rebuilds under the same package identity, but are removed on normal uninstall. On first launch after an upgrade, engines from the older `%LOCALAPPDATA%\OmniDown\engines` location are migrated into `LocalState`, and the old copies are removed after a successful migration.
+
+### Browser extension
+
+Build the extension locally from the [OmniDown Connect `connect-v2` branch](https://github.com/JordanQD/OmniDown-Extension/tree/connect-v2). In the extension settings, enter the API port and secret from the app's advanced settings. The default port is `16800`. Play an on-demand HLS or DASH stream in your browser, then probe the source and confirm tracks in the extension to add it to the desktop task list.
 
 ## Build from source
 

@@ -167,3 +167,5 @@ UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
 MigrationBackup/
+/.fold11_icon.ico
+/desktop.ini

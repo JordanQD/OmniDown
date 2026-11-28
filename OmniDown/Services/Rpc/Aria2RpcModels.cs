@@ -21,6 +21,9 @@ public sealed record Aria2TaskStatus
     [JsonPropertyName("downloadSpeed")]
     public string DownloadSpeed { get; init; } = "0";
 
+    public string Connections { get; init; } = string.Empty;
+    public string PieceCount { get; init; } = string.Empty;
+
     [JsonPropertyName("uploadSpeed")]
     public string UploadSpeed { get; init; } = "0";
 
@@ -42,11 +45,75 @@ public sealed record Aria2TaskStatus
     [JsonPropertyName("ed2k")]
     public Ed2kTaskInfo? Ed2k { get; init; }
 
+    public Aria2MediaStatus? Media { get; init; }
+
     [JsonPropertyName("dir")]
     public string Directory { get; init; } = string.Empty;
 
     [JsonPropertyName("files")]
     public IReadOnlyList<Aria2FileStatus> Files { get; init; } = [];
+}
+
+public sealed record Aria2MediaStatus
+{
+    [JsonPropertyName("protocol")]
+    public string Protocol { get; init; } = string.Empty;
+
+    [JsonPropertyName("duration")]
+    public string Duration { get; init; } = string.Empty;
+
+    [JsonPropertyName("errorCode")]
+    public string ErrorCode { get; init; } = string.Empty;
+
+    [JsonPropertyName("state")]
+    public string State { get; init; } = string.Empty;
+
+    [JsonPropertyName("live")]
+    public string Live { get; init; } = string.Empty;
+
+    [JsonPropertyName("progress")]
+    public string Progress { get; init; } = string.Empty;
+
+    [JsonPropertyName("downloadedLength")]
+    public string DownloadedLength { get; init; } = string.Empty;
+
+    [JsonPropertyName("error")]
+    public string Error { get; init; } = string.Empty;
+
+    [JsonPropertyName("tracks")]
+    public IReadOnlyList<Aria2MediaTrack> Tracks { get; init; } = [];
+
+    public bool IsLive => Live == "true";
+}
+
+public sealed record Aria2MediaTrack
+{
+    [JsonPropertyName("selected")]
+    public string Selected { get; init; } = string.Empty;
+
+    [JsonPropertyName("width")]
+    public string Width { get; init; } = string.Empty;
+
+    [JsonPropertyName("frameRate")]
+    public string FrameRate { get; init; } = string.Empty;
+
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = string.Empty;
+
+    [JsonPropertyName("language")]
+    public string Language { get; init; } = string.Empty;
+
+    [JsonPropertyName("height")]
+    public string Height { get; init; } = string.Empty;
+
+    [JsonPropertyName("codec")]
+    public string Codec { get; init; } = string.Empty;
+
+    [JsonPropertyName("bandwidth")]
+    public string Bandwidth { get; init; } = string.Empty;
 }
 
 public sealed record Ed2kTaskInfo
@@ -129,11 +196,17 @@ public sealed record Ed2kTaskInfo
 
 public sealed record Aria2VersionInfo
 {
+    [JsonPropertyName("product")]
+    public string Product { get; init; } = string.Empty;
+
     [JsonPropertyName("version")]
     public string Version { get; init; } = string.Empty;
 
     [JsonPropertyName("enabledFeatures")]
     public IReadOnlyList<string> EnabledFeatures { get; init; } = [];
+
+    [JsonPropertyName("mediaFeatures")]
+    public IReadOnlyList<string> MediaFeatures { get; init; } = [];
 }
 
 public sealed record Aria2Ed2kSearchResults
@@ -183,6 +256,14 @@ public sealed record Aria2Ed2kSearchResult
 
 public sealed record Aria2FileStatus
 {
+    public string Priority { get; init; } = string.Empty;
+
+    public string Index { get; init; } = string.Empty;
+
+    public string Length { get; init; } = string.Empty;
+    public string CompletedLength { get; init; } = string.Empty;
+    public string Selected { get; init; } = string.Empty;
+
     [JsonPropertyName("path")]
     public string Path { get; init; } = string.Empty;
 
@@ -192,6 +273,8 @@ public sealed record Aria2FileStatus
 
 public sealed record Aria2UriStatus
 {
+    public string Status { get; init; } = string.Empty;
+
     [JsonPropertyName("uri")]
     public string Uri { get; init; } = string.Empty;
 }

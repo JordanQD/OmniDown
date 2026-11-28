@@ -6,11 +6,34 @@ using Microsoft.UI.Xaml.Media;
 using OmniDown.Services.Localization;
 using OmniDown.Services.Rpc;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
+
+internal sealed record DownloadMediaDetails(string Protocol, string Format, IReadOnlyList<Aria2MediaTrack> Tracks)
+{
+    internal static string GetOutputFormat(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".mp4" => "MP4",
+        ".mkv" => "MKV",
+        ".vtt" => "VTT",
+        _ => string.Empty
+    };
+}
 
 public sealed class DownloadTask : INotifyPropertyChanged
 {
+    internal IReadOnlyList<Aria2FileStatus> DetailFiles { get; set; } = [];
+    internal string DetailConnections { get; set; } = string.Empty;
+    internal IReadOnlyList<Aria2FileStatus>? ArchivedFiles { get; set; }
+    internal Aria2BtDetails? BitTorrentDetails { get; set; }
+    internal bool IsBtRuntimeActive { get; set; }
+    internal bool IsBtSeeder { get; set; }
+    internal long BtUploadedBytes { get; set; }
+    internal int BtPieceCount { get; set; }
+    internal DownloadMediaDetails? MediaDetails { get; set; }
+
     private static readonly SolidColorBrush DefaultNameBrush = new(Colors.Black);
     private static readonly SolidColorBrush DefaultProgressBrush = new(Colors.DodgerBlue);
     private static readonly SolidColorBrush SuccessBrush = new(Colors.ForestGreen);
@@ -30,6 +53,9 @@ public sealed class DownloadTask : INotifyPropertyChanged
     private long _uploadSpeed;
     private string _errorCode = string.Empty;
     private string _errorMessage = string.Empty;
+    private string _mediaState = string.Empty;
+    private string _mediaError = string.Empty;
+    private bool _mediaSelectionPending;
     private bool _isPeerTransfer;
     private bool _isMetadataTransfer;
     private bool _isAria2SessionAttached;
@@ -100,23 +126,65 @@ public sealed class DownloadTask : INotifyPropertyChanged
         }
     }
 
-    public string StatusText => Status.ToLowerInvariant() switch
+    public string StatusText => (MediaSelectionPending, MediaState, Status.ToLowerInvariant()) switch
     {
-        "downloading" => Strings.Get("TaskStatusDownloading"),
-        "waiting" => Strings.Get("TaskStatusWaiting"),
-        "paused" => Strings.Get("TaskStatusPaused"),
-        "pausing" => Strings.Get("TaskStatusPausing"),
-        "resuming" => Strings.Get("TaskStatusResuming"),
-        "completed" => Strings.Get("TaskStatusCompleted"),
-        "sharing" => Strings.Get("TaskStatusSharing"),
-        "error" => Strings.Get("TaskStatusError"),
-        "removed" => Strings.Get("TaskStatusRemoved"),
+        (true, _, "paused") => Strings.Get("MediaChooseTracks"),
+        (true, "probing", _) => Strings.Get("MediaInspecting"),
+        (_, "finalizing", "downloading") => Strings.Get("MediaFinalizing"),
+        (_, _, "downloading") => Strings.Get("TaskStatusDownloading"),
+        (_, _, "waiting") => Strings.Get("TaskStatusWaiting"),
+        (_, _, "paused") => Strings.Get("TaskStatusPaused"),
+        (_, _, "pausing") => Strings.Get("TaskStatusPausing"),
+        (_, _, "resuming") => Strings.Get("TaskStatusResuming"),
+        (_, _, "completed") => Strings.Get("TaskStatusCompleted"),
+        (_, _, "sharing") => Strings.Get("TaskStatusSharing"),
+        (_, _, "error") => Strings.Get("TaskStatusError"),
+        (_, _, "removed") => Strings.Get("TaskStatusRemoved"),
         _ => Status
     };
 
     public string StatusDetailText => IsError
-        ? Aria2ErrorMessages.FormatTaskError(ErrorCode)
+        ? string.IsNullOrWhiteSpace(MediaError) ? Aria2ErrorMessages.FormatTaskError(ErrorCode) : MediaError
         : StatusText;
+
+    public string MediaState
+    {
+        get => _mediaState;
+        set
+        {
+            if (SetProperty(ref _mediaState, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(StatusDetailText));
+            }
+        }
+    }
+
+    public string MediaError
+    {
+        get => _mediaError;
+        set
+        {
+            if (SetProperty(ref _mediaError, value))
+            {
+                OnPropertyChanged(nameof(StatusDetailText));
+            }
+        }
+    }
+
+    public bool MediaSelectionPending
+    {
+        get => _mediaSelectionPending;
+        set
+        {
+            if (SetProperty(ref _mediaSelectionPending, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(StatusDetailText));
+                OnPropertyChanged(nameof(ToggleActionText));
+            }
+        }
+    }
 
     public string ErrorCode
     {
@@ -350,6 +418,8 @@ public sealed class DownloadTask : INotifyPropertyChanged
         ? Strings.Get("RecoverTasksButton.Label")
         : IsSharing
         ? Strings.Get("StopSharingActionText")
+        : IsPaused && MediaSelectionPending
+        ? Strings.Get("MediaChooseTracks")
         : IsPaused
         ? Strings.Get("ResumeTasksButton.Label")
         : Strings.Get("PauseTasksButton.Label");
