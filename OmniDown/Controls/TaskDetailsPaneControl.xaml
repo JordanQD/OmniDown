@@ -392,6 +392,7 @@
                                     <StackPanel Spacing="4">
                                         <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源" />
                                         <TextBlock x:Name="TaskDetailsSourceText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                        <Button x:Name="ReplaceDownloadSourceButton" Click="ReplaceDownloadSourceButton_Click" />
                                     </StackPanel>
                                     <Button
                                         x:Name="TaskDetailsOpenSourceFileButton"
@@ -619,6 +620,7 @@
                                 <StackPanel Spacing="4">
                                     <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="保存目录" />
                                     <TextBlock x:Name="TaskDetailsSaveDirectoryText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <Button x:Name="MoveDownloadButton" Click="MoveDownloadButton_Click" />
                                 </StackPanel>
                             </Border>
                             <Border Padding="0,8">

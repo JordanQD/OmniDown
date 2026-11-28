@@ -46,14 +46,19 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     private string _ariaDiagnosticText = string.Empty;
     private FrameworkElement? _currentContent;
     private int _previousVisibleSelectedIndex;
+    private bool _fileOperationInProgress;
 
     public TaskDetailsPaneViewModel ViewModel { get; } = new();
 
     public event EventHandler<SpeedLimitApplyRequestedEventArgs>? SpeedLimitApplyRequested;
+    public event EventHandler<DownloadTask>? MoveDownloadRequested;
+    public event EventHandler<DownloadTask>? ReplaceDownloadSourceRequested;
 
     public TaskDetailsPaneControl()
     {
         InitializeComponent();
+        MoveDownloadButton.Content = Strings.Get("MoveDownloadAction");
+        ReplaceDownloadSourceButton.Content = Strings.Get("ReplaceDownloadSourceAction");
         DataContext = ViewModel;
         ViewModel.SpeedLimitApplyRequested += ViewModel_SpeedLimitApplyRequested;
         TaskDetailsSelectorBar.SelectedItem = TaskDetailsSummaryItem;
@@ -214,10 +219,35 @@ public sealed partial class TaskDetailsPaneControl : UserControl
 
     private void RefreshFileDetails(DownloadTask task, string resolvedFilePath)
     {
+        MoveDownloadButton.Visibility = DownloadCoordinator.CanMoveDownload(task) ? Visibility.Visible : Visibility.Collapsed;
+        ReplaceDownloadSourceButton.Visibility = DownloadCoordinator.CanReplaceDownloadSource(task) ? Visibility.Visible : Visibility.Collapsed;
         TaskDetailsFileNameText.Text = string.IsNullOrWhiteSpace(task.Name) ? "-" : task.Name;
         TaskDetailsFilePathText.Text = string.IsNullOrWhiteSpace(resolvedFilePath) ? "-" : resolvedFilePath;
         TaskDetailsSaveDirectoryText.Text = string.IsNullOrWhiteSpace(task.SaveDirectory) ? "-" : task.SaveDirectory;
         TaskDetailsLocalStateText.Text = ResolveLocalStateText(task, resolvedFilePath);
+    }
+
+    internal void SetFileOperationInProgress(bool inProgress)
+    {
+        _fileOperationInProgress = inProgress;
+        MoveDownloadButton.IsEnabled = !inProgress;
+        ReplaceDownloadSourceButton.IsEnabled = !inProgress;
+    }
+
+    private void MoveDownloadButton_Click(object sender, RoutedEventArgs args)
+    {
+        if (!_fileOperationInProgress && SelectedTask is DownloadTask task)
+        {
+            MoveDownloadRequested?.Invoke(this, task);
+        }
+    }
+
+    private void ReplaceDownloadSourceButton_Click(object sender, RoutedEventArgs args)
+    {
+        if (!_fileOperationInProgress && SelectedTask is DownloadTask task)
+        {
+            ReplaceDownloadSourceRequested?.Invoke(this, task);
+        }
     }
 
     private void RefreshOptionDetails(DownloadTask task)

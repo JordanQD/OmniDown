@@ -35,6 +35,8 @@ OmniDown 的桌面界面直接使用 WinUI 3 控件和 Windows App SDK API 实�
 - 设置全局或单任务限速、并发数、分段数和重试策略
 - 配置 BitTorrent Tracker、做种、加密、代理及监听端口
 - 支持断点续传、会话恢复和任务记录清理
+- 使用 aria2-next 3.1.2 时可在接管普通浏览器下载前校验来源、移动未完成的 HTTP(S) 或 BT 任务，以及为单文件 HTTP(S) 任务更换链接后续传
+- 支持从桌面或 OmniDown Connect 添加 HLS/DASH 点播，选轨后下载为 MP4 或 MKV
 - 支持系统通知、任务栏进度、托盘运行及下载时阻止休眠
 - 支持浅色、深色和跟随系统主题
 - 可选剪贴板链接检测、协议关联、本地浏览器扩展 API 和 Windows 小组件
@@ -61,6 +63,12 @@ OmniDown 只连接由自身启动、监听于 `127.0.0.1` 的 RPC 服务。RPC �
 ### 开发调试内核
 
 aria2 可执行文件不纳入 Git。开发者可以把本机调试用内核放在 `OmniDown/Engines/aria2/win-<架构>`；Debug 构建会把它复制到输出目录，Release 构建和发布包始终忽略这些文件。这样重新编译调试时可继续使用本机内核，同时不会误发到正式包。
+
+本轮 x64 调试使用 [aria2-next 3.1.2](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.2)。下载 `aria2-next-3.1.2-windows-x86_64.exe` 后，可导入应用，或将其以 `aria2-next.exe` 的名称放入 `OmniDown/Engines/aria2/win-x64`。
+
+### 浏览器扩展
+
+使用 [OmniDown Connect 的 connect-v2 分支](https://github.com/JordanQD/OmniDown-Extension/tree/connect-v2) 本地构建扩展。在扩展设置中填写桌面高级设置里的扩展 API 端口和密钥，默认端口为 16800。浏览器中播放 HLS/DASH 点播后，在扩展中探测来源并确认轨道，任务会出现在桌面列表。
 
 应用可以检查并更新已经导入的 aria2-next，但不会自动完成首次下载。配置、任务缓存和会话保存在稳定的 `%LOCALAPPDATA%\OmniDown`，不会因为重新生成或更换调试输出目录而被覆盖；导入的内核单独保存在 MSIX `LocalState`，同一包标识下重新编译/F5 会保留，正常卸载则会删除。升级后首次启动会把旧版 `%LOCALAPPDATA%\OmniDown\engines` 中的内核迁入 `LocalState`，成功后清除旧副本。
 

@@ -668,4 +668,27 @@
   <data name="TrackerEditDialogTitle" xml:space="preserve"><value>编辑 Tracker</value></data>
   <data name="TrackerAddressInvalidMessage" xml:space="preserve"><value>请输入有效的 UDP、HTTP、HTTPS、WS 或 WSS Tracker 地址。</value></data>
   <data name="TrackerAddressDuplicateMessage" xml:space="preserve"><value>该 Tracker 已存在于列表中。</value></data>
+  <data name="MoveDownloadAction" xml:space="preserve"><value>移动到…</value></data>
+  <data name="MoveDownloadInProgress" xml:space="preserve"><value>正在移动下载任务…</value></data>
+  <data name="MoveDownloadCompleted" xml:space="preserve"><value>下载任务已移动。</value></data>
+  <data name="ReplaceDownloadSourceAction" xml:space="preserve"><value>替换链接…</value></data>
+  <data name="ReplacementDownloadLink" xml:space="preserve"><value>新的下载链接</value></data>
+  <data name="ReplaceDownloadSourceConfirm" xml:space="preserve"><value>替换链接</value></data>
+  <data name="ReplaceDownloadSourceCompleted" xml:space="preserve"><value>下载链接已替换。</value></data>
+  <data name="NextDownloadMethodsUnavailable" xml:space="preserve"><value>请启动 Aria2 Next 3.1.2 或更高版本以使用此操作。</value></data>
+  <data name="MediaChooseTracks" xml:space="preserve"><value>选择媒体轨道</value></data>
+  <data name="MediaInspecting" xml:space="preserve"><value>正在探测媒体…</value></data>
+  <data name="MediaFinalizing" xml:space="preserve"><value>正在封装媒体…</value></data>
+  <data name="MediaLiveNotSupported" xml:space="preserve"><value>此入口支持 HLS 和 DASH 点播。当前来源是直播。</value></data>
+  <data name="MediaVideoTrack" xml:space="preserve"><value>视频清晰度</value></data>
+  <data name="MediaAudioTrack" xml:space="preserve"><value>音轨</value></data>
+  <data name="MediaSubtitleTrack" xml:space="preserve"><value>字幕</value></data>
+  <data name="MediaOutputFormat" xml:space="preserve"><value>输出格式</value></data>
+  <data name="MediaStartDownload" xml:space="preserve"><value>开始下载</value></data>
+  <data name="MediaTrackNone" xml:space="preserve"><value>无</value></data>
+  <data name="MediaTrackAutomatic" xml:space="preserve"><value>自动</value></data>
+  <data name="MediaTrackNumber" xml:space="preserve"><value>轨道 {0}</value></data>
+  <data name="MediaEngineRequired" xml:space="preserve"><value>请启动支持媒体选轨的 Aria2 Next 引擎。</value></data>
+  <data name="MediaProbeFailed" xml:space="preserve"><value>引擎无法探测此媒体来源。</value></data>
+  <data name="MediaProbeTimedOut" xml:space="preserve"><value>媒体探测超时。任务暂停后，可点击「选择媒体轨道」继续。</value></data>
 </root>

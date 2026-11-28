@@ -130,7 +130,10 @@ namespace OmniDown
                 HandleBrowserExtensionStatAsync,
                 PauseAllBrowserExtensionTasksAsync,
                 ResumeAllBrowserExtensionTasksAsync,
-                GetBrowserExtensionVersion);
+                GetBrowserExtensionVersion,
+                HandleBrowserExtensionTasksAsync,
+                HandleBrowserExtensionTaskActionAsync,
+                HandleBrowserMediaAsync);
             _settingsPageViewModel = new SettingsPageViewModel(_settingsStore);
             InitializeComponent();
             _appSettingsPage = new AppSettingsPage();
@@ -166,6 +169,11 @@ namespace OmniDown
             }
 
             _downloadCoordinator = new DownloadCoordinator(_aria2RpcClient, Tasks);
+            _browserMediaService = new BrowserMediaService(
+                _aria2RpcClient,
+                () => (_settingsPageViewModel.DownloadSettings.DownloadDirectory, _settingsPageViewModel.DownloadSettings.SplitCount),
+                _downloadCoordinator.SetBrowserMediaProbeHidden,
+                _downloadCoordinator.PublishBrowserMediaDownloadAsync);
             _ed2kSearchService = new Ed2kSearchService(_aria2RpcClient);
             _downloadCoordinator.DeleteTorrentAfterComplete = _settingsPageViewModel.DownloadSettings.DeleteTorrentAfterComplete;
             _notifications = ((App)Application.Current).Notifications;
@@ -371,6 +379,8 @@ namespace OmniDown
             _downloadsPage.AriaRestartTeachingTipActionButtonClick += AriaRestartTeachingTip_ActionButtonClick;
             _downloadsPage.AriaRestartTeachingTipCloseButtonClick += AriaRestartTeachingTip_CloseButtonClick;
             _downloadsPage.TaskDetailsPane.SpeedLimitApplyRequested += TaskDetailsPane_SpeedLimitApplyRequested;
+            _downloadsPage.TaskDetailsPane.MoveDownloadRequested += TaskDetailsPane_MoveDownloadRequested;
+            _downloadsPage.TaskDetailsPane.ReplaceDownloadSourceRequested += TaskDetailsPane_ReplaceDownloadSourceRequested;
         }
     }
 }

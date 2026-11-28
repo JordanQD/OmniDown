@@ -80,6 +80,17 @@ public sealed class Ed2kSearchService(Aria2RpcClient rpcClient)
     {
         try
         {
+            await rpcClient.RemoveEd2kSearchAsync(gid, CancellationToken.None);
+            return;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Debug("ED2K.SearchCleanup", $"removeEd2kSearch skipped gid={gid}: {ex.Message}");
+        }
+
+        // Older engines expose searches as download tasks.
+        try
+        {
             await rpcClient.ForceRemoveAsync(gid, CancellationToken.None);
             return;
         }

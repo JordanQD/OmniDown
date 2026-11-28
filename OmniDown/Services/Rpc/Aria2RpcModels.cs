@@ -42,11 +42,69 @@ public sealed record Aria2TaskStatus
     [JsonPropertyName("ed2k")]
     public Ed2kTaskInfo? Ed2k { get; init; }
 
+    public Aria2MediaStatus? Media { get; init; }
+
     [JsonPropertyName("dir")]
     public string Directory { get; init; } = string.Empty;
 
     [JsonPropertyName("files")]
     public IReadOnlyList<Aria2FileStatus> Files { get; init; } = [];
+}
+
+public sealed record Aria2MediaStatus
+{
+    [JsonPropertyName("duration")]
+    public string Duration { get; init; } = string.Empty;
+
+    [JsonPropertyName("errorCode")]
+    public string ErrorCode { get; init; } = string.Empty;
+
+    [JsonPropertyName("state")]
+    public string State { get; init; } = string.Empty;
+
+    [JsonPropertyName("live")]
+    public string Live { get; init; } = string.Empty;
+
+    [JsonPropertyName("progress")]
+    public string Progress { get; init; } = string.Empty;
+
+    [JsonPropertyName("downloadedLength")]
+    public string DownloadedLength { get; init; } = string.Empty;
+
+    [JsonPropertyName("error")]
+    public string Error { get; init; } = string.Empty;
+
+    [JsonPropertyName("tracks")]
+    public IReadOnlyList<Aria2MediaTrack> Tracks { get; init; } = [];
+
+    public bool IsLive => Live == "true";
+}
+
+public sealed record Aria2MediaTrack
+{
+    [JsonPropertyName("width")]
+    public string Width { get; init; } = string.Empty;
+
+    [JsonPropertyName("frameRate")]
+    public string FrameRate { get; init; } = string.Empty;
+
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = string.Empty;
+
+    [JsonPropertyName("language")]
+    public string Language { get; init; } = string.Empty;
+
+    [JsonPropertyName("height")]
+    public string Height { get; init; } = string.Empty;
+
+    [JsonPropertyName("codec")]
+    public string Codec { get; init; } = string.Empty;
+
+    [JsonPropertyName("bandwidth")]
+    public string Bandwidth { get; init; } = string.Empty;
 }
 
 public sealed record Ed2kTaskInfo
@@ -134,6 +192,9 @@ public sealed record Aria2VersionInfo
 
     [JsonPropertyName("enabledFeatures")]
     public IReadOnlyList<string> EnabledFeatures { get; init; } = [];
+
+    [JsonPropertyName("mediaFeatures")]
+    public IReadOnlyList<string> MediaFeatures { get; init; } = [];
 }
 
 public sealed record Aria2Ed2kSearchResults

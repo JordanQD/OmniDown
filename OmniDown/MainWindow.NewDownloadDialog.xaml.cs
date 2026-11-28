@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using OmniDown.Dialogs;
 using OmniDown.Models;
 using OmniDown.Models.Settings;
+using OmniDown.Services.Downloads;
 using OmniDown.Services.Engine;
 using OmniDown.Services.Localization;
 using System;
@@ -92,9 +93,12 @@ namespace OmniDown
 
         private async Task ShowNewDownloadDialogAsync(
             string? initialDownloadText = null,
-            string? initialTaskName = null)
+            string? initialTaskName = null,
+            Action? onOpened = null,
+            string? verifiedSource = null,
+            Dictionary<string, object>? requestOptions = null)
         {
-            if (_isNewDownloadDialogOpen)
+            if (_isNewDownloadDialogOpen || _isMediaSelectionOpen)
             {
                 return;
             }
@@ -114,6 +118,7 @@ namespace OmniDown
                     XamlRoot = Content.XamlRoot
                 };
 
+                dialog.Opened += (_, _) => onOpened?.Invoke();
                 ContentDialogResult dialogResult = await dialog.ShowAsync();
                 if (dialogResult != ContentDialogResult.Primary || dialog.Result is null)
                 {
@@ -152,22 +157,40 @@ namespace OmniDown
                     {
                         foreach (string sourceUri in request.SourceUris)
                         {
-                            DownloadTask task = await _downloadCoordinator.AddDownloadAsync(
-                                sourceUri,
-                                request.RequestedName,
-                                request.SaveDirectory,
-                                request.SplitCount);
+                            Dictionary<string, object>? sourceOptions =
+                                string.Equals(sourceUri, verifiedSource, StringComparison.Ordinal) ? requestOptions : null;
+                            DownloadTask task;
+                            if (sourceOptions is null && DownloadCoordinator.GetManifestProtocol(sourceUri) is string protocol)
+                            {
+                                task = await _downloadCoordinator.AddMediaInspectionAsync(
+                                    sourceUri, protocol, request.RequestedName, request.SaveDirectory, request.SplitCount);
+                                if (!await ChooseMediaTracksAsync(task))
+                                {
+                                    await _downloadCoordinator.DeleteAsync([task]);
+                                    continue;
+                                }
+                            }
+                            else
+                            {
+                                task = await _downloadCoordinator.AddDownloadAsync(
+                                    sourceUri, request.RequestedName, request.SaveDirectory, request.SplitCount,
+                                    requestOptions: sourceOptions);
+                            }
+
                             _observedTaskStatuses[task.Gid] = task.Status;
                             addedTasks.Add(task);
                             ShowTaskAddedNotification(task);
                         }
                     }
 
-                    ShowMessage(
-                        addedTasks.Count == 1
-                            ? Strings.Get("TaskAddedMessage")
-                            : Strings.Format("TasksAddedMessage", addedTasks.Count),
-                        InfoBarSeverity.Success);
+                    if (addedTasks.Count > 0)
+                    {
+                        ShowMessage(
+                            addedTasks.Count == 1
+                                ? Strings.Get("TaskAddedMessage")
+                                : Strings.Format("TasksAddedMessage", addedTasks.Count),
+                            InfoBarSeverity.Success);
+                    }
                     await RefreshDownloadsAsync();
                 }
                 catch (Exception ex)

@@ -14,11 +14,12 @@ using System.Threading.Tasks;
 
 namespace OmniDown.Services.Downloads;
 
-public sealed class DownloadCoordinator
+public sealed partial class DownloadCoordinator
 {
     private readonly Aria2RpcClient _rpcClient;
     private readonly ObservableCollection<DownloadTask> _tasks;
     private readonly string _taskCachePath;
+    private readonly HashSet<string> _pendingReplacementGids = new(StringComparer.OrdinalIgnoreCase);
 
     public bool DeleteTorrentAfterComplete { get; set; }
 
@@ -30,6 +31,145 @@ public sealed class DownloadCoordinator
         LoadTaskCache();
     }
 
+    internal static bool IsHttpSource(string? source) =>
+        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    internal static bool IsFileProbe(JsonElement probe, long? expectedLength, string? expectedName)
+    {
+        if (!int.TryParse(GetProbeField(probe, "status"), out int status) ||
+            status is < 200 or >= 300 || GetProbeField(probe, "error").Length > 0)
+        {
+            return false;
+        }
+
+        string mime = GetProbeField(probe, "contentType").Split(';', 2)[0].Trim();
+        if (mime.Equals("text/html", StringComparison.OrdinalIgnoreCase) ||
+            mime.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase) ||
+            mime.Equals("application/dash+xml", StringComparison.OrdinalIgnoreCase) ||
+            mime.Contains("mpegurl", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        long? actualLength = long.TryParse(GetProbeField(probe, "totalLength"), out long length) ? length : null;
+        if (expectedLength is > 0)
+        {
+            return expectedLength == actualLength;
+        }
+
+        string filename = GetProbeField(probe, "filename");
+        return string.IsNullOrWhiteSpace(expectedName) ||
+            string.Equals(expectedName, filename, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetProbeField(JsonElement probe, string field) =>
+        probe.TryGetProperty(field, out JsonElement value) ? value.ToString() : string.Empty;
+
+    internal static bool CanMoveDownload(DownloadTask task) =>
+        task.IsAria2SessionAttached && !task.IsEd2kTransfer && !task.IsMetadataTransfer &&
+        string.IsNullOrEmpty(task.MediaState) &&
+        !IsResultOnlyStatus(task.Status) && (task.IsPeerTransfer || IsHttpSource(task.SourceUri));
+
+    public async Task MoveDownloadAsync(DownloadTask task, string directory)
+    {
+        if (!CanMoveDownload(task) || !Path.IsPathFullyQualified(directory))
+        {
+            throw new InvalidOperationException("The task or destination cannot be moved.");
+        }
+
+        try
+        {
+            await _rpcClient.MoveDownloadAsync(task.Gid, directory);
+        }
+        catch (Aria2RpcException)
+        {
+            try
+            {
+                await RefreshDownloadLocationAsync(task);
+            }
+            catch (Aria2RpcException ex)
+            {
+                AppLogger.Debug("Downloads.Move", $"Could not refresh the download location: {ex.Message}");
+            }
+
+            throw;
+        }
+
+        await RefreshDownloadLocationAsync(task);
+        await SaveAria2SessionAsync(CancellationToken.None);
+    }
+
+    internal static bool CanReplaceDownloadSource(DownloadTask task) =>
+        !task.IsPeerTransfer && !task.IsEd2kTransfer && string.IsNullOrEmpty(task.MediaState) && IsHttpSource(task.SourceUri) &&
+        (IsErrorTask(task) || (!IsResultOnlyStatus(task.Status) && task.IsAria2SessionAttached && task.CompletedLength == 0));
+
+    public async Task ReplaceDownloadSourceAsync(DownloadTask task, string replacement, int splitCount)
+    {
+        if (!CanReplaceDownloadSource(task) || !IsHttpSource(replacement))
+        {
+            throw new InvalidOperationException("Enter a valid HTTP or HTTPS download URL.");
+        }
+
+        JsonElement probe = await _rpcClient.ProbeAsync(replacement);
+        bool hasPartialData = task.CompletedLength > 0;
+        if (!IsFileProbe(probe, task.TotalLength > 0 ? task.TotalLength : null, null) ||
+            (hasPartialData && !GetProbeField(probe, "resumable").Equals("true", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException("The replacement URL did not return a compatible file.");
+        }
+
+        if (IsErrorTask(task))
+        {
+            await RecoverAsync([task], splitCount, replacementUri: replacement);
+            return;
+        }
+
+        Aria2TaskStatus current = await _rpcClient.TellStatusAsync(task.Gid);
+        if (current.Files.Count != 1 || current.Files[0].Uris.Count == 0 ||
+            current.Status is not ("active" or "waiting" or "paused"))
+        {
+            throw new InvalidOperationException("Only unfinished single-file HTTP downloads can change source.");
+        }
+
+        bool wasPaused = current.Status == "paused";
+        if (!wasPaused)
+        {
+            await _rpcClient.ForcePauseAsync(task.Gid);
+        }
+
+        try
+        {
+            current = await _rpcClient.TellStatusAsync(task.Gid);
+            if (current.Status != "paused" || ParseLong(current.CompletedLength) > 0)
+            {
+                throw new InvalidOperationException("A partially downloaded task can replace its link after it has failed.");
+            }
+
+            string[] oldUris = current.Files[0].Uris.Select(uri => uri.Uri).Distinct().ToArray();
+            await _rpcClient.ChangeUriAsync(task.Gid, oldUris, replacement);
+            task.SourceUri = replacement;
+            SaveTaskCache();
+        }
+        finally
+        {
+            if (!wasPaused)
+            {
+                await _rpcClient.UnpauseAsync(task.Gid);
+            }
+        }
+
+        await SaveAria2SessionAsync(CancellationToken.None);
+    }
+
+    private async Task RefreshDownloadLocationAsync(DownloadTask task)
+    {
+        Aria2TaskStatus remote = await _rpcClient.TellStatusAsync(task.Gid);
+        task.SaveDirectory = remote.Directory;
+        task.LocalFilePath = ResolveRemotePath(remote);
+        SaveTaskCache();
+    }
+
     public async Task<DownloadTask> AddDownloadAsync(
         string sourceUri,
         string requestedName,
@@ -37,7 +177,8 @@ public sealed class DownloadCoordinator
         int splitCount,
         string? referer = null,
         string? cookie = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Dictionary<string, object>? requestOptions = null)
     {
         Ed2kFileLink? ed2kLink = null;
         if (Ed2kLinkParser.IsEd2kLink(sourceUri))
@@ -51,7 +192,9 @@ public sealed class DownloadCoordinator
 
         string name = ResolveTaskName(sourceUri, requestedName);
         string? outputFileName = string.IsNullOrWhiteSpace(requestedName) ? null : name;
-        string gid = await _rpcClient.AddUriAsync(sourceUri, outputFileName, saveDirectory, splitCount, referer, cookie, cancellationToken);
+        string gid = await _rpcClient.AddUriAsync(sourceUri, outputFileName, saveDirectory, splitCount, referer, cookie, cancellationToken, requestOptions);
+        bool inspectMedia = requestOptions?.TryGetValue("media-pause-after-probe", out object? pauseAfterProbe) == true &&
+            Equals(pauseAfterProbe, "true");
 
         DownloadTask task = new()
         {
@@ -64,7 +207,9 @@ public sealed class DownloadCoordinator
             IsPeerTransfer = IsPeerTransfer(sourceUri),
             IsMetadataTransfer = IsMetadataTransfer(sourceUri),
             IsAria2SessionAttached = true,
-            Progress = 0
+            Progress = 0,
+            MediaSelectionPending = inspectMedia,
+            MediaState = inspectMedia ? "probing" : string.Empty
         };
 
         if (ed2kLink is not null)
@@ -138,7 +283,8 @@ public sealed class DownloadCoordinator
         remoteTasks.AddRange(await _rpcClient.TellActiveAsync(cancellationToken));
         remoteTasks.AddRange(await _rpcClient.TellWaitingAsync(cancellationToken));
         remoteTasks.AddRange(await _rpcClient.TellStoppedAsync(cancellationToken));
-        remoteTasks.RemoveAll(IsEd2kSearchTask);
+        remoteTasks.RemoveAll(task => IsEd2kSearchTask(task) || _pendingReplacementGids.Contains(task.Gid) ||
+            _browserMediaProbeGids.Contains(task.Gid));
         HashSet<string> remoteGids = remoteTasks
             .Select(task => task.Gid)
             .Where(gid => !string.IsNullOrWhiteSpace(gid))
@@ -199,7 +345,7 @@ public sealed class DownloadCoordinator
     {
         int detachedCount = 0;
         int operatedCount = 0;
-        foreach (DownloadTask task in tasks.Where(task => !string.IsNullOrWhiteSpace(task.Gid)))
+        foreach (DownloadTask task in tasks.Where(task => !string.IsNullOrWhiteSpace(task.Gid) && !task.MediaSelectionPending))
         {
             if (!task.IsAria2SessionAttached)
             {
@@ -243,10 +389,20 @@ public sealed class DownloadCoordinator
         await SaveAria2SessionAsync(cancellationToken);
     }
 
-    public async Task RecoverAsync(IEnumerable<DownloadTask> tasks, int splitCount = 16, CancellationToken cancellationToken = default)
+    public async Task RecoverAsync(
+        IEnumerable<DownloadTask> tasks, int splitCount = 16,
+        CancellationToken cancellationToken = default, string? replacementUri = null)
     {
         foreach (DownloadTask task in tasks.Where(IsErrorTask).ToArray())
         {
+            if (!string.IsNullOrEmpty(task.MediaState))
+            {
+                await _rpcClient.RetryMediaAsync(task.Gid, cancellationToken);
+                task.MediaError = string.Empty;
+                task.Status = "Waiting";
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(task.SourceUri))
             {
                 throw new InvalidOperationException($"Task {task.Name} does not have a source URI to recover.");
@@ -257,6 +413,11 @@ public sealed class DownloadCoordinator
             string? outputFileName = string.IsNullOrWhiteSpace(task.Name) || task.Name.Equals(task.Gid, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : task.Name;
+            if (replacementUri is not null && !string.IsNullOrWhiteSpace(task.LocalFilePath))
+            {
+                outputFileName = Path.GetFileName(task.LocalFilePath);
+                saveDirectory = Path.GetDirectoryName(task.LocalFilePath) ?? saveDirectory;
+            }
 
             string newGid;
             TorrentMetadata? torrentMetadata = null;
@@ -274,13 +435,39 @@ public sealed class DownloadCoordinator
             else
             {
                 newGid = await _rpcClient.AddUriAsync(
-                    task.SourceUri,
+                    replacementUri ?? task.SourceUri,
                     outputFileName,
                     saveDirectory,
                     splitCount,
                     null,
                     null,
-                    cancellationToken);
+                    cancellationToken,
+                    requireExistingPath: replacementUri is not null);
+            }
+
+            if (replacementUri is not null)
+            {
+                _pendingReplacementGids.Add(newGid);
+                try
+                {
+                    Aria2TaskStatus replacement = await WaitForReplacementAsync(newGid, cancellationToken);
+                    await RemoveCompletedDownloadResultAsync(oldGid, cancellationToken);
+                    task.Gid = newGid;
+                    task.SourceUri = replacementUri;
+                    task.SaveDirectory = saveDirectory;
+                    UpsertTask(replacement);
+                }
+                catch
+                {
+                    await RemoveReplacementAsync(newGid);
+                    throw;
+                }
+                finally
+                {
+                    _pendingReplacementGids.Remove(newGid);
+                }
+
+                continue;
             }
 
             await RemoveCompletedDownloadResultAsync(oldGid, cancellationToken);
@@ -308,6 +495,40 @@ public sealed class DownloadCoordinator
 
         SaveTaskCache();
         await SaveAria2SessionAsync(cancellationToken);
+    }
+
+    private async Task<Aria2TaskStatus> WaitForReplacementAsync(string gid, CancellationToken cancellationToken)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            Aria2TaskStatus remote = await _rpcClient.TellStatusAsync(gid);
+            if (remote.Status is "error" or "removed")
+            {
+                throw new InvalidOperationException(remote.ErrorMessage);
+            }
+
+            if (remote.Status == "complete" || ParseLong(remote.CompletedLength) > 0)
+            {
+                return remote;
+            }
+
+            await Task.Delay(200, cancellationToken);
+        }
+
+        throw new TimeoutException("The engine did not confirm the replacement download.");
+    }
+
+    private async Task RemoveReplacementAsync(string gid)
+    {
+        try
+        {
+            await _rpcClient.ForceRemoveAsync(gid);
+        }
+        catch (Aria2RpcException)
+        {
+            await RemoveCompletedDownloadResultAsync(gid, CancellationToken.None);
+        }
     }
 
     private void RemoveRemovedTasks()
@@ -475,7 +696,7 @@ public sealed class DownloadCoordinator
                 }
 
                 string normalizedStatus = NormalizeStatus(stoppedTask.Status);
-                if (IsResultOnlyStatus(normalizedStatus))
+                if (IsResultOnlyStatus(normalizedStatus) && !(stoppedTask.Media is not null && normalizedStatus == "Error"))
                 {
                     await RemoveCompletedDownloadResultAsync(stoppedTask.Gid, cancellationToken);
                 }
@@ -632,6 +853,29 @@ public sealed class DownloadCoordinator
         task.IsMetadataTransfer = IsMetadataTransfer(remoteTask);
         task.Ed2kInfo = remoteTask.Ed2k;
         task.Progress = task.TotalLength <= 0 ? task.Progress : Math.Clamp(task.CompletedLength * 100d / task.TotalLength, 0, 100);
+        if (remoteTask.Media is Aria2MediaStatus media)
+        {
+            task.MediaState = media.State;
+            task.MediaError = media.Error;
+            if (media.State == "awaiting-selection")
+            {
+                task.MediaSelectionPending = true;
+            }
+            else if (media.State is "downloading" or "finalizing" or "complete" or "error")
+            {
+                task.MediaSelectionPending = false;
+            }
+
+            if (totalLength <= 0)
+            {
+                task.CompletedLength = ParseLong(media.DownloadedLength);
+                if (double.TryParse(media.Progress, NumberStyles.Float, CultureInfo.InvariantCulture, out double progress) &&
+                    double.IsFinite(progress))
+                {
+                    task.Progress = Math.Clamp(progress * 100, 0, 100);
+                }
+            }
+        }
 
         string resolvedRemoteName = ResolveRemoteName(remoteTask);
         if (!string.IsNullOrWhiteSpace(resolvedRemoteName) &&
@@ -658,7 +902,7 @@ public sealed class DownloadCoordinator
             task.LocalFilePath = remotePath;
             string remoteName = Path.GetFileName(remotePath);
             if (!string.IsNullOrWhiteSpace(remoteName) &&
-                (string.IsNullOrWhiteSpace(task.Name) ||
+                (remoteTask.Media is not null || string.IsNullOrWhiteSpace(task.Name) ||
                     task.Name.Equals(task.Gid, StringComparison.OrdinalIgnoreCase) ||
                     IsPlaceholderTaskName(task.Name)))
             {
@@ -1230,6 +1474,9 @@ public sealed class DownloadCoordinator
                     IsPeerTransfer = cachedTask.IsPeerTransfer,
                     IsMetadataTransfer = cachedTask.IsMetadataTransfer,
                     Ed2kInfo = cachedTask.Ed2kInfo,
+                    MediaState = cachedTask.MediaState ?? string.Empty,
+                    MediaError = cachedTask.MediaError ?? string.Empty,
+                    MediaSelectionPending = cachedTask.MediaSelectionPending,
                     IsAria2SessionAttached = false,
                     CreatedAt = cachedTask.CreatedAt
                 });
@@ -1263,7 +1510,10 @@ public sealed class DownloadCoordinator
                     task.IsPeerTransfer,
                     task.IsMetadataTransfer,
                     task.Ed2kInfo,
-                    task.CreatedAt))
+                    task.CreatedAt,
+                    task.MediaState,
+                    task.MediaError,
+                    task.MediaSelectionPending))
                 .GroupBy(GetCachedIdentity, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToList();
@@ -1413,4 +1663,7 @@ internal sealed record CachedDownloadTask(
     bool IsPeerTransfer,
     bool IsMetadataTransfer,
     Ed2kTaskInfo? Ed2kInfo,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? MediaState = null,
+    string? MediaError = null,
+    bool MediaSelectionPending = false);

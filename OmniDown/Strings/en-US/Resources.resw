@@ -669,4 +669,27 @@
   <data name="TrackerEditDialogTitle" xml:space="preserve"><value>Edit Tracker</value></data>
   <data name="TrackerAddressInvalidMessage" xml:space="preserve"><value>Enter a valid UDP, HTTP, HTTPS, WS, or WSS Tracker address.</value></data>
   <data name="TrackerAddressDuplicateMessage" xml:space="preserve"><value>This Tracker already exists in the list.</value></data>
+  <data name="MoveDownloadAction" xml:space="preserve"><value>Move to…</value></data>
+  <data name="MoveDownloadInProgress" xml:space="preserve"><value>Moving download…</value></data>
+  <data name="MoveDownloadCompleted" xml:space="preserve"><value>Download moved.</value></data>
+  <data name="ReplaceDownloadSourceAction" xml:space="preserve"><value>Replace link…</value></data>
+  <data name="ReplacementDownloadLink" xml:space="preserve"><value>Replacement download link</value></data>
+  <data name="ReplaceDownloadSourceConfirm" xml:space="preserve"><value>Replace link</value></data>
+  <data name="ReplaceDownloadSourceCompleted" xml:space="preserve"><value>Download link replaced.</value></data>
+  <data name="NextDownloadMethodsUnavailable" xml:space="preserve"><value>Start Aria2 Next 3.1.2 or later to use this action.</value></data>
+  <data name="MediaChooseTracks" xml:space="preserve"><value>Choose media tracks</value></data>
+  <data name="MediaInspecting" xml:space="preserve"><value>Inspecting media…</value></data>
+  <data name="MediaFinalizing" xml:space="preserve"><value>Finalizing media…</value></data>
+  <data name="MediaLiveNotSupported" xml:space="preserve"><value>Only on-demand HLS and DASH are supported here. This source is live.</value></data>
+  <data name="MediaVideoTrack" xml:space="preserve"><value>Video quality</value></data>
+  <data name="MediaAudioTrack" xml:space="preserve"><value>Audio track</value></data>
+  <data name="MediaSubtitleTrack" xml:space="preserve"><value>Subtitles</value></data>
+  <data name="MediaOutputFormat" xml:space="preserve"><value>Output format</value></data>
+  <data name="MediaStartDownload" xml:space="preserve"><value>Start download</value></data>
+  <data name="MediaTrackNone" xml:space="preserve"><value>None</value></data>
+  <data name="MediaTrackAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="MediaTrackNumber" xml:space="preserve"><value>Track {0}</value></data>
+  <data name="MediaEngineRequired" xml:space="preserve"><value>Start an Aria2 Next engine with media track selection support.</value></data>
+  <data name="MediaProbeFailed" xml:space="preserve"><value>The engine could not inspect this media source.</value></data>
+  <data name="MediaProbeTimedOut" xml:space="preserve"><value>Media inspection took too long. When the task pauses, select Choose media tracks to continue.</value></data>
 </root>
