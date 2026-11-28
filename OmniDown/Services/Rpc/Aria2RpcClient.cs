@@ -104,6 +104,18 @@ public sealed class Aria2RpcClient : IDisposable
         return SendAsync<string>("aria2.retryMedia", [gid], cancellationToken);
     }
 
+    internal async Task<Aria2BtPeer[]> GetBtPeersAsync(string gid) =>
+        (await SendAsync<JsonElement>("aria2.getPeers", [gid], CancellationToken.None)).Deserialize<Aria2BtPeer[]>() ?? [];
+
+    internal async Task<Aria2BtTracker[]> GetBtTrackersAsync(string gid) =>
+        (await SendAsync<JsonElement>("aria2.getBtTrackers", [gid], CancellationToken.None)).Deserialize<Aria2BtTracker[]>() ?? [];
+
+    internal Task<string> ReplaceBtTrackersAsync(string gid, Aria2BtTrackerConfig[] trackers) =>
+        SendAsync<string>("aria2.replaceBtTrackers", [gid, JsonSerializer.SerializeToElement(trackers)], CancellationToken.None);
+
+    internal Task<string> ReplaceBtWebSeedsAsync(string gid, string[] urls) =>
+        SendAsync<string>("aria2.replaceBtWebSeeds", [gid, urls], CancellationToken.None);
+
     public Task<JsonElement> ChangeUriAsync(string gid, string[] oldUris, string replacementUri)
     {
         return SendAsync<JsonElement>("aria2.changeUri", [gid, 1, oldUris, new[] { replacementUri }], CancellationToken.None);
@@ -244,16 +256,17 @@ public sealed class Aria2RpcClient : IDisposable
         return SendAsync<object>("aria2.forcePause", [gid], cancellationToken);
     }
 
-    internal async Task StartProbedMediaAsync(string gid, string video, string audio, string subtitles, string container)
+    internal async Task StartProbedMediaAsync(
+        string gid, string video, string audio, string subtitles, string container,
+        Dictionary<string, string>? options = null)
     {
-        await ChangeOptionAsync(gid, new()
-        {
-            ["media-video"] = video,
-            ["media-audio"] = audio,
-            ["media-subtitles"] = subtitles,
-            ["media-format"] = container,
-            ["media-pause-after-probe"] = "false"
-        });
+        options ??= new();
+        options["media-video"] = video;
+        options["media-audio"] = audio;
+        options["media-subtitles"] = subtitles;
+        options["media-format"] = container;
+        options["media-pause-after-probe"] = "false";
+        await ChangeOptionAsync(gid, options);
         await UnpauseAsync(gid);
     }
 
@@ -434,6 +447,9 @@ public sealed class Aria2RpcClient : IDisposable
             case int value:
                 writer.WriteNumberValue(value);
                 break;
+            case JsonElement value:
+                value.WriteTo(writer);
+                break;
             case string[] values:
                 writer.WriteStartArray();
                 foreach (string value in values)
@@ -545,6 +561,8 @@ public sealed class Aria2RpcClient : IDisposable
             TotalLength = TryGetString(item, "totalLength"),
             CompletedLength = TryGetString(item, "completedLength"),
             DownloadSpeed = TryGetString(item, "downloadSpeed"),
+            Connections = TryGetString(item, "connections"),
+            PieceCount = TryGetString(item, "numPieces"),
             UploadSpeed = TryGetString(item, "uploadSpeed"),
             UploadLength = TryGetString(item, "uploadLength"),
             Seeder = TryGetString(item, "seeder"),
@@ -575,6 +593,11 @@ public sealed class Aria2RpcClient : IDisposable
         {
             result.Add(new Aria2FileStatus
             {
+                Index = TryGetString(file, "index"),
+                Length = TryGetString(file, "length"),
+                CompletedLength = TryGetString(file, "completedLength"),
+                Selected = TryGetString(file, "selected"),
+                Priority = TryGetString(file, "priority"),
                 Path = TryGetString(file, "path"),
                 Uris = ReadUris(file)
             });
@@ -596,6 +619,7 @@ public sealed class Aria2RpcClient : IDisposable
         {
             result.Add(new Aria2UriStatus
             {
+                Status = TryGetString(uri, "status"),
                 Uri = TryGetString(uri, "uri")
             });
         }
@@ -654,6 +678,8 @@ public sealed class Aria2RpcClient : IDisposable
         "totalLength",
         "completedLength",
         "downloadSpeed",
+        "connections",
+        "numPieces",
         "uploadSpeed",
         "uploadLength",
         "seeder",

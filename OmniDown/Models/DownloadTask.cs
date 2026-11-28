@@ -6,11 +6,34 @@ using Microsoft.UI.Xaml.Media;
 using OmniDown.Services.Localization;
 using OmniDown.Services.Rpc;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
+
+internal sealed record DownloadMediaDetails(string Protocol, string Format, IReadOnlyList<Aria2MediaTrack> Tracks)
+{
+    internal static string GetOutputFormat(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".mp4" => "MP4",
+        ".mkv" => "MKV",
+        ".vtt" => "VTT",
+        _ => string.Empty
+    };
+}
 
 public sealed class DownloadTask : INotifyPropertyChanged
 {
+    internal IReadOnlyList<Aria2FileStatus> DetailFiles { get; set; } = [];
+    internal string DetailConnections { get; set; } = string.Empty;
+    internal IReadOnlyList<Aria2FileStatus>? ArchivedFiles { get; set; }
+    internal Aria2BtDetails? BitTorrentDetails { get; set; }
+    internal bool IsBtRuntimeActive { get; set; }
+    internal bool IsBtSeeder { get; set; }
+    internal long BtUploadedBytes { get; set; }
+    internal int BtPieceCount { get; set; }
+    internal DownloadMediaDetails? MediaDetails { get; set; }
+
     private static readonly SolidColorBrush DefaultNameBrush = new(Colors.Black);
     private static readonly SolidColorBrush DefaultProgressBrush = new(Colors.DodgerBlue);
     private static readonly SolidColorBrush SuccessBrush = new(Colors.ForestGreen);

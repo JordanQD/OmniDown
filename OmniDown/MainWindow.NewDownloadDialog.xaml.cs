@@ -9,6 +9,7 @@ using OmniDown.Services.Engine;
 using OmniDown.Services.Localization;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using static OmniDown.Dialogs.NewDownloadDialogHelpers;
 
@@ -113,30 +114,55 @@ namespace OmniDown
                     _settingsPageViewModel.DownloadSettings.DownloadDirectory,
                     _settingsPageViewModel.DownloadSettings.SplitCount,
                     downloadText,
-                    initialTaskName)
+                    initialTaskName,
+                    _downloadCoordinator,
+                    async () => _aria2EngineHost.IsRunning || (await EnsureAria2StartedAsync()).Started,
+                    requestOptions is null ? null : verifiedSource)
                 {
                     XamlRoot = Content.XamlRoot
                 };
 
                 dialog.Opened += (_, _) => onOpened?.Invoke();
-                ContentDialogResult dialogResult = await dialog.ShowAsync();
+                ContentDialogResult dialogResult;
+                try
+                {
+                    dialogResult = await dialog.ShowAsync();
+                }
+                finally
+                {
+                    await dialog.FinishMediaInputAsync();
+                }
                 if (dialogResult != ContentDialogResult.Primary || dialog.Result is null)
                 {
                     return;
                 }
 
                 NewDownloadDialogResult request = dialog.Result;
-                Aria2EngineStartResult startResult = await EnsureAria2StartedAsync();
-                if (!startResult.Started)
+                if (dialog.SubmittedMediaGid is null)
                 {
-                    ShowEngineStartFailure(startResult);
-                    return;
+                    Aria2EngineStartResult startResult = await EnsureAria2StartedAsync();
+                    if (!startResult.Started)
+                    {
+                        ShowEngineStartFailure(startResult);
+                        return;
+                    }
                 }
 
                 try
                 {
                     List<DownloadTask> addedTasks = [];
-                    if (request.IsTorrentTask && request.Torrent is not null)
+                    if (dialog.SubmittedMediaGid is string mediaGid)
+                    {
+                        await _downloadCoordinator.PublishMediaDownloadAsync(mediaGid);
+                        DownloadTask? mediaTask = Tasks.FirstOrDefault(task => task.Gid == mediaGid);
+                        if (mediaTask is not null)
+                        {
+                            _observedTaskStatuses[mediaGid] = mediaTask.Status;
+                            addedTasks.Add(mediaTask);
+                            ShowTaskAddedNotification(mediaTask);
+                        }
+                    }
+                    else if (request.IsTorrentTask && request.Torrent is not null)
                     {
                         IReadOnlyList<int> aria2Selection =
                             request.SelectedTorrentFileIndexes.Count == request.TorrentFileCount
@@ -159,23 +185,9 @@ namespace OmniDown
                         {
                             Dictionary<string, object>? sourceOptions =
                                 string.Equals(sourceUri, verifiedSource, StringComparison.Ordinal) ? requestOptions : null;
-                            DownloadTask task;
-                            if (sourceOptions is null && DownloadCoordinator.GetManifestProtocol(sourceUri) is string protocol)
-                            {
-                                task = await _downloadCoordinator.AddMediaInspectionAsync(
-                                    sourceUri, protocol, request.RequestedName, request.SaveDirectory, request.SplitCount);
-                                if (!await ChooseMediaTracksAsync(task))
-                                {
-                                    await _downloadCoordinator.DeleteAsync([task]);
-                                    continue;
-                                }
-                            }
-                            else
-                            {
-                                task = await _downloadCoordinator.AddDownloadAsync(
-                                    sourceUri, request.RequestedName, request.SaveDirectory, request.SplitCount,
-                                    requestOptions: sourceOptions);
-                            }
+                            DownloadTask task = await _downloadCoordinator.AddDownloadAsync(
+                                sourceUri, request.RequestedName, request.SaveDirectory, request.SplitCount,
+                                requestOptions: sourceOptions);
 
                             _observedTaskStatuses[task.Gid] = task.Status;
                             addedTasks.Add(task);

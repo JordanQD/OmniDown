@@ -35,9 +35,15 @@ public sealed partial class NewDownloadDialog : ContentDialog
         string defaultDownloadDirectory,
         int splitCount,
         string? initialDownloadText,
-        string? initialTaskName)
+        string? initialTaskName,
+        DownloadCoordinator downloads,
+        Func<Task<bool>> ensureEngine,
+        string? verifiedFileSource)
     {
         _windowHandle = windowHandle;
+        _downloads = downloads;
+        _ensureEngine = ensureEngine;
+        _verifiedFileSource = verifiedFileSource;
         ViewModel = new NewDownloadDialogViewModel(
             defaultDownloadDirectory,
             splitCount,
@@ -46,7 +52,6 @@ public sealed partial class NewDownloadDialog : ContentDialog
         InitializeComponent();
         InitializeLocalizedText();
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-        UpdateTaskTypeLayout();
         UpdateTorrentSummary();
     }
 
@@ -77,11 +82,12 @@ public sealed partial class NewDownloadDialog : ContentDialog
 
     private void InitializeLocalizedText()
     {
-        Title = Strings.Get("NewDownloadDialogTitle");
+        AutomationProperties.SetName(this, Strings.Get("NewDownloadDialogTitle"));
         PrimaryButtonText = Strings.Get("AddButtonText");
         CloseButtonText = Strings.Get("CancelButtonText");
-        LinkTaskTypeItem.Text = Strings.Get("LinkTaskTabHeader");
-        TorrentTaskTypeItem.Text = Strings.Get("TorrentTaskTabHeader");
+        LinkTaskTypeItem.Content = Strings.Get("LinkTaskTabHeader");
+        TorrentTaskTypeItem.Content = Strings.Get("TorrentTaskTabHeader");
+        RetryMediaProbeButton.Content = Strings.Get("MediaRetryInspection");
         UrlHeaderText.Text = Strings.Get("NewDownloadUrlHeader");
         UriTextBox.PlaceholderText = Strings.Get("NewDownloadUrlPlaceholder");
         TorrentFileHeaderText.Text = Strings.Get("NewDownloadTorrentFileHeader");
@@ -117,24 +123,15 @@ public sealed partial class NewDownloadDialog : ContentDialog
         ToolTipService.SetToolTip(button, name);
     }
 
-    private void TaskTypeSelector_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    private void TaskTypeSelector_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        ViewModel.TaskType = sender.SelectedItem == TorrentTaskTypeItem
-            ? NewDownloadTaskType.Torrent
-            : NewDownloadTaskType.Link;
-        UpdateTaskTypeLayout();
-    }
-
-    private void UpdateTaskTypeLayout()
-    {
-        if (CommonFieldsPanel is null || TorrentFilesRow is null)
+        if (sender is not ListViewBase { SelectedItem: { } item })
         {
             return;
         }
-
-        bool showTorrentFiles =
-            ViewModel.TaskType == NewDownloadTaskType.Torrent && ViewModel.HasTorrent;
-        Grid.SetRow(CommonFieldsPanel, showTorrentFiles ? 3 : 2);
+        ViewModel.TaskType = ReferenceEquals(item, TorrentTaskTypeItem)
+            ? NewDownloadTaskType.Torrent
+            : NewDownloadTaskType.Link;
     }
 
     private async void PasteUriButton_Click(object sender, RoutedEventArgs e)
@@ -169,7 +166,6 @@ public sealed partial class NewDownloadDialog : ContentDialog
     private void ClearTorrentButton_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.ClearTorrentSelection();
-        UpdateTaskTypeLayout();
         UpdateTorrentSummary();
         _ = OpenTorrentButton.Focus(FocusState.Programmatic);
     }
@@ -242,6 +238,8 @@ public sealed partial class NewDownloadDialog : ContentDialog
 
     private void ContentDialog_Opened(ContentDialog sender, ContentDialogOpenedEventArgs args)
     {
+        _mediaInputOpen = true;
+        UpdateMediaInput();
         Control initialFocus = ViewModel.TaskType == NewDownloadTaskType.Torrent
             ? OpenTorrentButton
             : UriTextBox;
@@ -252,7 +250,7 @@ public sealed partial class NewDownloadDialog : ContentDialog
         ContentDialog sender,
         ContentDialogButtonClickEventArgs args)
     {
-        if (_isSubmitValidationRunning)
+        if (_isSubmitValidationRunning || !CanSubmitMediaInput)
         {
             args.Cancel = true;
             return;
@@ -284,7 +282,12 @@ public sealed partial class NewDownloadDialog : ContentDialog
                 return;
             }
 
-            Result = ViewModel.CreateResult(sourceUris);
+            NewDownloadDialogResult result = ViewModel.CreateResult(sourceUris);
+            if (_mediaSource is not null)
+            {
+                await SubmitMediaAsync(result);
+            }
+            Result = result;
             args.Cancel = false;
         }
         catch (Exception ex)
@@ -295,8 +298,8 @@ public sealed partial class NewDownloadDialog : ContentDialog
         }
         finally
         {
-            IsPrimaryButtonEnabled = true;
             _isSubmitValidationRunning = false;
+            UpdateMediaSubmitButton();
             deferral.Complete();
         }
     }
@@ -318,18 +321,21 @@ public sealed partial class NewDownloadDialog : ContentDialog
     private void SetTorrentSelection(NewDownloadTorrentSelection selection)
     {
         ViewModel.SetTorrentSelection(selection);
-        TorrentTaskTypeItem.IsSelected = true;
-        UpdateTaskTypeLayout();
+        TaskTypeSelector.SelectedItem = TorrentTaskTypeItem;
         UpdateTorrentSummary();
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(NewDownloadDialogViewModel.TaskType) or nameof(NewDownloadDialogViewModel.UrlText))
+        {
+            UpdateMediaInput();
+        }
+
         if (e.PropertyName is nameof(NewDownloadDialogViewModel.TaskType) or
             nameof(NewDownloadDialogViewModel.HasTorrent) or
             nameof(NewDownloadDialogViewModel.SelectAllTorrentFilesState))
         {
-            UpdateTaskTypeLayout();
             UpdateTorrentSummary();
         }
     }

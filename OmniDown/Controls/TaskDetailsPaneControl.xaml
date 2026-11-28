@@ -2,7 +2,8 @@
 <UserControl
     x:Class="OmniDown.Controls.TaskDetailsPaneControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:OmniDown.ViewModels">
 
     <UserControl.Resources>
         <Style x:Key="TaskDetailsPropertyNameTextBlockStyle" TargetType="TextBlock">
@@ -21,6 +22,10 @@
             <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
+        <Style x:Key="TaskDetailsListItemStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
     </UserControl.Resources>
 
     <Border
@@ -31,7 +36,7 @@
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         BorderThickness="1"
         CornerRadius="8">
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,*,Auto">
             <ScrollViewer
                 Grid.Row="0"
                 Margin="8,0,8,0"
@@ -51,6 +56,10 @@
                         x:Name="TaskDetailsAriaStatusItem"
                         Text="aria2 状态"
                         Tag="AriaStatus" />
+                    <SelectorBarItem
+                        x:Name="TaskDetailsActivityItem"
+                        x:Uid="TaskDetailsActivityTab"
+                        Tag="Activity" />
                     <SelectorBarItem
                         x:Name="TaskDetailsFilesItem"
                         Text="文件"
@@ -80,6 +89,7 @@
 
             <ScrollViewer
                 Grid.Row="1"
+                x:Name="TaskDetailsBodyScroll"
                 Padding="16,10,16,18"
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
@@ -347,18 +357,12 @@
                             </Border>
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="大小" />
-                                    <TextBlock x:Name="TaskDetailsSizeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
                                     <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="添加时间" />
                                     <TextBlock x:Name="TaskDetailsCreatedAtText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                                     <StackPanel Spacing="4">
                                         <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="下载路径" />
                                         <TextBlock x:Name="TaskDetailsDownloadPathText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" MaxLines="2" TextTrimming="CharacterEllipsis" />
@@ -385,36 +389,16 @@
                                         ToolTipService.ToolTip="打开文件夹">
                                         <FontIcon FontSize="14" Glyph="&#xE838;" />
                                     </Button>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源" />
-                                        <TextBlock x:Name="TaskDetailsSourceText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                        <Button x:Name="ReplaceDownloadSourceButton" Click="ReplaceDownloadSourceButton_Click" />
-                                    </StackPanel>
                                     <Button
-                                        x:Name="TaskDetailsOpenSourceFileButton"
-                                        Grid.Column="1"
+                                        x:Name="MoveDownloadButton"
+                                        Grid.Column="3"
                                         Width="32"
                                         Height="32"
                                         Padding="0"
                                         VerticalAlignment="Bottom"
-                                        Click="TaskDetailsOpenSourceFileButton_Click"
-                                        ToolTipService.ToolTip="打开文件">
-                                        <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                                    </Button>
-                                    <Button
-                                        x:Name="TaskDetailsOpenSourceFolderButton"
-                                        Grid.Column="2"
-                                        Width="32"
-                                        Height="32"
-                                        Padding="0"
-                                        VerticalAlignment="Bottom"
-                                        Click="TaskDetailsOpenSourceFolderButton_Click"
-                                        ToolTipService.ToolTip="打开文件夹">
-                                        <FontIcon FontSize="14" Glyph="&#xE838;" />
+                                        AutomationProperties.AutomationId="MoveDownloadButton"
+                                        Click="MoveDownloadButton_Click">
+                                        <FontIcon FontSize="14" Glyph="&#xE8DE;" />
                                     </Button>
                                 </Grid>
                             </Border>
@@ -430,8 +414,29 @@
                                         Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </Grid>
                             </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="任务类型" />
+                                    <TextBlock x:Name="TaskDetailsTaskTypeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                        <!-- Progress section (merged from Activity) -->
+                        <Border x:Name="TaskDetailsMediaCard"
+                                Style="{StaticResource TaskDetailsPropertyRowBorderStyle}"
+                                Visibility="Collapsed">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsMediaHeading" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                <TextBlock x:Name="TaskDetailsMediaDescription" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                <TextBlock x:Name="TaskDetailsMediaText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel
+                        x:Name="TaskDetailsActivityContent"
+                        Visibility="Collapsed">
+                        <TextBlock x:Uid="TaskDetailsProgressHeading" Margin="0,8,0,0"
+                                   Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
                         <ProgressBar
                             x:Name="TaskDetailsProgressBar"
                             Height="8"
@@ -455,6 +460,20 @@
                             <StackPanel Spacing="4">
                                 <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="剩余时间" />
                                 <TextBlock x:Name="TaskDetailsRemainingText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="大小" />
+                                <TextBlock x:Name="TaskDetailsSizeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsActiveConnectionsLabel"
+                                           Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                <TextBlock x:Name="TaskDetailsActiveConnectionsText"
+                                           Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                             </StackPanel>
                         </Border>
                         <Border
@@ -600,129 +619,69 @@
                     </StackPanel>
 
                     <StackPanel
-                        x:Name="TaskDetailsFilesContent"
-                        Spacing="0"
-                        Visibility="Collapsed">
-                        <StackPanel>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="文件名" />
-                                    <TextBlock x:Name="TaskDetailsFileNameText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="完整路径" />
-                                    <TextBlock x:Name="TaskDetailsFilePathText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="保存目录" />
-                                    <TextBlock x:Name="TaskDetailsSaveDirectoryText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                    <Button x:Name="MoveDownloadButton" Click="MoveDownloadButton_Click" />
-                                </StackPanel>
-                            </Border>
-                            <Border Padding="0,8">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="本地状态" />
-                                    <TextBlock x:Name="TaskDetailsLocalStateText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel
                         x:Name="TaskDetailsOptionsContent"
-                        Spacing="0"
                         Visibility="Collapsed">
-                        <StackPanel>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" x:Uid="TaskDetailsOptionSourceLabel" />
+                                    <TextBlock x:Name="TaskDetailsSourceText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                    <Button x:Name="ReplaceDownloadSourceButton" Click="ReplaceDownloadSourceButton_Click" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="TaskDetailsOpenSourceFileButton"
+                                    Grid.Column="1"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    VerticalAlignment="Bottom"
+                                    Click="TaskDetailsOpenSourceFileButton_Click"
+                                    ToolTipService.ToolTip="打开文件">
+                                    <FontIcon FontSize="14" Glyph="&#xE8E5;" />
+                                </Button>
+                                <Button
+                                    x:Name="TaskDetailsOpenSourceFolderButton"
+                                    Grid.Column="2"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    VerticalAlignment="Bottom"
+                                    Click="TaskDetailsOpenSourceFolderButton_Click"
+                                    ToolTipService.ToolTip="打开文件夹">
+                                    <FontIcon FontSize="14" Glyph="&#xE838;" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel x:Name="TaskOptionsEditor" Margin="0,4,0,0" Visibility="Collapsed">
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="任务类型" />
-                                    <TextBlock x:Name="TaskDetailsTaskTypeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="aria2 会话" />
-                                    <TextBlock x:Name="TaskDetailsSessionText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源协议" />
-                                    <TextBlock x:Name="TaskDetailsProtocolText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Padding="0,8">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="任务级选项" />
-                                    <TextBlock x:Name="TaskDetailsTaskOptionsText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel
-                        x:Name="TaskDetailsPeersContent"
-                        Spacing="0"
-                        Visibility="Collapsed">
-                        <StackPanel>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="传输模式" />
-                                    <TextBlock x:Name="TaskDetailsPeerModeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="上行速度" />
-                                    <TextBlock x:Name="TaskDetailsPeerUploadText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBlock Text="User-Agent" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskUserAgentText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="下行速度" />
-                                    <TextBlock x:Name="TaskDetailsPeerDownloadText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBlock x:Uid="TaskDetailsRefererLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskRefererText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
-                            <Border Padding="0,8">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="节点明细" />
-                                    <TextBlock x:Name="TaskDetailsPeerDetailText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel
-                        x:Name="TaskDetailsSourceContent"
-                        Spacing="0"
-                        Visibility="Collapsed">
-                        <StackPanel>
+                            <TextBlock x:Name="TaskCredentialsText" Margin="0,8,0,0"
+                                       Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" TextWrapping="Wrap" />
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock x:Uid="TaskDetailsSourceKindLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源类型" />
-                                    <TextBlock x:Name="TaskDetailsSourceKindText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
+                                <NumberBox x:Name="TaskSplitInput" x:Uid="TaskDetailsSplitInput"
+                                           AutomationProperties.AutomationId="TaskDetailsSplitInput"
+                                           Minimum="1" Maximum="256" SmallChange="1" SpinButtonPlacementMode="Inline" />
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <NumberBox x:Name="TaskConnectionsInput" x:Uid="TaskDetailsConnectionsInput"
+                                           AutomationProperties.AutomationId="TaskDetailsConnectionsInput"
+                                           Minimum="1" Maximum="16" SmallChange="1" SpinButtonPlacementMode="Inline" />
                             </Border>
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock x:Uid="TaskDetailsEd2kLinkLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="ED2K 链接" />
-                                    <TextBlock x:Name="TaskDetailsEd2kLinkText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock x:Uid="TaskDetailsEd2kHashLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="文件 Hash" />
-                                    <TextBlock x:Name="TaskDetailsEd2kHashText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Padding="0,8">
-                                <StackPanel Spacing="4">
-                                    <TextBlock x:Uid="TaskDetailsEd2kIdentityLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="校验信息" />
-                                    <TextBlock x:Name="TaskDetailsEd2kIdentityText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBox x:Name="TaskProxyInput" x:Uid="TaskDetailsProxyInput"
+                                             AutomationProperties.AutomationId="TaskDetailsProxyInput" />
+                                    <TextBlock x:Name="TaskProxyDescription" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -732,7 +691,7 @@
                         x:Name="TaskDetailsStatusContent"
                         Spacing="0"
                         Visibility="Collapsed">
-                        <StackPanel>
+                        <StackPanel x:Name="TaskDetailsEd2kRows">
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
                                     <TextBlock x:Uid="TaskDetailsEd2kServerLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="服务器" />
@@ -758,35 +717,291 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel
-                        x:Name="TaskDetailsTrackersContent"
-                        Spacing="0"
-                        Visibility="Collapsed">
-                        <StackPanel>
+                        <StackPanel x:Name="TaskDetailsBtRows" Visibility="Collapsed">
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="适用性" />
-                                    <TextBlock x:Name="TaskDetailsTrackerApplicabilityText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBlock x:Uid="BtState" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtStateText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源" />
-                                    <TextBlock x:Name="TaskDetailsTrackerSourceText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBlock x:Uid="BtFiles" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtFilesText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
-                            <Border Padding="0,8">
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="Tracker 明细" />
-                                    <TextBlock x:Name="TaskDetailsTrackerDetailText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                    <TextBlock x:Uid="BtPeers" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtPeersText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="BtUploaded" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtUploadedText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="BtRatio" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtRatioText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="BtSeedingTime" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtSeedingTimeText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="BtAvailability" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtAvailabilityText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="BtCurrentTracker" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="BtCurrentTrackerText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
+
+            <ListView
+                x:Name="TaskDetailsFilesContent"
+                Grid.Row="1"
+                Padding="16,10,16,18"
+                AutomationProperties.AutomationId="TaskDetailsFileList"
+                ItemContainerStyle="{StaticResource TaskDetailsListItemStyle}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                SelectionMode="None"
+                Visibility="Collapsed">
+                <ListView.Header>
+                    <StackPanel>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="完整路径" />
+                                <TextBlock x:Name="TaskDetailsFilePathText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="保存目录" />
+                                <TextBlock x:Name="TaskDetailsSaveDirectoryText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock
+                            x:Name="TaskDetailsFileListEmpty"
+                            Margin="0,8,0,0"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TaskDetailFileRow">
+                        <StackPanel Padding="0,6" Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Text="{x:Bind Name, Mode=OneTime}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                                <ComboBox x:Uid="BtFilePriorityComboBox" Grid.Column="1" VerticalAlignment="Center"
+                                          AutomationProperties.AutomationId="BtFilePriorityComboBox"
+                                          SelectedValuePath="Tag" SelectedValue="{x:Bind Priority, Mode=OneWay}"
+                                          Visibility="{x:Bind PriorityVisibility, Mode=OneWay}"
+                                          SelectionChanged="BtFilePriority_SelectionChanged">
+                                    <ComboBoxItem x:Uid="BtPriorityOffItem" Tag="off" />
+                                    <ComboBoxItem x:Uid="BtPriorityNormalItem" Tag="normal" />
+                                    <ComboBoxItem x:Uid="BtPriorityHighItem" Tag="high" />
+                                    <ComboBoxItem x:Uid="BtPriorityTopItem" Tag="top" />
+                                </ComboBox>
+                            </Grid>
+                            <TextBlock Text="{x:Bind Details, Mode=OneWay}" TextWrapping="Wrap"
+                                       Style="{StaticResource CaptionTextBlockStyle}" />
+                            <ProgressBar Value="{x:Bind Progress, Mode=OneWay}" Visibility="{x:Bind ProgressVisibility, Mode=OneWay}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <ListView
+                x:Name="TaskDetailsSourceContent"
+                Grid.Row="1"
+                Padding="16,10,16,18"
+                AutomationProperties.AutomationId="TaskDetailsSourceList"
+                ItemContainerStyle="{StaticResource TaskDetailsListItemStyle}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                SelectionMode="None"
+                Visibility="Collapsed">
+                <ListView.Header>
+                    <StackPanel>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsSourceKindLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="来源类型" />
+                                <TextBlock x:Name="TaskDetailsSourceKindText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="TaskDetailsUriSummary">
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Uid="TaskDetailsPrimaryUrlLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskDetailsPrimaryUrlText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock x:Uid="TaskDetailsSourceFilesLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskDetailsSourceFilesText" Grid.Column="1" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock x:Uid="TaskDetailsMirrorCountLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskDetailsMirrorCountText" Grid.Column="1" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="TaskDetailsSourceCountsRow" Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock x:Uid="TaskDetailsSourceCountsLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                    <TextBlock x:Name="TaskDetailsSourceCountsText" Grid.Column="1" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                                </Grid>
+                            </Border>
+                            <Grid x:Name="TaskDetailsSourceTableHeader" ColumnDefinitions="24,*,Auto" ColumnSpacing="8" Padding="0,8,0,0">
+                                <TextBlock Text="#" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                <TextBlock Grid.Column="1" Text="URL" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                <TextBlock x:Name="TaskDetailsSourceStateHeader" x:Uid="TaskDetailsSourceStateLabel" Grid.Column="2"
+                                           Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                            </Grid>
+                        </StackPanel>
+                        <Border x:Name="TaskDetailsSourceLinkRow" Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsEd2kLinkLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="ED2K 链接" />
+                                <TextBlock x:Name="TaskDetailsEd2kLinkText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="TaskDetailsSourceHashRow" Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsEd2kHashLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="文件 Hash" />
+                                <TextBlock x:Name="TaskDetailsEd2kHashText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="TaskDetailsSourceIdentityRow" Padding="0,8">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="TaskDetailsEd2kIdentityLabel" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" Text="校验信息" />
+                                <TextBlock x:Name="TaskDetailsEd2kIdentityText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock
+                            x:Name="TaskDetailsSourceListEmpty"
+                            Margin="0,8,0,0"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TaskDetailSourceRow">
+                        <Grid Padding="0,6" ColumnDefinitions="24,*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{x:Bind FileIndex, Mode=OneTime}" Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Url, Mode=OneTime}" TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Status, Mode=OneTime}"
+                                       VerticalAlignment="Top" Visibility="{x:Bind StatusVisibility, Mode=OneTime}"
+                                       Style="{StaticResource CaptionTextBlockStyle}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <ListView x:Name="TaskDetailsPeersContent" Grid.Row="1" Padding="16,10,16,18"
+                      AutomationProperties.AutomationId="TaskDetailsPeers"
+                      ItemContainerStyle="{StaticResource TaskDetailsListItemStyle}"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionMode="None" Visibility="Collapsed">
+                <ListView.Header>
+                    <TextBlock x:Name="BtPeersNotice" TextWrapping="Wrap" Visibility="Collapsed"
+                               Style="{StaticResource CaptionTextBlockStyle}" />
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TaskDetailBtRow">
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{x:Bind Title, Mode=OneTime}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind Details, Mode=OneTime}" TextWrapping="Wrap"
+                                           Style="{StaticResource CaptionTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <ListView x:Name="TaskDetailsTrackersContent" Grid.Row="1" Padding="16,10,16,18"
+                      AutomationProperties.AutomationId="TaskDetailsTrackers"
+                      ItemContainerStyle="{StaticResource TaskDetailsListItemStyle}"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionMode="None" Visibility="Collapsed">
+                <ListView.Header>
+                    <StackPanel>
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="BtWebSeeds" Style="{StaticResource TaskDetailsPropertyNameTextBlockStyle}" />
+                                <TextBlock x:Name="BtWebSeedsText" Style="{StaticResource TaskDetailsPropertyValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="BtTrackersNotice" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"
+                                   Style="{StaticResource CaptionTextBlockStyle}" />
+                    </StackPanel>
+                </ListView.Header>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TaskDetailBtRow">
+                        <Border Style="{StaticResource TaskDetailsPropertyRowBorderStyle}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{x:Bind Title, Mode=OneTime}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind Details, Mode=OneTime}" TextWrapping="Wrap"
+                                           Style="{StaticResource CaptionTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <Border x:Name="TaskTrackersFooter" Grid.Row="2" Padding="16,8,16,12"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BtEditTrackersButton"
+                            AutomationProperties.AutomationId="BtEditTrackers"
+                            AutomationProperties.LabeledBy="{Binding ElementName=BtEditTrackersLabel}"
+                            Click="BtEditTrackersButton_Click" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <SymbolIcon Symbol="Edit" />
+                            <TextBlock x:Name="BtEditTrackersLabel" x:Uid="BtEditTrackers" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtEditWebSeedsButton"
+                            AutomationProperties.AutomationId="BtEditWebSeeds"
+                            AutomationProperties.LabeledBy="{Binding ElementName=BtEditWebSeedsLabel}"
+                            Click="BtEditWebSeedsButton_Click" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <SymbolIcon Symbol="Link" />
+                            <TextBlock x:Name="BtEditWebSeedsLabel" x:Uid="BtEditWebSeeds" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="TaskOptionsFooter" Grid.Row="2" Padding="16,8,16,12"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0" Visibility="Collapsed">
+                <StackPanel Spacing="8">
+                    <InfoBar x:Name="TaskOptionsNotice" IsClosable="False" />
+                    <Button x:Name="TaskApplyOptionsButton" x:Uid="TaskDetailsApplyOptionsButton"
+                            AutomationProperties.AutomationId="TaskDetailsApplyOptionsButton"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="Collapsed"
+                            Click="TaskApplyOptionsButton_Click" />
+                </StackPanel>
+            </Border>
         </Grid>
     </Border>
 </UserControl>

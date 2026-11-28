@@ -3,8 +3,10 @@ using OmniDown.Services.Localization;
 using OmniDown.Services.Rpc;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,23 +14,23 @@ namespace OmniDown.Services.Downloads;
 
 public sealed partial class DownloadCoordinator
 {
-    private readonly HashSet<string> _browserMediaProbeGids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _mediaProbeGids = new(StringComparer.OrdinalIgnoreCase);
 
-    internal void SetBrowserMediaProbeHidden(string gid, bool hidden)
+    internal void SetMediaProbeHidden(string gid, bool hidden)
     {
         if (hidden)
         {
-            _browserMediaProbeGids.Add(gid);
+            _mediaProbeGids.Add(gid);
         }
         else
         {
-            _browserMediaProbeGids.Remove(gid);
+            _mediaProbeGids.Remove(gid);
         }
     }
 
-    internal async Task PublishBrowserMediaDownloadAsync(string gid)
+    internal async Task PublishMediaDownloadAsync(string gid)
     {
-        _browserMediaProbeGids.Remove(gid);
+        _mediaProbeGids.Remove(gid);
         try
         {
             UpsertTask(await _rpcClient.TellStatusAsync(gid));
@@ -55,34 +57,87 @@ public sealed partial class DownloadCoordinator
         };
     }
 
-    internal async Task<DownloadTask> AddMediaInspectionAsync(
-        string source, string protocol, string name, string directory, int splitCount)
+    internal async Task<MediaInspection> InspectMediaAsync(
+        string source, string protocol, string directory, int splitCount, CancellationToken cancellationToken)
     {
-        Aria2VersionInfo version = await _rpcClient.GetVersionAsync();
+        Aria2VersionInfo version = await _rpcClient.GetVersionAsync(cancellationToken);
         if (!version.MediaFeatures.Contains("stable-track-ids", StringComparer.Ordinal))
         {
             throw new NotSupportedException(Strings.Get("MediaEngineRequired"));
         }
 
-        return await AddDownloadAsync(source, name, directory, splitCount, requestOptions: new()
+        cancellationToken.ThrowIfCancellationRequested();
+        string gid = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+        SetMediaProbeHidden(gid, true);
+        try
         {
-            ["media"] = protocol,
-            ["media-pause-after-probe"] = "true"
-        });
+            // Await the add response so the temporary task can be removed if the dialog changes.
+            await _rpcClient.AddUriAsync(source, null, directory, splitCount, requestOptions: new()
+            {
+                ["gid"] = gid,
+                ["media"] = protocol,
+                ["media-pause-after-probe"] = "true"
+            });
+            Aria2MediaStatus media = await WaitForMediaInspectionAsync(gid, cancellationToken);
+            if (media.IsLive)
+            {
+                throw new NotSupportedException(Strings.Get("MediaLiveNotSupported"));
+            }
+            return new MediaInspection(gid, media);
+        }
+        catch
+        {
+            await DiscardMediaInspectionAsync(gid);
+            throw;
+        }
+    }
+
+    internal async Task DiscardMediaInspectionAsync(string gid)
+    {
+        await RemoveReplacementAsync(gid);
+        SetMediaProbeHidden(gid, false);
+    }
+
+    internal async Task SubmitMediaInspectionAsync(string gid, string name, string directory, int splitCount,
+        string video, string audio, string subtitles, string container)
+    {
+        Dictionary<string, string> options = new()
+        {
+            ["dir"] = directory,
+            ["split"] = splitCount.ToString(CultureInfo.InvariantCulture)
+        };
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            options["out"] = name.Trim();
+        }
+        await _rpcClient.StartProbedMediaAsync(gid, video, audio, subtitles, container, options);
     }
 
     internal async Task<Aria2MediaStatus> WaitForMediaInspectionAsync(DownloadTask task)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(35));
+        try
+        {
+            return await WaitForMediaInspectionAsync(task.Gid, CancellationToken.None);
+        }
+        catch (InvalidOperationException)
+        {
+            task.MediaSelectionPending = false;
+            throw;
+        }
+    }
+
+    private async Task<Aria2MediaStatus> WaitForMediaInspectionAsync(string gid, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(35));
         try
         {
             while (true)
             {
-                Aria2TaskStatus current = await _rpcClient.TellStatusAsync(task.Gid, timeout.Token);
+                Aria2TaskStatus current = await _rpcClient.TellStatusAsync(gid, timeout.Token);
                 if (current.Status is "error" or "removed" || current.Media?.State == "error")
                 {
                     string? error = current.Media?.Error;
-                    task.MediaSelectionPending = false;
                     throw new InvalidOperationException(
                         string.IsNullOrWhiteSpace(error) ? Strings.Get("MediaProbeFailed") : error);
                 }
@@ -95,7 +150,7 @@ public sealed partial class DownloadCoordinator
                 await Task.Delay(250, timeout.Token);
             }
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
         {
             throw new TimeoutException(Strings.Get("MediaProbeTimedOut"));
         }
@@ -118,7 +173,7 @@ public sealed partial class DownloadCoordinator
             .Select(task => task.Gid).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (Aria2TaskStatus remote in waiting.Where(task =>
             task.Status == "paused" && task.Media?.State != "awaiting-selection" &&
-            !pendingMediaGids.Contains(task.Gid) && !_browserMediaProbeGids.Contains(task.Gid)))
+            !pendingMediaGids.Contains(task.Gid) && !_mediaProbeGids.Contains(task.Gid)))
         {
             await _rpcClient.UnpauseAsync(remote.Gid);
         }
@@ -126,3 +181,5 @@ public sealed partial class DownloadCoordinator
         await SaveAria2SessionAsync(CancellationToken.None);
     }
 }
+
+internal sealed record MediaInspection(string Gid, Aria2MediaStatus Media);

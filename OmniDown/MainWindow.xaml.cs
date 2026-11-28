@@ -169,11 +169,12 @@ namespace OmniDown
             }
 
             _downloadCoordinator = new DownloadCoordinator(_aria2RpcClient, Tasks);
+            TaskDetailsPane.DetailsCoordinator = _downloadCoordinator;
             _browserMediaService = new BrowserMediaService(
                 _aria2RpcClient,
                 () => (_settingsPageViewModel.DownloadSettings.DownloadDirectory, _settingsPageViewModel.DownloadSettings.SplitCount),
-                _downloadCoordinator.SetBrowserMediaProbeHidden,
-                _downloadCoordinator.PublishBrowserMediaDownloadAsync);
+                _downloadCoordinator.SetMediaProbeHidden,
+                _downloadCoordinator.PublishMediaDownloadAsync);
             _ed2kSearchService = new Ed2kSearchService(_aria2RpcClient);
             _downloadCoordinator.DeleteTorrentAfterComplete = _settingsPageViewModel.DownloadSettings.DeleteTorrentAfterComplete;
             _notifications = ((App)Application.Current).Notifications;

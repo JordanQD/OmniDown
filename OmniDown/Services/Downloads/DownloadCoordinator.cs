@@ -284,7 +284,7 @@ public sealed partial class DownloadCoordinator
         remoteTasks.AddRange(await _rpcClient.TellWaitingAsync(cancellationToken));
         remoteTasks.AddRange(await _rpcClient.TellStoppedAsync(cancellationToken));
         remoteTasks.RemoveAll(task => IsEd2kSearchTask(task) || _pendingReplacementGids.Contains(task.Gid) ||
-            _browserMediaProbeGids.Contains(task.Gid));
+            _mediaProbeGids.Contains(task.Gid));
         HashSet<string> remoteGids = remoteTasks
             .Select(task => task.Gid)
             .Where(gid => !string.IsNullOrWhiteSpace(gid))
@@ -852,11 +852,26 @@ public sealed partial class DownloadCoordinator
         task.IsPeerTransfer = IsPeerTransfer(remoteTask);
         task.IsMetadataTransfer = IsMetadataTransfer(remoteTask);
         task.Ed2kInfo = remoteTask.Ed2k;
+        task.DetailFiles = remoteTask.Files;
+        task.DetailConnections = remoteTask.Connections;
+        task.BitTorrentDetails = remoteTask.BitTorrent is { ValueKind: JsonValueKind.Object } torrent
+            ? torrent.Deserialize<Aria2BtDetails>() : null;
+        task.IsBtRuntimeActive = task.BitTorrentDetails is not null && isActive;
+        task.IsBtSeeder = remoteTask.Seeder == "true";
+        task.BtUploadedBytes = ParseLong(remoteTask.UploadLength);
+        task.BtPieceCount = (int)Math.Clamp(ParseLong(remoteTask.PieceCount), 0, int.MaxValue);
         task.Progress = task.TotalLength <= 0 ? task.Progress : Math.Clamp(task.CompletedLength * 100d / task.TotalLength, 0, 100);
+        string remotePath = ResolveRemotePath(remoteTask);
         if (remoteTask.Media is Aria2MediaStatus media)
         {
             task.MediaState = media.State;
             task.MediaError = media.Error;
+            task.MediaDetails = new DownloadMediaDetails(
+                media.Protocol,
+                DownloadMediaDetails.GetOutputFormat(remotePath),
+                media.State == "awaiting-selection"
+                    ? []
+                    : media.Tracks.Where(track => track.Selected == "true").ToArray());
             if (media.State == "awaiting-selection")
             {
                 task.MediaSelectionPending = true;
@@ -896,7 +911,6 @@ public sealed partial class DownloadCoordinator
             task.SaveDirectory = remoteTask.Directory;
         }
 
-        string remotePath = ResolveRemotePath(remoteTask);
         if (!string.IsNullOrWhiteSpace(remotePath))
         {
             task.LocalFilePath = remotePath;
@@ -912,6 +926,10 @@ public sealed partial class DownloadCoordinator
 
         if (normalizedStatus.Contains("complete", StringComparison.OrdinalIgnoreCase))
         {
+            if (remoteTask.Files.Count > 1)
+            {
+                task.ArchivedFiles = remoteTask.Files.Select(file => file with { Uris = [] }).ToArray();
+            }
             DeleteControlFiles(task, remoteTask);
             if (DeleteTorrentAfterComplete)
             {
@@ -1477,6 +1495,9 @@ public sealed partial class DownloadCoordinator
                     MediaState = cachedTask.MediaState ?? string.Empty,
                     MediaError = cachedTask.MediaError ?? string.Empty,
                     MediaSelectionPending = cachedTask.MediaSelectionPending,
+                    DetailFiles = cachedTask.Files ?? [],
+                    ArchivedFiles = cachedTask.Files,
+                    MediaDetails = cachedTask.MediaDetails,
                     IsAria2SessionAttached = false,
                     CreatedAt = cachedTask.CreatedAt
                 });
@@ -1513,7 +1534,9 @@ public sealed partial class DownloadCoordinator
                     task.CreatedAt,
                     task.MediaState,
                     task.MediaError,
-                    task.MediaSelectionPending))
+                    task.MediaSelectionPending,
+                    task.ArchivedFiles,
+                    task.MediaDetails))
                 .GroupBy(GetCachedIdentity, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToList();
@@ -1666,4 +1689,6 @@ internal sealed record CachedDownloadTask(
     DateTimeOffset CreatedAt,
     string? MediaState = null,
     string? MediaError = null,
-    bool MediaSelectionPending = false);
+    bool MediaSelectionPending = false,
+    IReadOnlyList<Aria2FileStatus>? Files = null,
+    DownloadMediaDetails? MediaDetails = null);

@@ -1,5 +1,6 @@
 using CommunityToolkit.WinUI.Animations;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using OmniDown.Models;
 using OmniDown.Services.Downloads;
@@ -57,7 +58,9 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     public TaskDetailsPaneControl()
     {
         InitializeComponent();
-        MoveDownloadButton.Content = Strings.Get("MoveDownloadAction");
+        InitializeTransferDetails();
+        AutomationProperties.SetName(MoveDownloadButton, Strings.Get("MoveDownloadAction"));
+        ToolTipService.SetToolTip(MoveDownloadButton, Strings.Get("MoveDownloadAction"));
         ReplaceDownloadSourceButton.Content = Strings.Get("ReplaceDownloadSourceAction");
         DataContext = ViewModel;
         ViewModel.SpeedLimitApplyRequested += ViewModel_SpeedLimitApplyRequested;
@@ -118,6 +121,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         TaskDetailsPaneControl control = (TaskDetailsPaneControl)dependencyObject;
         control.SubscribeToTask(args.OldValue as DownloadTask, args.NewValue as DownloadTask);
         control.Refresh();
+        control.RefreshTransferDetails();
     }
 
     private static void OnSelectedTaskCountChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args)
@@ -168,6 +172,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         TaskDetailsOverviewContent.Visibility = Visibility.Collapsed;
         TaskDetailsAriaStatusContent.Visibility = Visibility.Collapsed;
         TaskDetailsSummaryContent.Visibility = Visibility.Collapsed;
+        TaskDetailsActivityContent.Visibility = Visibility.Collapsed;
         TaskDetailsFilesContent.Visibility = Visibility.Collapsed;
         TaskDetailsOptionsContent.Visibility = Visibility.Collapsed;
         TaskDetailsSourceContent.Visibility = Visibility.Collapsed;
@@ -182,9 +187,9 @@ public sealed partial class TaskDetailsPaneControl : UserControl
 
         TaskDetailsNameText.Text = string.IsNullOrWhiteSpace(task.Name) ? "未命名任务" : task.Name;
         string resolvedFilePath = ResolveTaskFilePath(task);
-        TaskDetailsDownloadPathText.Text = string.IsNullOrWhiteSpace(resolvedFilePath)
+        TaskDetailsDownloadPathText.Text = FormatWindowsPath(string.IsNullOrWhiteSpace(resolvedFilePath)
             ? task.SaveDirectory
-            : resolvedFilePath;
+            : resolvedFilePath);
         bool isDownloadTargetDirectory = Directory.Exists(resolvedFilePath);
         TaskDetailsOpenDownloadFileButton.Visibility = isDownloadTargetDirectory
             ? Visibility.Collapsed
@@ -198,7 +203,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         TaskDetailsProgressPercentText.Text = task.ProgressText;
         TaskDetailsStatusDetailText.Text = task.StatusDetailText;
         TaskDetailsCreatedAtText.Text = task.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
-        TaskDetailsSourceText.Text = string.IsNullOrWhiteSpace(task.SourceUri) ? "-" : task.SourceUri;
+        TaskDetailsSourceText.Text = string.IsNullOrWhiteSpace(task.SourceUri) ? "-" : MaskSourceUrl(task.SourceUri);
 
         TaskDetailsProgressBar.Value = Math.Clamp(task.Progress, 0, 100);
         TaskDetailsProgressBar.Foreground = task.ProgressBrush;
@@ -208,9 +213,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         TaskDetailsRemainingText.Text = task.RemainingTimeText;
         ViewModel.UpdateTaskSpeeds(task.DownloadSpeed, task.UploadSpeed, ShouldShowUploadDetails(task));
         RefreshFileDetails(task, resolvedFilePath);
-        RefreshOptionDetails(task);
-        RefreshPeerDetails(task);
-        RefreshTrackerDetails(task);
+        TaskDetailsTaskTypeText.Text = ResolveTaskTypeText(task);
         RefreshSourceDetails(task);
         RefreshStatusDetails(task);
 
@@ -221,10 +224,8 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     {
         MoveDownloadButton.Visibility = DownloadCoordinator.CanMoveDownload(task) ? Visibility.Visible : Visibility.Collapsed;
         ReplaceDownloadSourceButton.Visibility = DownloadCoordinator.CanReplaceDownloadSource(task) ? Visibility.Visible : Visibility.Collapsed;
-        TaskDetailsFileNameText.Text = string.IsNullOrWhiteSpace(task.Name) ? "-" : task.Name;
-        TaskDetailsFilePathText.Text = string.IsNullOrWhiteSpace(resolvedFilePath) ? "-" : resolvedFilePath;
-        TaskDetailsSaveDirectoryText.Text = string.IsNullOrWhiteSpace(task.SaveDirectory) ? "-" : task.SaveDirectory;
-        TaskDetailsLocalStateText.Text = ResolveLocalStateText(task, resolvedFilePath);
+        TaskDetailsFilePathText.Text = FormatWindowsPath(resolvedFilePath);
+        TaskDetailsSaveDirectoryText.Text = FormatWindowsPath(task.SaveDirectory);
     }
 
     internal void SetFileOperationInProgress(bool inProgress)
@@ -250,35 +251,15 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         }
     }
 
-    private void RefreshOptionDetails(DownloadTask task)
-    {
-        TaskDetailsTaskTypeText.Text = ResolveTaskTypeText(task);
-        TaskDetailsSessionText.Text = task.IsAria2SessionAttached
-            ? "已连接到当前 aria2 会话"
-            : "仅保留本地记录，当前 aria2 会话中未找到该 GID";
-        TaskDetailsProtocolText.Text = ResolveProtocolText(task.SourceUri);
-        TaskDetailsTaskOptionsText.Text = "当前侧栏显示已缓存的任务信息；Referer、Cookie、代理等任务级 aria2 选项尚未接入 getOption。";
-    }
-
-    private void RefreshPeerDetails(DownloadTask task)
-    {
-        TaskDetailsPeerModeText.Text = task.IsEd2kTransfer
-            ? Strings.Get("TaskDetailsEd2kPeerMode")
-            : task.IsPeerTransfer
-            ? task.IsMetadataTransfer ? "BitTorrent 元数据获取" : "BitTorrent / 磁力传输"
-            : "普通 HTTP/FTP 下载";
-        TaskDetailsPeerUploadText.Text = task.UploadSpeedText;
-        TaskDetailsPeerDownloadText.Text = task.DownloadSpeedText;
-        TaskDetailsPeerDetailText.Text = task.IsEd2kTransfer
-            ? Strings.Get("TaskDetailsEd2kPeerHint")
-            : task.IsPeerTransfer
-            ? "节点列表尚未接入 aria2.getPeers；当前可查看该任务的上下行速度和传输模式。"
-            : "该任务不是 BT 或磁力传输，通常没有 Peer 节点。";
-    }
+    private static string FormatWindowsPath(string path) =>
+        string.IsNullOrWhiteSpace(path) ? "-" : path.Replace('/', '\\');
 
     private void RefreshSourceDetails(DownloadTask task)
     {
         Ed2kTaskInfo? info = task.Ed2kInfo;
+        TaskDetailsSourceLinkRow.Visibility = TaskDetailsSourceHashRow.Visibility =
+            TaskDetailsSourceIdentityRow.Visibility = task.IsEd2kTransfer ? Visibility.Visible : Visibility.Collapsed;
+        TaskDetailsUriSummary.Visibility = task.IsEd2kTransfer ? Visibility.Collapsed : Visibility.Visible;
         if (!task.IsEd2kTransfer)
         {
             TaskDetailsSourceKindText.Text = Strings.Get("TaskDetailsSourceUriKind");
@@ -302,6 +283,12 @@ public sealed partial class TaskDetailsPaneControl : UserControl
 
     private void RefreshStatusDetails(DownloadTask task)
     {
+        TaskDetailsBtRows.Visibility = IsBtTask(task) ? Visibility.Visible : Visibility.Collapsed;
+        TaskDetailsEd2kRows.Visibility = task.IsEd2kTransfer ? Visibility.Visible : Visibility.Collapsed;
+        if (!task.IsEd2kTransfer)
+        {
+            return;
+        }
         Ed2kTaskInfo? info = task.Ed2kInfo;
         if (!task.IsEd2kTransfer || info is null)
         {
@@ -341,17 +328,6 @@ public sealed partial class TaskDetailsPaneControl : UserControl
             ParseEd2kCount(info.UploadingPeerCount),
             ParseEd2kCount(info.WaitingUploadPeerCount),
             ParseEd2kCount(info.PeerCreditCount));
-    }
-
-    private void RefreshTrackerDetails(DownloadTask task)
-    {
-        TaskDetailsTrackerApplicabilityText.Text = task.IsPeerTransfer
-            ? "适用于该 BT / 磁力任务"
-            : "普通下载通常不使用 Tracker";
-        TaskDetailsTrackerSourceText.Text = string.IsNullOrWhiteSpace(task.SourceUri) ? "-" : task.SourceUri;
-        TaskDetailsTrackerDetailText.Text = task.IsPeerTransfer
-            ? "Tracker tier、URL 和状态尚未接入 aria2.getServers；当前显示任务来源作为追踪入口。"
-            : "该任务没有可显示的 Tracker 信息。";
     }
 
     private void RefreshOverviewDetails()
@@ -396,6 +372,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     private void TaskDetailsSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         ShowTaskDetailsSection(SelectedSectionTag);
+        RefreshTransferDetails();
     }
 
     private void ViewModel_SpeedLimitApplyRequested(object? sender, SpeedLimitApplyRequestedEventArgs e)
@@ -406,6 +383,11 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     private void ShowTaskDetailsSection(string tag)
     {
         FrameworkElement targetContent = ResolveContentForTag(tag);
+        TaskOptionsFooter.Visibility = targetContent == TaskDetailsOptionsContent ? Visibility.Visible : Visibility.Collapsed;
+        TaskTrackersFooter.Visibility = targetContent == TaskDetailsTrackersContent ? Visibility.Visible : Visibility.Collapsed;
+        TaskDetailsBodyScroll.Visibility = targetContent == TaskDetailsFilesContent || targetContent == TaskDetailsSourceContent ||
+            targetContent == TaskDetailsPeersContent || targetContent == TaskDetailsTrackersContent
+            ? Visibility.Collapsed : Visibility.Visible;
         if (_currentContent == targetContent &&
             targetContent.Visibility == Visibility.Visible)
         {
@@ -438,6 +420,7 @@ public sealed partial class TaskDetailsPaneControl : UserControl
 
         return tag switch
         {
+            "Activity" => TaskDetailsActivityContent,
             "Files" => TaskDetailsFilesContent,
             "Options" => TaskDetailsOptionsContent,
             "Source" => TaskDetailsSourceContent,
@@ -491,12 +474,14 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     {
         SetSelectorItemVisible(TaskDetailsSummaryItem, true);
         SetSelectorItemVisible(TaskDetailsAriaStatusItem, mode == DetailPaneMode.Overview);
+        SetSelectorItemVisible(TaskDetailsActivityItem, mode != DetailPaneMode.Overview);
         SetSelectorItemVisible(TaskDetailsFilesItem, mode != DetailPaneMode.Overview);
         SetSelectorItemVisible(TaskDetailsOptionsItem, mode != DetailPaneMode.Overview);
-        SetSelectorItemVisible(TaskDetailsSourceItem, mode is DetailPaneMode.Normal or DetailPaneMode.Ed2k);
-        SetSelectorItemVisible(TaskDetailsStatusItem, mode == DetailPaneMode.Ed2k);
-        SetSelectorItemVisible(TaskDetailsPeersItem, mode == DetailPaneMode.Magnet);
-        SetSelectorItemVisible(TaskDetailsTrackersItem, mode == DetailPaneMode.Magnet);
+        SetSelectorItemVisible(TaskDetailsSourceItem, mode != DetailPaneMode.Overview);
+        bool hasBtSession = mode == DetailPaneMode.Magnet && SelectedTask is { } btTask && HasBtSession(btTask);
+        SetSelectorItemVisible(TaskDetailsStatusItem, mode == DetailPaneMode.Ed2k || hasBtSession);
+        SetSelectorItemVisible(TaskDetailsPeersItem, hasBtSession);
+        SetSelectorItemVisible(TaskDetailsTrackersItem, hasBtSession);
 
         if (TaskDetailsSelectorBar.SelectedItem is not SelectorBarItem selectedItem ||
             selectedItem.Visibility != Visibility.Visible)
@@ -537,31 +522,6 @@ public sealed partial class TaskDetailsPaneControl : UserControl
         }
 
         return $"{speed:0.#} {units[unitIndex]}";
-    }
-
-    private static string ResolveLocalStateText(DownloadTask task, string resolvedFilePath)
-    {
-        if (string.IsNullOrWhiteSpace(resolvedFilePath))
-        {
-            return "尚未解析到本地文件路径";
-        }
-
-        if (File.Exists(resolvedFilePath))
-        {
-            return "文件已存在";
-        }
-
-        if (Directory.Exists(resolvedFilePath))
-        {
-            return "目录已存在";
-        }
-
-        if (!string.IsNullOrWhiteSpace(task.SaveDirectory) && Directory.Exists(task.SaveDirectory))
-        {
-            return "保存目录存在，目标文件尚未生成或已被移动";
-        }
-
-        return "路径暂不可用";
     }
 
     private static string ResolveTaskTypeText(DownloadTask task)
@@ -615,22 +575,6 @@ public sealed partial class TaskDetailsPaneControl : UserControl
     {
         return task.IsPeerTransfer ||
             task.SourceUri.StartsWith("ed2k://", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string ResolveProtocolText(string sourceUri)
-    {
-        if (string.IsNullOrWhiteSpace(sourceUri))
-        {
-            return "-";
-        }
-
-        if (Uri.TryCreate(sourceUri, UriKind.Absolute, out Uri? uri) &&
-            !string.IsNullOrWhiteSpace(uri.Scheme))
-        {
-            return uri.Scheme;
-        }
-
-        return "本地路径或自定义来源";
     }
 
     private static string ResolveTaskFilePath(DownloadTask task)

@@ -93,8 +93,8 @@
   <data name="StatusToastRestartAriaButtonLabel.Text" xml:space="preserve"><value>重启 aria2</value></data>
   <data name="StatusToastCopyButtonLabel.Text" xml:space="preserve"><value>复制</value></data>
   <data name="NewDownloadDialogTitle" xml:space="preserve"><value>新建下载</value></data>
-  <data name="LinkTaskTabHeader" xml:space="preserve"><value>链接任务</value></data>
-  <data name="TorrentTaskTabHeader" xml:space="preserve"><value>种子任务</value></data>
+  <data name="LinkTaskTabHeader" xml:space="preserve"><value>添加链接</value></data>
+  <data name="TorrentTaskTabHeader" xml:space="preserve"><value>添加种子</value></data>
   <data name="NewDownloadUrlHeader" xml:space="preserve"><value>下载 URL</value></data>
   <data name="NewDownloadUrlPlaceholder" xml:space="preserve"><value>每行一个 URL</value></data>
   <data name="NewDownloadTaskNameHeader" xml:space="preserve"><value>任务名称</value></data>
@@ -691,4 +691,106 @@
   <data name="MediaEngineRequired" xml:space="preserve"><value>请启动支持媒体选轨的 Aria2 Next 引擎。</value></data>
   <data name="MediaProbeFailed" xml:space="preserve"><value>引擎无法探测此媒体来源。</value></data>
   <data name="MediaProbeTimedOut" xml:space="preserve"><value>媒体探测超时。任务暂停后，可点击「选择媒体轨道」继续。</value></data>
+  <data name="MediaInlineProbeTimedOut" xml:space="preserve"><value>媒体探测超时。</value></data>
+  <data name="MediaRetryInspection" xml:space="preserve"><value>重新探测</value></data>
+  <data name="MediaAddSeparately" xml:space="preserve"><value>请单独添加媒体链接，以便选择对应轨道。</value></data>
+  <data name="TaskDetailsSplitInput.Header" xml:space="preserve"><value>下载分段数</value></data>
+  <data name="TaskDetailsConnectionsInput.Header" xml:space="preserve"><value>每个服务器的最大连接数</value></data>
+  <data name="TaskDetailsProxyInput.PlaceholderText" xml:space="preserve"><value>无代理</value></data>
+  <data name="TaskDetailsProxyInput.AutomationProperties.Name" xml:space="preserve"><value>任务代理地址</value></data>
+  <data name="TaskDetailsApplyOptionsButton.Content" xml:space="preserve"><value>应用</value></data>
+  <data name="TaskDetailNoFiles" xml:space="preserve"><value>没有可用的文件明细。</value></data>
+  <data name="TaskDetailNoSources" xml:space="preserve"><value>没有可用的来源明细。</value></data>
+  <data name="TaskDetailFileSelected" xml:space="preserve"><value>已选择</value></data>
+  <data name="TaskDetailFileSkipped" xml:space="preserve"><value>未选择</value></data>
+  <data name="TaskDetailUnknown" xml:space="preserve"><value>未知</value></data>
+  <data name="TaskDetailArchivedFile" xml:space="preserve"><value>本地任务记录</value></data>
+  <data name="TaskDetailFileMetricsUnknown" xml:space="preserve"><value>已完成 {0} · 总大小未知 · {1}</value></data>
+  <data name="TaskDetailSourceUsed" xml:space="preserve"><value>使用中</value></data>
+  <data name="TaskDetailMediaWaiting" xml:space="preserve"><value>等待下载</value></data>
+  <data name="TaskDetailMediaDownloading" xml:space="preserve"><value>下载分片</value></data>
+  <data name="TaskDetailMediaRecording" xml:space="preserve"><value>录制中</value></data>
+  <data name="TaskDetailMediaPaused" xml:space="preserve"><value>已暂停</value></data>
+  <data name="TaskDetailMediaComplete" xml:space="preserve"><value>已完成</value></data>
+  <data name="TaskDetailMediaFailed" xml:space="preserve"><value>下载失败</value></data>
+  <data name="TaskDetailMediaRemoved" xml:space="preserve"><value>已移除</value></data>
+  <data name="TaskDetailMediaMuxed" xml:space="preserve"><value>视频和音频</value></data>
+  <data name="TaskDetailOptionsUnavailable" xml:space="preserve"><value>当前任务没有可编辑的引擎选项。</value></data>
+  <data name="TaskDetailOptionsLoading" xml:space="preserve"><value>正在读取任务选项…</value></data>
+  <data name="TaskDetailOptionsReadFailed" xml:space="preserve"><value>无法读取任务选项。请重新打开「选项」后重试。</value></data>
+  <data name="TaskDetailRequestCredentials" xml:space="preserve"><value>请求凭证：••••</value></data>
+  <data name="TaskDetailProxyCredentials" xml:space="preserve"><value>代理凭证已遮蔽。带凭证的代理地址在此只读。</value></data>
+  <data name="TaskDetailProxyAddressHelp" xml:space="preserve"><value>使用 http://主机:端口 或 https://主机:端口。留空则清除当前代理。</value></data>
+  <data name="TaskDetailProxyPauseHelp" xml:space="preserve"><value>普通链接任务暂停或等待时可编辑连接和代理。</value></data>
+  <data name="TaskDetailInvalidNumber" xml:space="preserve"><value>请检查连接数和限速值。</value></data>
+  <data name="TaskDetailInvalidProxy" xml:space="preserve"><value>请输入不含凭证、路径或参数的 HTTP(S) 代理地址。</value></data>
+  <data name="TaskDetailOptionsSaved" xml:space="preserve"><value>已应用任务选项。</value></data>
+  <data name="TaskDetailOptionsNotConfirmed" xml:space="preserve"><value>引擎返回的设置与请求值不完全一致。当前显示的是引擎返回值。</value></data>
+  <data name="TaskDetailOptionsWriteFailed" xml:space="preserve"><value>无法应用任务选项。</value></data>
+  <data name="TaskDetailsActivityTab.Text" xml:space="preserve"><value>活动</value></data>
+  <data name="TaskDetailsActiveConnectionsLabel.Text" xml:space="preserve"><value>连接数</value></data>
+  <data name="TaskDetailsMediaHeading.Text" xml:space="preserve"><value>媒体</value></data>
+  <data name="TaskDetailsProgressHeading.Text" xml:space="preserve"><value>任务进度</value></data>
+  <data name="TaskDetailsOptionSourceLabel.Text" xml:space="preserve"><value>源地址</value></data>
+  <data name="TaskDetailsRefererLabel.Text" xml:space="preserve"><value>来源页面</value></data>
+  <data name="TaskDetailsPrimaryUrlLabel.Text" xml:space="preserve"><value>主 URL</value></data>
+  <data name="TaskDetailsSourceFilesLabel.Text" xml:space="preserve"><value>已选文件 / 总文件</value></data>
+  <data name="TaskDetailsMirrorCountLabel.Text" xml:space="preserve"><value>镜像</value></data>
+  <data name="TaskDetailsSourceCountsLabel.Text" xml:space="preserve"><value>使用中 / 排队中</value></data>
+  <data name="TaskDetailsSourceStateLabel.Text" xml:space="preserve"><value>状态</value></data>
+  <data name="TaskDetailsSourceFilesCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="TaskDetailSourceWaiting" xml:space="preserve"><value>排队中</value></data>
+  <data name="TaskDetailsProxyInput.Header" xml:space="preserve"><value>任务代理</value></data>
+  <data name="TaskDetailFileMetrics" xml:space="preserve"><value>{0} / {1} · {2:0.#}% · {3}</value></data>
+  <data name="BtState.Text" xml:space="preserve"><value>种子状态</value></data>
+  <data name="BtFiles.Text" xml:space="preserve"><value>已选文件 / 总文件</value></data>
+  <data name="BtPeers.Text" xml:space="preserve"><value>节点 / 做种者</value></data>
+  <data name="BtUploaded.Text" xml:space="preserve"><value>已上传</value></data>
+  <data name="BtRatio.Text" xml:space="preserve"><value>分享率</value></data>
+  <data name="BtSeedingTime.Text" xml:space="preserve"><value>做种时长</value></data>
+  <data name="BtAvailability.Text" xml:space="preserve"><value>可用性</value></data>
+  <data name="BtCurrentTracker.Text" xml:space="preserve"><value>当前 Tracker</value></data>
+  <data name="BtEditTrackers.Text" xml:space="preserve"><value>编辑 Tracker</value></data>
+  <data name="BtEditWebSeeds.Text" xml:space="preserve"><value>Web Seed</value></data>
+  <data name="BtWebSeeds.Text" xml:space="preserve"><value>Web Seed</value></data>
+  <data name="BtPeersInactive" xml:space="preserve"><value>任务正在等待或暂停，暂无实时节点。</value></data>
+  <data name="BtDetailsLoading" xml:space="preserve"><value>正在读取…</value></data>
+  <data name="BtNoPeers" xml:space="preserve"><value>暂无节点。</value></data>
+  <data name="BtNoTrackers" xml:space="preserve"><value>暂无 Tracker。</value></data>
+  <data name="BtReadFailed" xml:space="preserve"><value>无法读取引擎明细。</value></data>
+  <data name="BtTrackerUnsupported" xml:space="preserve"><value>此引擎不支持 Tracker 实时状态或编辑。</value></data>
+  <data name="BtWaitingForFiles" xml:space="preserve"><value>等待选择文件</value></data>
+  <data name="BtReadingMetadata" xml:space="preserve"><value>正在获取元数据</value></data>
+  <data name="BtSeeding" xml:space="preserve"><value>做种中</value></data>
+  <data name="BtPaused" xml:space="preserve"><value>已暂停</value></data>
+  <data name="BtDownloading" xml:space="preserve"><value>下载中</value></data>
+  <data name="BtChecking" xml:space="preserve"><value>正在校验</value></data>
+  <data name="BtSelectedFileSummary" xml:space="preserve"><value>{0} / {1} · {2}</value></data>
+  <data name="BtPeerSummary" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="BtNoWebSeeds" xml:space="preserve"><value>未配置</value></data>
+  <data name="BtTrackersInactive" xml:space="preserve"><value>任务运行时可查看实时状态并编辑 Tracker 和 Web Seed。</value></data>
+  <data name="BtTrackerWorking" xml:space="preserve"><value>正常</value></data>
+  <data name="BtTrackerUpdating" xml:space="preserve"><value>更新中</value></data>
+  <data name="BtTrackerError" xml:space="preserve"><value>失败</value></data>
+  <data name="BtTrackerIdle" xml:space="preserve"><value>未联系</value></data>
+  <data name="BtTrackerConfigured" xml:space="preserve"><value>已配置</value></data>
+  <data name="BtTrackerCounts" xml:space="preserve"><value>做种者 {0} · 下载者 {1}</value></data>
+  <data name="BtTrackerTier" xml:space="preserve"><value>层级 {0}</value></data>
+  <data name="BtSeeder" xml:space="preserve"><value>做种者</value></data>
+  <data name="BtPeerConnecting" xml:space="preserve"><value>连接中</value></data>
+  <data name="BtPeerConnected" xml:space="preserve"><value>已连接</value></data>
+  <data name="BtPeerChokesDownload" xml:space="preserve"><value>对方未开放下载</value></data>
+  <data name="BtPeerChokesUpload" xml:space="preserve"><value>本机未开放上传</value></data>
+  <data name="BtPeerRow" xml:space="preserve"><value>{0} · {1} · ↓ {2}/s · ↑ {3}/s</value></data>
+  <data name="BtPriorityOffItem.Content" xml:space="preserve"><value>跳过</value></data>
+  <data name="BtPriorityHighItem.Content" xml:space="preserve"><value>高</value></data>
+  <data name="BtPriorityTopItem.Content" xml:space="preserve"><value>最高</value></data>
+  <data name="BtPriorityNormalItem.Content" xml:space="preserve"><value>普通</value></data>
+  <data name="BtFilePriorityComboBox.AutomationProperties.Name" xml:space="preserve"><value>文件优先级</value></data>
+  <data name="BtOneUrlPerLine" xml:space="preserve"><value>每行一个 URL</value></data>
+  <data name="BtInvalidUrl" xml:space="preserve"><value>请输入有效的 Tracker 或 Web Seed 地址。</value></data>
+  <data name="BtEditTrackerTitle" xml:space="preserve"><value>编辑 Tracker</value></data>
+  <data name="BtEditWebSeedTitle" xml:space="preserve"><value>编辑 Web Seed</value></data>
+  <data name="BtEditFailed" xml:space="preserve"><value>无法应用 BitTorrent 设置。请检查任务仍处于可编辑状态。</value></data>
+  <data name="TaskDetailApplyBt" xml:space="preserve"><value>应用</value></data>
 </root>
