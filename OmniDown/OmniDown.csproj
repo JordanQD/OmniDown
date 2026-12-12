@@ -15,9 +15,22 @@
     <WinUISDKReferences>false</WinUISDKReferences>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Packaging commands and the VS packaging wizard select the production manifest. -->
+    <UseProductionPackageIdentity Condition="'$(UseProductionPackageIdentity)' == '' and ('$(GenerateAppxPackageOnBuild)' == 'true' or '$(PublishAppxPackage)' == 'true')">true</UseProductionPackageIdentity>
     <StartupObject>OmniDown.Program</StartupObject>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(UapAppxPackageBuildMode)' == 'SideloadOnly'">
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == '' and '$(PackageCertificateKeyFile)' == ''">F22251E008DFF6CDBC87A826CCB806E2708379AE</PackageCertificateThumbprint>
+    <AppxPackageSigningEnabled Condition="'$(AppxPackageSigningEnabled)' == ''">true</AppxPackageSigningEnabled>
+    <GenerateTemporaryStoreCertificate>false</GenerateTemporaryStoreCertificate>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
+    <AppxManifest Include="Package.Dev.appxmanifest" Condition="'$(UseProductionPackageIdentity)' != 'true'" />
+    <AppxManifest Include="Package.appxmanifest" Condition="'$(UseProductionPackageIdentity)' == 'true'" />
+  </ItemGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>

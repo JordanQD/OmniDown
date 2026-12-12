@@ -112,6 +112,24 @@ dotnet build OmniDown.slnx -p:Platform=x64
 
 Alternatively, open `OmniDown.slnx` in Visual Studio, choose your target architecture, and run or package the project.
 
+### Debug and test locally
+
+Open `OmniDown.slnx` in Visual Studio and select **OmniDown (Package)** and the target architecture. **F5** builds, deploys, and attaches the debugger. **Ctrl+F5** deploys and starts the development package for manual testing. Choose `Release` to test with release optimizations. **Ctrl+Shift+B** builds the solution.
+
+The `OmniDown.Dev` development package hides its Start menu entry. After moving the checkout, open the solution from the new location and redeploy. To test actual downloads, follow the [download engine setup](#download-engines) above.
+
+### Build and install an MSIX
+
+In Visual Studio, select **Release**, then right-click **OmniDown → Package and Publish → Create App Packages**. Choose **Sideloading**, select the architecture, and select the `CN=Jordan_QD` signing certificate. Alternatively, run the script from the repository root.
+
+```powershell
+.\scripts\package-msix.ps1 -Configuration Release -Architecture x64
+```
+
+The script uses the existing `CN=Jordan_QD` certificate from the current user’s certificate store. The signed package ends in `_Jordan_QD.msix` and goes to `artifacts/packages`. Supported architectures are `x64`, `arm64`, and `x86`. Use `-CertPath` to choose a different signing certificate or `-Unsigned` to build an unsigned package for inspection.
+
+Double-click the signed `.msix` or `.msixbundle` on a computer that already trusts the certificate. Trust the public `.cer` certificate once on any other test computer. After installation, launch the release version from Start.
+
 ## Project structure
 
 ```text

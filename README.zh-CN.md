@@ -110,6 +110,24 @@ dotnet build OmniDown.slnx
 
 也可以使用 Visual Studio 打开 `OmniDown.slnx`，选择目标架构后运行或打包项目。
 
+### 开发调试和功能测试
+
+在 VS 打开 `OmniDown.slnx`，选定 **OmniDown (Package)** 和目标架构。按 **F5** 构建、部署并附加调试器，按 **Ctrl+F5** 部署和运行开发包以手动测试。选择 `Release` 可测试发布优化效果。**Ctrl+Shift+B** 只执行生成。
+
+开发包 `OmniDown.Dev` 隐藏开始菜单入口。移动源码目录后，从新路径打开解决方案并重新部署开发包。需要测试下载时，按上方 [下载引擎](#下载引擎) 说明配置引擎。
+
+### 生成并安装 MSIX
+
+在 VS 选择 **Release**，右键 **OmniDown → 打包和发布 → 创建应用程序包 → 旁加载**，选择架构和 `CN=Jordan_QD` 签名证书。也可从仓库根目录运行脚本。
+
+```powershell
+.\scripts\package-msix.ps1 -Configuration Release -Architecture x64
+```
+
+脚本默认从当前用户证书库选用已有的 `CN=Jordan_QD` 证书。输出在 `artifacts/packages`，文件名结尾为 `_Jordan_QD.msix`。也可用 `-CertPath` 指定其他签名证书，或用 `-Unsigned` 生成供检查的未签名包。 支持 `x64`、`arm64` 和 `x86`。
+
+在已信任这张 `Jordan_QD` 证书的电脑上直接双击签名后的 `.msix` 或 `.msixbundle`。其他电脑首次安装时须信任对应的公钥证书 `.cer`。安装正式包后从开始菜单启动。
+
 ## 项目结构
 
 ```text
