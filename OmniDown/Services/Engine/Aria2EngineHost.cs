@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -78,29 +79,44 @@ public sealed class Aria2EngineHost : IDisposable
         AppLogger.Info("Aria2Engine", $"starting executable={resolvedPath} rpcPort={options.RpcPort} downloadDir={options.DownloadDirectory}");
 
         await CleanupRpcPortAsync(options.RpcPort);
-        if (!await WaitForTcpPortAvailableAsync(options.RpcPort))
+        PortAvailabilityResult rpcPortResult = await WaitForTcpPortAvailableAsync(options.RpcPort, IPAddress.Loopback);
+        if (!rpcPortResult.IsAvailable)
         {
-            return Aria2EngineStartResult.Failure(
-                Aria2EngineStartFailureKind.RpcPortNotReady,
-                $"aria2 RPC port {options.RpcPort} is still in use after stale-engine cleanup.");
+            Aria2EngineStartFailureKind failureKind = rpcPortResult.Reason == PortUnavailableReason.ReservedBySystem
+                ? Aria2EngineStartFailureKind.RpcPortReserved
+                : Aria2EngineStartFailureKind.RpcPortInUse;
+            string reasonDetail = rpcPortResult.Reason == PortUnavailableReason.ReservedBySystem
+                ? $"aria2 RPC port {options.RpcPort} could not be bound on 127.0.0.1 ({rpcPortResult.SocketErrorCode}); it may be reserved by Windows (Hyper-V / WSL / WinNAT)."
+                : $"aria2 RPC port {options.RpcPort} is still in use on 127.0.0.1 after stale-engine cleanup ({rpcPortResult.SocketErrorCode}).";
+            return Aria2EngineStartResult.Failure(failureKind, reasonDetail, options.RpcPort);
         }
 
         if (_isAria2Next)
         {
             int ed2kTcpPort = options.Ed2kSettings.ListenPort;
             int ed2kUdpPort = options.Ed2kSettings.UdpListenPort;
-            if (!PortAvailabilityService.IsTcpAvailable(ed2kTcpPort))
+            PortAvailabilityResult ed2kTcpResult = PortAvailabilityService.CheckTcp(ed2kTcpPort);
+            if (!ed2kTcpResult.IsAvailable)
             {
+                bool reserved = ed2kTcpResult.Reason == PortUnavailableReason.ReservedBySystem;
                 return Aria2EngineStartResult.Failure(
-                    Aria2EngineStartFailureKind.PortConflict,
-                    $"ED2K TCP port {ed2kTcpPort} is already in use.");
+                    reserved ? Aria2EngineStartFailureKind.PortReserved : Aria2EngineStartFailureKind.PortConflict,
+                    reserved
+                        ? $"ED2K TCP port {ed2kTcpPort} is reserved by Windows or access was denied ({ed2kTcpResult.SocketErrorCode})."
+                        : $"ED2K TCP port {ed2kTcpPort} is already in use ({ed2kTcpResult.SocketErrorCode}).",
+                    ed2kTcpPort);
             }
 
-            if (!PortAvailabilityService.IsUdpAvailable(ed2kUdpPort))
+            PortAvailabilityResult ed2kUdpResult = PortAvailabilityService.CheckUdp(ed2kUdpPort);
+            if (!ed2kUdpResult.IsAvailable)
             {
+                bool reserved = ed2kUdpResult.Reason == PortUnavailableReason.ReservedBySystem;
                 return Aria2EngineStartResult.Failure(
-                    Aria2EngineStartFailureKind.PortConflict,
-                    $"ED2K UDP port {ed2kUdpPort} is already in use.");
+                    reserved ? Aria2EngineStartFailureKind.PortReserved : Aria2EngineStartFailureKind.PortConflict,
+                    reserved
+                        ? $"ED2K UDP port {ed2kUdpPort} is reserved by Windows or access was denied ({ed2kUdpResult.SocketErrorCode})."
+                        : $"ED2K UDP port {ed2kUdpPort} is already in use ({ed2kUdpResult.SocketErrorCode}).",
+                    ed2kUdpPort);
             }
         }
 
@@ -757,19 +773,20 @@ public sealed class Aria2EngineHost : IDisposable
         }
     }
 
-    private static async Task<bool> WaitForTcpPortAvailableAsync(int port)
+    private static async Task<PortAvailabilityResult> WaitForTcpPortAvailableAsync(int port, IPAddress? address = null)
     {
         for (int attempt = 0; attempt < 20; attempt++)
         {
-            if (PortAvailabilityService.IsTcpAvailable(port))
+            PortAvailabilityResult result = PortAvailabilityService.CheckTcp(port, address);
+            if (result.IsAvailable || result.Reason == PortUnavailableReason.ReservedBySystem)
             {
-                return true;
+                return result;
             }
 
             await Task.Delay(100);
         }
 
-        return PortAvailabilityService.IsTcpAvailable(port);
+        return PortAvailabilityService.CheckTcp(port, address);
     }
 
     private static void TryKillLeftoverAria2Process(int pid)

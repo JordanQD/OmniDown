@@ -801,6 +801,12 @@ namespace OmniDown
                 AppLogger.Write(ToLogLevel(severity), "UI.Technical", _lastStatusTechnicalDetails);
             }
             _statusMessageTimer.Stop();
+            _statusMessageTimer.Interval = severity switch
+            {
+                InfoBarSeverity.Error => TimeSpan.FromSeconds(8),
+                InfoBarSeverity.Warning => TimeSpan.FromSeconds(6),
+                _ => TimeSpan.FromSeconds(3)
+            };
             _statusMessageTimer.Start();
             AnimateInfoBarShow();
         }
@@ -856,10 +862,24 @@ namespace OmniDown
 
         private static string GetEngineStartFailureMessage(Aria2EngineStartResult result)
         {
+            if (result.ConflictPort is int port)
+            {
+                switch (result.FailureKind)
+                {
+                    case Aria2EngineStartFailureKind.RpcPortInUse:
+                        return Strings.Format("AriaEngineRpcPortInUseMessage", port);
+                    case Aria2EngineStartFailureKind.RpcPortReserved:
+                        return Strings.Format("AriaEngineRpcPortReservedMessage", port);
+                }
+            }
+
             string resourceKey = result.FailureKind switch
             {
                 Aria2EngineStartFailureKind.ExecutableNotFound => "AriaEngineExecutableNotFoundMessage",
                 Aria2EngineStartFailureKind.PortConflict => "AriaEnginePortConflictMessage",
+                Aria2EngineStartFailureKind.PortReserved => "AriaEnginePortReservedMessage",
+                Aria2EngineStartFailureKind.RpcPortInUse => "AriaEngineRpcPortNotReadyMessage",
+                Aria2EngineStartFailureKind.RpcPortReserved => "AriaEngineRpcPortNotReadyMessage",
                 Aria2EngineStartFailureKind.RpcPortNotReady => "AriaEngineRpcPortNotReadyMessage",
                 Aria2EngineStartFailureKind.RpcUnavailable => "AriaEngineRpcUnavailableMessage",
                 _ => "AriaEngineStartFailedMessage"

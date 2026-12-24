@@ -124,7 +124,7 @@
                 Minimum="1024"
                 Maximum="65535"
                 SpinButtonPlacementMode="Inline"
-                Value="6800"
+                Value="16801"
                 ValueChanged="AdvancedSettingNumberBox_ValueChanged" />
         </controls:SettingsCard>
 

@@ -266,7 +266,7 @@ namespace OmniDown
                 }
 
                 EngineUpdateInfo update = result.Update!;
-                ShowMessage(Strings.Format("EngineUpdateDownloadingMessage", update.Version), InfoBarSeverity.Success);
+                ShowMessage(Strings.Format("EngineUpdateDownloadingMessage", update.Version), InfoBarSeverity.Informational);
 
                 bool wasRunning = _aria2EngineHost.IsRunning;
                 if (wasRunning)

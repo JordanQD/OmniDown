@@ -144,7 +144,11 @@ public sealed class DownloadTask : INotifyPropertyChanged
     };
 
     public string StatusDetailText => IsError
-        ? string.IsNullOrWhiteSpace(MediaError) ? Aria2ErrorMessages.FormatTaskError(ErrorCode) : MediaError
+        ? !string.IsNullOrWhiteSpace(MediaError)
+            ? MediaError
+            : ErrorCode == "1" && !string.IsNullOrWhiteSpace(ErrorMessage)
+                ? ErrorMessage
+                : Aria2ErrorMessages.FormatTaskError(ErrorCode)
         : StatusText;
 
     public string MediaState
@@ -201,7 +205,13 @@ public sealed class DownloadTask : INotifyPropertyChanged
     public string ErrorMessage
     {
         get => _errorMessage;
-        set => SetProperty(ref _errorMessage, value);
+        set
+        {
+            if (SetProperty(ref _errorMessage, value))
+            {
+                OnPropertyChanged(nameof(StatusDetailText));
+            }
+        }
     }
 
     public double Progress

@@ -133,6 +133,7 @@
   <data name="TaskCompletedNotificationBody" xml:space="preserve"><value>{0} 已完成。</value></data>
   <data name="TaskDownloadFailedNotificationTitle" xml:space="preserve"><value>任务下载失败</value></data>
   <data name="TaskDownloadFailedNotificationBody" xml:space="preserve"><value>{0} 下载失败。</value></data>
+  <data name="TaskDownloadFailedNotificationBodyWithReason" xml:space="preserve"><value>{0} 下载失败：{1}</value></data>
   <data name="UnknownTaskName" xml:space="preserve"><value>该任务</value></data>
   <data name="AriaStoppedMessage" xml:space="preserve"><value>aria2 已停止。</value></data>
   <data name="RpcRefreshFailedMessage" xml:space="preserve"><value>aria2 RPC 刷新失败：{0}</value></data>
@@ -478,6 +479,8 @@
   <data name="UserErrorDetailDiskFull" xml:space="preserve"><value>磁盘剩余空间不足。</value></data>
   <data name="UserErrorDetailFileIo" xml:space="preserve"><value>无法读写文件，请检查路径、权限以及文件是否被其他应用占用。</value></data>
   <data name="UserErrorDetailNetworkUnavailable" xml:space="preserve"><value>无法连接网络服务，请检查网络和代理设置。</value></data>
+  <data name="UserErrorDetailPortInUse" xml:space="preserve"><value>端口已被其他程序占用，请更换端口后重试。</value></data>
+  <data name="UserErrorDetailPortReserved" xml:space="preserve"><value>端口已被 Windows（如 Hyper-V / WSL）保留或无权限绑定，请更换端口后重试。</value></data>
   <data name="UserErrorDetailInvalidData" xml:space="preserve"><value>收到的数据无效或不完整。</value></data>
   <data name="UserErrorDetailRpcTimeout" xml:space="preserve"><value>aria2 未及时响应，请检查下载引擎是否仍在运行。</value></data>
   <data name="UserErrorDetailRpcUnavailable" xml:space="preserve"><value>无法连接 aria2，请启动或重启下载引擎。</value></data>
@@ -491,6 +494,9 @@
   <data name="AriaEngineStartFailedMessage" xml:space="preserve"><value>无法启动 aria2，请检查引擎文件及其权限。</value></data>
   <data name="AriaEngineRpcPortNotReadyMessage" xml:space="preserve"><value>aria2 已启动，但 RPC 端口未就绪，请检查端口是否被占用。</value></data>
   <data name="AriaEnginePortConflictMessage" xml:space="preserve"><value>ED2K TCP 或 UDP 端口已被占用，请在 ED2K 设置中更换端口。</value></data>
+  <data name="AriaEnginePortReservedMessage" xml:space="preserve"><value>ED2K 端口已被 Windows（如 Hyper-V / WSL）保留，请在 ED2K 设置中更换端口。</value></data>
+  <data name="AriaEngineRpcPortInUseMessage" xml:space="preserve"><value>RPC 端口 {0} 已被其他程序占用，请在高级设置中更换 RPC 端口。</value></data>
+  <data name="AriaEngineRpcPortReservedMessage" xml:space="preserve"><value>RPC 端口 {0} 已被 Windows（如 Hyper-V / WSL）保留，请在高级设置中更换 RPC 端口。</value></data>
   <data name="AriaEngineRpcUnavailableMessage" xml:space="preserve"><value>aria2 已启动，但 OmniDown 无法连接其 RPC 服务，请重启引擎并检查 RPC 设置。</value></data>
   <data name="TaskStatusErrorWithReason" xml:space="preserve"><value>错误：{0}</value></data>
   <data name="TaskStatusErrorWithCode" xml:space="preserve"><value>错误（代码 {0}）：{1}</value></data>
@@ -627,7 +633,7 @@
   <data name="Ed2kNeverSyncedText" xml:space="preserve"><value>从未同步</value></data>
   <data name="Ed2kLastSyncStatusText" xml:space="preserve"><value>上次同步：{0} · server.met {1:N0} B · nodes.dat {2:N0} B</value></data>
   <data name="Ed2kLastSyncTimeText" xml:space="preserve"><value>上次同步：{0}；本地引导文件当前不可用。</value></data>
-  <data name="UserErrorDetailUnsupportedFeature" xml:space="preserve"><value>当前下载引擎不支持此协议。ED2K 链接需要使用 aria2-next。</value></data>
+  <data name="UserErrorDetailUnsupportedFeature" xml:space="preserve"><value>当前下载引擎不支持此功能或协议（如 ED2K、HLS/DASH 需要 aria2-next）。</value></data>
   <data name="Ed2kServerListEmptyText.Text" xml:space="preserve"><value>尚未添加服务器。</value></data>
   <data name="AddEd2kServerButton.Content" xml:space="preserve"><value>添加服务器</value></data>
   <data name="AddEd2kServerButton.AutomationProperties.Name" xml:space="preserve"><value>添加 ED2K 服务器</value></data>

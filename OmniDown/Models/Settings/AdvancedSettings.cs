@@ -33,7 +33,7 @@ public sealed record AdvancedSettings(
     public static AdvancedSettings Default { get; } = new(
         Aria2Path: string.Empty,
         EngineType: Aria2EngineType.Aria2Next,
-        RpcPort: 6800,
+        RpcPort: 16801,
         RpcSecret: GenerateSecret(),
         AutoSubmitFromExtension: false,
         ExtensionApiPort: 16800,

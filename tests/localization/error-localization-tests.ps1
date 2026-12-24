@@ -33,8 +33,14 @@ $requiredKeys = @(
     'Aria2TaskErrorUnknown',
     'TaskStatusErrorWithReason',
     'TaskStatusErrorWithCode',
+    'TaskDownloadFailedNotificationBodyWithReason',
     'UserErrorCombinedMessage',
     'UserErrorDetailUnknown',
+    'UserErrorDetailPortInUse',
+    'UserErrorDetailPortReserved',
+    'AriaEnginePortReservedMessage',
+    'AriaEngineRpcPortInUseMessage',
+    'AriaEngineRpcPortReservedMessage',
     'StatusToastCopyTechnicalDetailsButtonLabel',
     'TechnicalDetailsLabel'
 )

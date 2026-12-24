@@ -26,6 +26,9 @@ public enum Aria2EngineStartFailureKind
     None,
     ExecutableNotFound,
     PortConflict,
+    PortReserved,
+    RpcPortInUse,
+    RpcPortReserved,
     ProcessStartFailed,
     RpcPortNotReady,
     RpcUnavailable
@@ -36,11 +39,15 @@ public sealed record Aria2EngineStartResult(
     Aria2EngineStartFailureKind FailureKind,
     string TechnicalDetails,
     string? ResolvedExecutablePath,
-    int? ProcessId)
+    int? ProcessId,
+    int? ConflictPort = null)
 {
     public static Aria2EngineStartResult Success(string technicalDetails, string resolvedExecutablePath, int processId) =>
         new(true, Aria2EngineStartFailureKind.None, technicalDetails, resolvedExecutablePath, processId);
 
-    public static Aria2EngineStartResult Failure(Aria2EngineStartFailureKind failureKind, string technicalDetails) =>
-        new(false, failureKind, technicalDetails, null, null);
+    public static Aria2EngineStartResult Failure(
+        Aria2EngineStartFailureKind failureKind,
+        string technicalDetails,
+        int? conflictPort = null) =>
+        new(false, failureKind, technicalDetails, null, null, conflictPort);
 }

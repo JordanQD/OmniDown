@@ -6,10 +6,10 @@
 
 **原生 WinUI 3 Windows 下载管理器。**
 
-**引擎兼容参考版本：** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 3.1.2](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.2)
+**引擎兼容参考版本：** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 3.1.5](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5)
 
 > [!NOTE]
-> 下文列出的 aria2-next 3.1.2 功能已在 Windows x64 上测试。应用仍支持选择引擎版本。
+> 下文列出的 aria2-next 3.1.5 功能已在 Windows x64 上测试。应用仍支持选择引擎版本。
 
 OmniDown 是一款使用 Windows App SDK、WinUI 3、C# 与 XAML 构建的原生 Windows 桌面应用，通过本地 JSON-RPC 调用 aria2 或 aria2-next 完成下载。界面不是 Electron 或 WebView 套壳。
 
@@ -47,7 +47,7 @@ OmniDown 的桌面界面直接使用 WinUI 3 控件和 Windows App SDK API 实�
 - 设置全局或单任务限速、并发数、分段数和重试策略
 - 配置 BitTorrent Tracker、做种、加密、代理及监听端口
 - 支持断点续传、会话恢复和任务记录清理
-- 使用 aria2-next 3.1.2 时可在接管普通浏览器下载前校验来源、移动未完成的 HTTP(S) 或 BT 任务，以及为单文件 HTTP(S) 任务更换链接后续传
+- 使用 aria2-next 3.1.5 时可在接管普通浏览器下载前校验来源（3.1.4+ 同时启用 `expected-length` 长度校验）、移动未完成的 HTTP(S) 或 BT 任务，以及为单文件 HTTP(S) 任务更换链接后续传
 - 支持从桌面或 OmniDown Connect 添加 HLS/DASH 点播，选轨后下载为 MP4 或 MKV
 - 支持系统通知、任务栏进度、托盘运行及下载时阻止休眠
 - 支持浅色、深色和跟随系统主题
@@ -76,7 +76,7 @@ OmniDown 只连接由自身启动、监听于 `127.0.0.1` 的 RPC 服务。RPC �
 
 aria2 可执行文件不纳入 Git。开发者可以把本机调试用内核放在 `OmniDown/Engines/aria2/win-<架构>`；Debug 构建会把它复制到输出目录，Release 构建和发布包始终忽略这些文件。这样重新编译调试时可继续使用本机内核，同时不会误发到正式包。
 
-使用 aria2-next 3.1.2 调试 x64 时，可以将 `aria2-next-3.1.2-windows-x86_64.exe` 导入应用，或将其放到 `OmniDown/Engines/aria2/win-x64/aria2-next.exe`。
+使用 aria2-next 3.1.5 调试 x64 时，可以将 `aria2-next-3.1.5-windows-x86_64.exe` 导入应用，或将其放到 `OmniDown/Engines/aria2/win-x64/aria2-next.exe`。
 
 应用可以检查并更新已经导入的 aria2-next，但不会自动完成首次下载。配置、任务缓存和会话保存在稳定的 `%LOCALAPPDATA%\OmniDown`，不会因为重新生成或更换调试输出目录而被覆盖；导入的内核单独保存在 MSIX `LocalState`，同一包标识下重新编译/F5 会保留，正常卸载则会删除。升级后首次启动会把旧版 `%LOCALAPPDATA%\OmniDown\engines` 中的内核迁入 `LocalState`，成功后清除旧副本。
 

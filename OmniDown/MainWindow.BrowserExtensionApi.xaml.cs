@@ -248,6 +248,11 @@ namespace OmniDown
             _aria2EngineHost.EngineVariant.StartsWith("aria2-next", StringComparison.OrdinalIgnoreCase) &&
             Version.TryParse(_aria2EngineHost.EngineVersion, out Version? version) && version >= new Version(3, 1, 2);
 
+        private bool SupportsExpectedLengthOption =>
+            _aria2EngineHost.IsRunning &&
+            _aria2EngineHost.EngineVariant.StartsWith("aria2-next", StringComparison.OrdinalIgnoreCase) &&
+            Version.TryParse(_aria2EngineHost.EngineVersion, out Version? version) && version >= new Version(3, 1, 4);
+
         private async Task<BrowserExtensionAddResponse> HandleBrowserExtensionAddOnUiThreadAsync(
             BrowserExtensionAddRequest request)
         {
@@ -305,6 +310,11 @@ namespace OmniDown
             if (!DownloadCoordinator.IsFileProbe(probe, request.TotalBytes, request.Filename))
             {
                 return new("error", null, "The server did not return the expected download.");
+            }
+
+            if (SupportsExpectedLengthOption && request.TotalBytes is > 0)
+            {
+                options["expected-length"] = request.TotalBytes.Value.ToString(CultureInfo.InvariantCulture);
             }
 
             if (_settingsPageViewModel.AdvancedSettings.AutoSubmitFromExtension)

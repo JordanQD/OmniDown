@@ -26,7 +26,7 @@ public sealed class Aria2RpcClient : IDisposable
     {
         Timeout = TimeSpan.FromHours(6)
     };
-    private Uri _endpoint = new("http://127.0.0.1:6800/jsonrpc");
+    private Uri _endpoint = new("http://127.0.0.1:16801/jsonrpc");
     private string _secret = string.Empty;
     private int _nextRequestId;
     private bool? _supportsEd2k;

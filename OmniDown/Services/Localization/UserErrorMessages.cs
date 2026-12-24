@@ -112,7 +112,17 @@ public static class UserErrorMessages
                     : "UserErrorDetailFileIo";
             }
 
-            if (current is HttpRequestException or SocketException)
+            if (current is SocketException socketException)
+            {
+                return socketException.SocketErrorCode switch
+                {
+                    SocketError.AddressAlreadyInUse => "UserErrorDetailPortInUse",
+                    SocketError.AccessDenied => "UserErrorDetailPortReserved",
+                    _ => "UserErrorDetailNetworkUnavailable"
+                };
+            }
+
+            if (current is HttpRequestException)
             {
                 return "UserErrorDetailNetworkUnavailable";
             }

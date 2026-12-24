@@ -137,9 +137,14 @@ public sealed class SystemNotificationService
 
     public void ShowDownloadFailed(DownloadTask task)
     {
+        string detail = task.StatusDetailText;
+        string body = !string.IsNullOrWhiteSpace(detail) &&
+                      !string.Equals(detail, Strings.Get("TaskStatusError"), StringComparison.Ordinal)
+            ? Strings.Format("TaskDownloadFailedNotificationBodyWithReason", GetTaskName(task), detail)
+            : Strings.Format("TaskDownloadFailedNotificationBody", GetTaskName(task));
         Show(
             Strings.Get("TaskDownloadFailedNotificationTitle"),
-            Strings.Format("TaskDownloadFailedNotificationBody", GetTaskName(task)),
+            body,
             ActionDownloadFailed);
     }
 
