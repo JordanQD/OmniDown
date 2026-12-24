@@ -141,13 +141,14 @@ internal sealed class BrowserMediaService(
             {
                 probe.Tracks = media.Tracks.Where(track => track.Type is "video" or "audio" or "muxed" or "subtitle")
                     .DistinctBy(track => track.Id).Take(256).ToArray();
-                if (media.IsLive || probe.Tracks.Length == 0)
+                if (probe.Tracks.Length == 0)
                 {
                     probe.Fail("unsupported_source");
                 }
                 else
                 {
-                    probe.Duration = PositiveNumber(media.Duration);
+                    probe.IsLive = media.IsLive;
+                    probe.Duration = media.IsLive ? null : PositiveNumber(media.Duration);
                     probe.State = "ready";
                 }
             }
@@ -169,7 +170,7 @@ internal sealed class BrowserMediaService(
             }
             return probe.State == "submitted" ? Receipt(probe) : BrowserMediaResponse.Error(503, "unavailable");
         }
-        if (probe.State != "ready" || !IsValidSelection(probe.Tracks, selection))
+        if (probe.State != "ready" || !IsValidSelection(probe, selection))
         {
             return BrowserMediaResponse.Error(400, "unsupported_selection");
         }
@@ -179,7 +180,8 @@ internal sealed class BrowserMediaService(
         try
         {
             await rpc.StartProbedMediaAsync(probe.Gid, selection.VideoId ?? "none", selection.AudioId ?? "none",
-                selection.SubtitleId ?? "none", selection.Format);
+                selection.SubtitleId ?? "none", selection.Format,
+                recordTimeSeconds: probe.IsLive ? selection.RecordTimeSeconds : 0);
         }
         catch (Aria2RpcException ex) when (ex.FailureKind == Aria2RpcFailureKind.RpcRejected)
         {
@@ -270,7 +272,7 @@ internal sealed class BrowserMediaService(
         {
             kind = probe.Kind,
             title = probe.Title,
-            live = false,
+            live = probe.IsLive,
             durationMs = probe.Duration,
             size = (long?)null,
             tracks = probe.Tracks.Select(track => new
@@ -290,12 +292,16 @@ internal sealed class BrowserMediaService(
         };
     }
 
-    private static bool IsValidSelection(Aria2MediaTrack[] tracks, Selection selection)
+    private static bool IsValidSelection(Probe probe, Selection selection)
     {
+        Aria2MediaTrack[] tracks = probe.Tracks;
         Aria2MediaTrack? video = tracks.FirstOrDefault(track => track.Id == selection.VideoId);
         Aria2MediaTrack? audio = tracks.FirstOrDefault(track => track.Id == selection.AudioId);
         Aria2MediaTrack? subtitle = tracks.FirstOrDefault(track => track.Id == selection.SubtitleId);
-        return selection.Format is "mp4" or "mkv" && selection.RecordTimeSeconds == 0 &&
+        bool validRecordTime = probe.IsLive
+            ? selection.RecordTimeSeconds is >= 0 and <= 31_536_000
+            : selection.RecordTimeSeconds == 0;
+        return selection.Format is "mp4" or "mkv" && validRecordTime &&
             selection.StartTimeSeconds is null or 0 && selection.EndTimeSeconds is null or 0 &&
             (selection.VideoId is null || video?.Type is "video" or "muxed") &&
             (selection.AudioId is null || audio?.Type is "audio" or "muxed") &&
@@ -332,6 +338,7 @@ internal sealed class BrowserMediaService(
         public string State { get; set; } = "probing";
         public string Error { get; private set; } = string.Empty;
         public Aria2MediaTrack[] Tracks { get; set; } = [];
+        public bool IsLive { get; set; }
         public long? Duration { get; set; }
         public Submission? Submission { get; set; }
 
