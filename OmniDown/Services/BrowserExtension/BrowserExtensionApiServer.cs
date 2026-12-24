@@ -11,6 +11,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.System.UserProfile;
+using Windows.UI.ViewManagement;
 
 internal sealed class BrowserExtensionApiServer : IDisposable
 {
@@ -153,6 +155,9 @@ internal sealed class BrowserExtensionApiServer : IDisposable
                 case ("GET", "/version"):
                     await WriteJsonAsync(stream, 200, request.Origin, _versionProvider(), cancellationToken);
                     return;
+                case ("GET", "/ui-preferences") when string.IsNullOrEmpty(request.Origin) || IsAllowedExtensionOrigin(request.Origin):
+                    await HandleAuthorizedAsync(stream, request, () => Task.FromResult(ReadWindowsUiPreferences()), cancellationToken);
+                    return;
                 case ("POST", "/add"):
                     await HandleAuthorizedAsync(stream, request, () => HandleAddAsync(request.Body, cancellationToken), cancellationToken);
                     return;
@@ -192,6 +197,22 @@ internal sealed class BrowserExtensionApiServer : IDisposable
         {
             client.Dispose();
         }
+    }
+
+    private static object ReadWindowsUiPreferences()
+    {
+        UISettings settings = new();
+        var foreground = settings.GetColorValue(UIColorType.Foreground);
+        var accent = settings.GetColorValue(UIColorType.Accent);
+        // Windows uses a light foreground in dark mode.
+        bool dark = (5 * foreground.G + 2 * foreground.R + foreground.B) > (8 * 128);
+        return new
+        {
+            product = Product,
+            theme = dark ? "dark" : "light",
+            accent = $"#{accent.R:X2}{accent.G:X2}{accent.B:X2}",
+            languages = GlobalizationPreferences.Languages,
+        };
     }
 
     private async Task HandleAuthorizedAsync<T>(
