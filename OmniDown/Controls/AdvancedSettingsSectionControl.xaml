@@ -5,19 +5,13 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls">
     <StackPanel
         x:Name="AdvancedSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="4">
-        <TextBlock
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            x:Uid="AdvancedSettingsTitle"
-            Text="高级" />
-
         <!--  aria2 引擎  -->
         <controls:SettingsExpander
             x:Name="AriaEngineSettingsExpander"
             x:Uid="AriaEngineSettingsExpander"
-            Margin="0,30,0,0"
+            Margin="0,4,0,0"
             Header="aria2 引擎"
             IsExpanded="True">
             <controls:SettingsExpander.HeaderIcon>
@@ -80,13 +74,13 @@
                         <Button
                             Grid.Column="1"
                             x:Name="ManualUpdateButton"
+                            x:Uid="ManualEngineUpdateButton"
                             Width="40"
                             Height="32"
                             MinWidth="40"
                             Padding="0"
                             VerticalAlignment="Center"
-                            Click="ManualUpdateButton_Click"
-                            ToolTipService.ToolTip="检查更新">
+                            Click="ManualUpdateButton_Click">
                             <FontIcon
                                 FontSize="14"
                                 Glyph="&#xE895;" />
@@ -149,6 +143,7 @@
                     PasswordRevealMode="Peek" />
                 <Button
                     Grid.Column="1"
+                    x:Uid="CopySecretButton"
                     Width="40"
                     Height="32"
                     MinWidth="40"
@@ -161,6 +156,7 @@
                 </Button>
                 <Button
                     Grid.Column="2"
+                    x:Uid="GenerateSecretButton"
                     Width="40"
                     Height="32"
                     MinWidth="40"

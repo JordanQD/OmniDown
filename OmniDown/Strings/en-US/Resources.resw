@@ -697,6 +697,24 @@
   <data name="MediaRecordTimeHeader" xml:space="preserve"><value>Recording duration limit (seconds, 0 for unlimited)</value></data>
   <data name="MediaRecordTimePlaceholder" xml:space="preserve"><value>0 for manual stop</value></data>
   <data name="MediaFinishingMessage" xml:space="preserve"><value>Finalizing and saving recorded media...</value></data>
+  <data name="SettingsFooterOpenJsonText.Text" xml:space="preserve"><value>Open JSON file</value></data>
+  <data name="SettingsFooterSaveButton.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="SettingsFooterDiscardButton.Content" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="ManualEngineUpdateButton.ToolTipService.ToolTip" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="ManualEngineUpdateButton.AutomationProperties.Name" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="CopySecretButton.ToolTipService.ToolTip" xml:space="preserve"><value>Copy secret</value></data>
+  <data name="CopySecretButton.AutomationProperties.Name" xml:space="preserve"><value>Copy secret</value></data>
+  <data name="GenerateSecretButton.ToolTipService.ToolTip" xml:space="preserve"><value>Generate new secret</value></data>
+  <data name="GenerateSecretButton.AutomationProperties.Name" xml:space="preserve"><value>Generate new secret</value></data>
+  <data name="TorrentBadgeText.Text" xml:space="preserve"><value>Torrent</value></data>
+  <data name="TaskDetailsSummaryTab.Text" xml:space="preserve"><value>Summary</value></data>
+  <data name="TaskDetailsAriaStatusTab.Text" xml:space="preserve"><value>aria2 status</value></data>
+  <data name="TaskDetailsFilesTab.Text" xml:space="preserve"><value>Files</value></data>
+  <data name="TaskDetailsOptionsTab.Text" xml:space="preserve"><value>Options</value></data>
+  <data name="TaskDetailsSourceTab.Text" xml:space="preserve"><value>Source</value></data>
+  <data name="TaskDetailsStatusTab.Text" xml:space="preserve"><value>Status</value></data>
+  <data name="TaskDetailsPeersTab.Text" xml:space="preserve"><value>Peers</value></data>
+  <data name="TaskDetailsTrackersTab.Text" xml:space="preserve"><value>Trackers</value></data>
   <data name="MediaVideoTrack" xml:space="preserve"><value>Video quality</value></data>
   <data name="MediaAudioTrack" xml:space="preserve"><value>Audio track</value></data>
   <data name="MediaSubtitleTrack" xml:space="preserve"><value>Subtitles</value></data>

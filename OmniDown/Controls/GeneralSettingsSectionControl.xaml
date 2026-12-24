@@ -14,15 +14,11 @@
     </UserControl.Resources>
     <StackPanel
         x:Name="GeneralSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="{StaticResource SettingsCardSpacing}">
         <TextBlock
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            x:Uid="GeneralSettingsTitle"
-            Text="通用" />
-        <TextBlock
-            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Margin="1,8,0,6"
+            Style="{StaticResource BodyStrongTextBlockStyle}"
             x:Uid="GeneralStartupSectionHeader"
             Text="启动" />
         <local:SettingCardControl

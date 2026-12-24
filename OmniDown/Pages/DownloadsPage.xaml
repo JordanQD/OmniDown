@@ -11,27 +11,6 @@
     mc:Ignorable="d">
 
     <Page.Resources>
-        <Style x:Key="TaskDetailsSectionTitleTextBlockStyle" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,18,0,8" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
-        </Style>
-        <Style x:Key="TaskDetailsPropertyNameTextBlockStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
-        <Style x:Key="TaskDetailsPropertyValueTextBlockStyle" TargetType="TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="IsTextSelectionEnabled" Value="True" />
-            <Setter Property="TextWrapping" Value="WrapWholeWords" />
-        </Style>
-        <Style x:Key="TaskDetailsPropertyRowBorderStyle" TargetType="Border">
-            <Setter Property="Padding" Value="0,8" />
-            <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-        </Style>
         <Style x:Key="CompactFilterTokenItemStyle" TargetType="toolkit:TokenItem">
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="8,3" />
@@ -788,23 +767,11 @@
                 RightTapped="TasksListView_RightTapped"
                 SelectionChanged="TasksListView_SelectionChanged"
                 SelectionMode="Extended">
-                <ListView.Resources>
-                    <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBorderBrushSelected" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBorderBrushSelectedPointerOver" Color="Transparent" />
-                    <SolidColorBrush x:Key="ListViewItemBorderBrushSelectedPressed" Color="Transparent" />
-                </ListView.Resources>
                 <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="MinHeight" Value="52" />
-                        <Setter Property="Margin" Value="0,0,0,4" />
-                        <Setter Property="Padding" Value="0" />
-                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Padding" Value="4,2,4,2" />
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.ItemContainerTransitions>
@@ -813,26 +780,10 @@
                 <ListView.ItemTemplate>
                     <DataTemplate>
                         <UserControl Loaded="TaskItem_Loaded">
-                            <Border
-                                MinHeight="52"
-                                Background="{Binding TaskItemBackground}"
-                                BorderBrush="{Binding TaskItemBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8">
-                                <Grid RowDefinitions="49,3">
-                                    <Border
-                                        x:Name="SelectionAccent"
-                                        Grid.Row="0"
-                                        Width="4"
-                                        Height="24"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                        CornerRadius="2"
-                                        Opacity="{Binding SelectionIndicatorOpacity}" />
+                            <Grid MinHeight="48" RowDefinitions="45,3">
                                     <Grid
                                         Grid.Row="0"
-                                        Padding="0,0,20,0"
+                                        Padding="0,0,16,0"
                                         ColumnDefinitions="48,2*,0.75*,1*,0.8*,1.1*"
                                         ColumnSpacing="16">
                                         <Grid
@@ -943,7 +894,7 @@
                                     <ProgressBar
                                         Grid.Row="1"
                                         Height="3"
-                                        Margin="0"
+                                        Margin="4,0,4,0"
                                         VerticalAlignment="Bottom"
                                         Background="{ThemeResource ControlFillColorDefaultBrush}"
                                         Foreground="{Binding ProgressBrush}"
@@ -956,15 +907,13 @@
                                             <VisualState x:Name="HideCheckbox" />
                                             <VisualState x:Name="ShowCheckbox">
                                                 <VisualState.Setters>
-                                                    <Setter Target="SelectionAccent.Opacity" Value="1" />
                                                     <Setter Target="SelectionCheckbox.Opacity" Value="1" />
                                                     <Setter Target="TaskIcon.Opacity" Value="0" />
                                                 </VisualState.Setters>
                                             </VisualState>
                                         </VisualStateGroup>
                                     </VisualStateManager.VisualStateGroups>
-                                </Grid>
-                            </Border>
+                            </Grid>
                         </UserControl>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -1199,11 +1148,32 @@
                     Padding="0"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
+                    Background="Transparent"
+                    BorderThickness="0"
                     AutomationProperties.AutomationId="NotificationHistoryButton"
                     x:Uid="NotificationHistoryButton">
-                    <FontIcon FontSize="14" Glyph="&#xE7F4;" />
+                    <Grid Width="20" Height="20">
+                        <FontIcon
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="15"
+                            Glyph="&#xEA8F;" />
+                        <Ellipse
+                            x:Name="_notificationUnreadDot"
+                            Width="6"
+                            Height="6"
+                            Margin="0,1,1,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                            Stroke="{ThemeResource RailNavigationViewDefaultPaneBackground}"
+                            StrokeThickness="1"
+                            Visibility="Collapsed" />
+                    </Grid>
                     <Button.Flyout>
-                        <Flyout Placement="TopEdgeAlignedRight">
+                        <Flyout
+                            Opening="NotificationHistoryFlyout_Opening"
+                            Placement="TopEdgeAlignedRight">
                             <Grid
                                 Width="380"
                                 MaxHeight="420"

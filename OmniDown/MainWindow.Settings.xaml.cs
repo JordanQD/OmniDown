@@ -159,6 +159,9 @@ namespace OmniDown
             SettingsPage.CopyExtensionApiSecretRequested += CopyExtensionApiSecretButton_Click;
             SettingsPage.GenerateExtensionApiSecretRequested += GenerateExtensionApiSecretButton_Click;
             SettingsPage.OpenConfigFolderRequested += OpenConfigFolderButton_Click;
+            SettingsPage.OpenSettingsJsonRequested += OpenSettingsJsonButton_Click;
+            SettingsPage.SaveSettingsRequested += SaveSettingsFooterButton_Click;
+            SettingsPage.DiscardSettingsRequested += DiscardSettingsFooterButton_Click;
             SettingsPage.OpenLogFolderRequested += OpenLogFolderButton_Click;
             SettingsPage.ClearSessionRequested += ClearSessionButton_Click;
             SettingsPage.SyncBtTrackerRequested += SyncBtTrackerButton_Click;
@@ -1443,6 +1446,33 @@ namespace OmniDown
                 ProtocolOmniDownToggleSwitch?.IsOn == true);
         }
 
+        private void OpenSettingsJsonButton_Click(object sender, RoutedEventArgs e)
+        {
+            string? fileName = SettingsPage.GetCurrentSettingsJsonFileName();
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                string jsonPath = Path.Combine(AppPaths.LocalDataDirectory, fileName);
+                if (File.Exists(jsonPath))
+                {
+                    OpenShellTarget(jsonPath);
+                    return;
+                }
+            }
+
+            Directory.CreateDirectory(AppPaths.LocalDataDirectory);
+            OpenShellTarget(AppPaths.LocalDataDirectory);
+        }
+
+        private async void SaveSettingsFooterButton_Click(object sender, RoutedEventArgs e)
+        {
+            await SavePendingAriaSettingsAsync();
+        }
+
+        private void DiscardSettingsFooterButton_Click(object sender, RoutedEventArgs e)
+        {
+            CancelPendingAriaSettingsChanges();
+        }
+
         private void ShowSettingsSaveTeachingTip()
         {
             if (_pendingAriaSettingsRollback is null)
@@ -1454,23 +1484,22 @@ namespace OmniDown
             {
                 _pendingAriaSettingsRollback = null;
                 SettingsSaveTeachingTip.IsOpen = false;
+                SettingsPage.UpdateFooterSaveState(hasPendingChanges: false, requiresRestart: false);
                 return;
             }
 
             AriaRestartTeachingTip.IsOpen = false;
-            SettingsSaveTeachingTip.Title = Strings.Get("SettingsSaveTeachingTipTitle");
+            SettingsSaveTeachingTip.IsOpen = false;
             bool requiresRestart = PendingAriaSettingsRequireRestart();
-            SettingsSaveTeachingTip.Subtitle = requiresRestart
-                ? Strings.Get("SettingsSaveRestartTeachingTipSubtitle")
-                : Strings.Get("SettingsSaveTeachingTipSubtitle");
-            SettingsSaveTeachingTip.ActionButtonContent = requiresRestart
-                ? Strings.Get("SettingsSaveRestartTeachingTipActionButtonContent")
-                : Strings.Get("SettingsSaveTeachingTipActionButtonContent");
-            SettingsSaveTeachingTip.CloseButtonContent = Strings.Get("TeachingTipCancelButtonContent");
-            SettingsSaveTeachingTip.IsOpen = true;
+            SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
         }
 
         private async void SettingsSaveTeachingTip_ActionButtonClick(TeachingTip sender, object args)
+        {
+            await SavePendingAriaSettingsAsync();
+        }
+
+        private async Task SavePendingAriaSettingsAsync()
         {
             AriaRelatedSettingsSnapshot rollback = _pendingAriaSettingsRollback ?? CaptureCurrentAriaSettings();
             bool requiresRestart = PendingAriaSettingsRequireRestart();
@@ -1479,7 +1508,7 @@ namespace OmniDown
             {
                 if (!SaveNetworkSettings())
                 {
-                    SettingsSaveTeachingTip.IsOpen = true;
+                    SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
                     return;
                 }
 
@@ -1487,7 +1516,7 @@ namespace OmniDown
                 SaveBitTorrentSettings();
                 if (!SaveEd2kSettings())
                 {
-                    SettingsSaveTeachingTip.IsOpen = true;
+                    SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
                     return;
                 }
                 SaveAdvancedSettings();
@@ -1500,6 +1529,7 @@ namespace OmniDown
             _restartAriaSettingsRollback = rollback;
             _pendingAriaSettingsRollback = null;
             SettingsSaveTeachingTip.IsOpen = false;
+            SettingsPage.UpdateFooterSaveState(hasPendingChanges: false, requiresRestart: false);
             if (requiresRestart && _aria2EngineHost.IsRunning)
             {
                 _restartAriaSettingsRollback = null;
@@ -1545,6 +1575,7 @@ namespace OmniDown
 
             _pendingAriaSettingsRollback = null;
             SettingsSaveTeachingTip.IsOpen = false;
+            SettingsPage.UpdateFooterSaveState(hasPendingChanges: false, requiresRestart: false);
         }
 
         private void DismissSettingsTeachingTips()

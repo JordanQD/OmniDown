@@ -138,6 +138,19 @@ public sealed partial class DownloadsPage : Page
     public TextBlock StatusBarUploadLimitText => _statusBarUploadLimitText;
     public TextBlock StatusBarDownloadLimitText => _statusBarDownloadLimitText;
     public Button NotificationHistoryButton => _notificationHistoryButton;
+
+    internal void SetNotificationUnread(bool hasUnread)
+    {
+        if (_notificationUnreadDot is not null)
+        {
+            _notificationUnreadDot.Visibility = hasUnread ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private void NotificationHistoryFlyout_Opening(object? sender, object e)
+    {
+        SetNotificationUnread(false);
+    }
     public ListView NotificationHistoryListView => _notificationHistoryListView;
     public TextBlock DebugEngineText => _debugEngineText;
     public TaskDetailsPaneControl TaskDetailsPane => _taskDetailsPane;

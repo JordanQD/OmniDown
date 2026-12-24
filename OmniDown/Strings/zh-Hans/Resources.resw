@@ -696,6 +696,24 @@
   <data name="MediaRecordTimeHeader" xml:space="preserve"><value>录制时长限制（秒，0 为不限）</value></data>
   <data name="MediaRecordTimePlaceholder" xml:space="preserve"><value>0 表示手动停止</value></data>
   <data name="MediaFinishingMessage" xml:space="preserve"><value>正在封装并保存已录制的媒体内容…</value></data>
+  <data name="SettingsFooterOpenJsonText.Text" xml:space="preserve"><value>打开 JSON 文件</value></data>
+  <data name="SettingsFooterSaveButton.Content" xml:space="preserve"><value>保存</value></data>
+  <data name="SettingsFooterDiscardButton.Content" xml:space="preserve"><value>放弃更改</value></data>
+  <data name="ManualEngineUpdateButton.ToolTipService.ToolTip" xml:space="preserve"><value>检查更新</value></data>
+  <data name="ManualEngineUpdateButton.AutomationProperties.Name" xml:space="preserve"><value>检查更新</value></data>
+  <data name="CopySecretButton.ToolTipService.ToolTip" xml:space="preserve"><value>复制密钥</value></data>
+  <data name="CopySecretButton.AutomationProperties.Name" xml:space="preserve"><value>复制密钥</value></data>
+  <data name="GenerateSecretButton.ToolTipService.ToolTip" xml:space="preserve"><value>重新生成密钥</value></data>
+  <data name="GenerateSecretButton.AutomationProperties.Name" xml:space="preserve"><value>重新生成密钥</value></data>
+  <data name="TorrentBadgeText.Text" xml:space="preserve"><value>种子</value></data>
+  <data name="TaskDetailsSummaryTab.Text" xml:space="preserve"><value>概要</value></data>
+  <data name="TaskDetailsAriaStatusTab.Text" xml:space="preserve"><value>aria2 状态</value></data>
+  <data name="TaskDetailsFilesTab.Text" xml:space="preserve"><value>文件</value></data>
+  <data name="TaskDetailsOptionsTab.Text" xml:space="preserve"><value>选项</value></data>
+  <data name="TaskDetailsSourceTab.Text" xml:space="preserve"><value>来源</value></data>
+  <data name="TaskDetailsStatusTab.Text" xml:space="preserve"><value>状态</value></data>
+  <data name="TaskDetailsPeersTab.Text" xml:space="preserve"><value>节点</value></data>
+  <data name="TaskDetailsTrackersTab.Text" xml:space="preserve"><value>追踪器</value></data>
   <data name="MediaVideoTrack" xml:space="preserve"><value>视频清晰度</value></data>
   <data name="MediaAudioTrack" xml:space="preserve"><value>音轨</value></data>
   <data name="MediaSubtitleTrack" xml:space="preserve"><value>字幕</value></data>

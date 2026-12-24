@@ -5,15 +5,8 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls">
     <StackPanel
         x:Name="AboutSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="4">
-        <TextBlock
-            x:Uid="AboutSettingsHeaderText"
-            AutomationProperties.HeadingLevel="Level1"
-            Margin="0,0,0,30"
-            Style="{StaticResource TitleTextBlockStyle}"
-            Text="关于" />
-
         <controls:SettingsExpander
             x:Name="AboutAppCard"
             x:Uid="AboutAppCard"

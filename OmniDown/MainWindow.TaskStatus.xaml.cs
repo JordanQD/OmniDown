@@ -786,6 +786,7 @@ namespace OmniDown
                 GetSeverityText(severity),
                 GetSeverityGlyph(severity),
                 GetSeverityBrush(severity)));
+            _downloadsPage?.SetNotificationUnread(true);
             StatusToastInfoBar.Title = GetSeverityText(severity);
             StatusToastInfoBar.Message = message;
             StatusToastInfoBar.Severity = severity;

@@ -7,16 +7,10 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls">
     <StackPanel
         x:Name="Ed2kSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="4">
-        <TextBlock
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            x:Uid="Ed2kSettingsTitle"
-            Text="ED2K" />
-
         <InfoBar
-            Margin="0,16,0,0"
+            Margin="0,4,0,0"
             x:Uid="Ed2kEngineRequirementInfoBar"
             IsClosable="False"
             IsOpen="True"

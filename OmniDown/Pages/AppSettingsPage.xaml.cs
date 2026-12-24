@@ -4,10 +4,12 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using OmniDown.Controls;
+using OmniDown.Services.Localization;
 using OmniDown.Services.Settings;
 using OmniDown.ViewModels;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace OmniDown.Pages;
 
@@ -29,12 +31,17 @@ public sealed partial class AppSettingsPage : Page
     private readonly AboutSettingsPage _aboutPage = new();
 
     private readonly Dictionary<string, Page> _sectionPages;
+    private readonly ObservableCollection<string> _breadcrumbItems = [];
 
     public event EventHandler? NavigationStateChanged;
+    internal event RoutedEventHandler? OpenSettingsJsonRequested;
+    internal event RoutedEventHandler? SaveSettingsRequested;
+    internal event RoutedEventHandler? DiscardSettingsRequested;
 
     public AppSettingsPage()
     {
         InitializeComponent();
+        SettingsBreadcrumb.ItemsSource = _breadcrumbItems;
         SettingsFrame.Navigated += SettingsFrame_Navigated;
         _sectionPages = new Dictionary<string, Page>
         {
@@ -85,6 +92,7 @@ public sealed partial class AppSettingsPage : Page
         }
 
         _currentSection = string.Empty;
+        UpdateBreadcrumb();
         ShowPage(_homePage, transitionInfo);
 
         NavigationStateChanged?.Invoke(this, EventArgs.Empty);
@@ -108,6 +116,7 @@ public sealed partial class AppSettingsPage : Page
         }
 
         _currentSection = tag;
+        UpdateBreadcrumb();
 
         ShowPage(page, new SlideNavigationTransitionInfo
         {
@@ -115,6 +124,69 @@ public sealed partial class AppSettingsPage : Page
         });
         NavigationStateChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private void UpdateBreadcrumb()
+    {
+        _breadcrumbItems.Clear();
+        _breadcrumbItems.Add(Strings.Get("SettingsHomeTitle.Text"));
+        if (!string.IsNullOrEmpty(_currentSection))
+        {
+            _breadcrumbItems.Add(GetSectionDisplayName(_currentSection));
+        }
+    }
+
+    private static string GetSectionDisplayName(string section) => section switch
+    {
+        "General" => Strings.Get("GeneralSettingsTitle.Text"),
+        "Download" => Strings.Get("DownloadSettingsTitle.Text"),
+        "BitTorrent" => Strings.Get("BitTorrentSettingsTitle.Text"),
+        "Ed2k" => Strings.Get("Ed2kSettingsTitle.Text"),
+        "Network" => Strings.Get("NetworkSettingsTitle.Text"),
+        "Advanced" => Strings.Get("AdvancedSettingsTitle.Text"),
+        "About" => Strings.Get("AboutSettingsHeaderText.Text"),
+        _ => section
+    };
+
+    internal string? GetCurrentSettingsJsonFileName() => _currentSection switch
+    {
+        "General" => "general-settings.json",
+        "Download" => "download-settings.json",
+        "BitTorrent" => "bittorrent-settings.json",
+        "Ed2k" => "ed2k-settings.json",
+        "Network" => "network-settings.json",
+        "Advanced" => "advanced-settings.json",
+        _ => null
+    };
+
+    internal void UpdateFooterSaveState(bool hasPendingChanges, bool requiresRestart)
+    {
+        SaveSettingsButton.IsEnabled = hasPendingChanges;
+        DiscardSettingsButton.IsEnabled = hasPendingChanges;
+        SaveSettingsButton.Content = Strings.Get(requiresRestart
+            ? "SettingsSaveRestartTeachingTipActionButtonContent"
+            : "SettingsFooterSaveButton.Content");
+        SettingsFooterStatusText.Text = requiresRestart
+            ? Strings.Get("SettingsSaveRestartTeachingTipSubtitle")
+            : Strings.Get("SettingsSaveTeachingTipSubtitle");
+        SettingsFooterStatusText.Visibility = hasPendingChanges ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SettingsBreadcrumb_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
+    {
+        if (args.Index == 0 && CanGoBack)
+        {
+            GoBack();
+        }
+    }
+
+    private void OpenSettingsJsonButton_Click(object sender, RoutedEventArgs e) =>
+        OpenSettingsJsonRequested?.Invoke(this, e);
+
+    private void SaveSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        SaveSettingsRequested?.Invoke(this, e);
+
+    private void DiscardSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        DiscardSettingsRequested?.Invoke(this, e);
 
     internal void GoBack()
     {

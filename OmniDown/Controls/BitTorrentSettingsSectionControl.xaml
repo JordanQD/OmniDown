@@ -6,17 +6,11 @@
     xmlns:local="using:OmniDown.Controls">
     <StackPanel
         x:Name="BitTorrentSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="4">
-        <TextBlock
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            x:Uid="BitTorrentSettingsTitle"
-            Text="BitTorrent" />
-
         <!--  基础选项  -->
         <TextBlock
-            Margin="1,30,0,6"
+            Margin="1,8,0,6"
             Style="{StaticResource BodyStrongTextBlockStyle}"
             x:Uid="BitTorrentBasicOptionsHeader"
             Text="基础选项" />

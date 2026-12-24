@@ -163,6 +163,7 @@
                                     CornerRadius="{ThemeResource ControlCornerRadius}"
                                     Visibility="{x:Bind local:NewDownloadDialog.BoolToVisibility(ViewModel.HasTorrent), Mode=OneWay}">
                                     <TextBlock
+                                        x:Uid="TorrentBadgeText"
                                         Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="Torrent" />

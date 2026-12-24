@@ -5,17 +5,11 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls">
     <StackPanel
         x:Name="NetworkSettingsContent"
-        Margin="0,24,0,36"
+        Margin="0,8,0,36"
         Spacing="4">
-        <TextBlock
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            x:Uid="NetworkSettingsTitle"
-            Text="网络" />
-
         <!--  代理  -->
         <TextBlock
-            Margin="1,30,0,6"
+            Margin="1,8,0,6"
             Style="{StaticResource BodyStrongTextBlockStyle}"
             x:Uid="NetworkProxySectionHeader"
             Text="代理" />

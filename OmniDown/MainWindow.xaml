@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="OmniDown.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -17,29 +17,6 @@
         KeyboardAcceleratorPlacementMode="Hidden"
         Loaded="RootGrid_Loaded"
         RowDefinitions="Auto,*">
-        <Grid.Resources>
-            <Style x:Key="TaskDetailsSectionTitleTextBlockStyle" TargetType="TextBlock">
-                <Setter Property="Margin" Value="0,18,0,8" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
-            </Style>
-            <Style x:Key="TaskDetailsPropertyNameTextBlockStyle" TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="FontSize" Value="12" />
-            </Style>
-            <Style x:Key="TaskDetailsPropertyValueTextBlockStyle" TargetType="TextBlock">
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="IsTextSelectionEnabled" Value="True" />
-                <Setter Property="TextWrapping" Value="WrapWholeWords" />
-            </Style>
-            <Style x:Key="TaskDetailsPropertyRowBorderStyle" TargetType="Border">
-                <Setter Property="Padding" Value="0,8" />
-                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                <Setter Property="BorderThickness" Value="0,0,0,1" />
-            </Style>
-        </Grid.Resources>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator
                 Key="N"
@@ -87,6 +64,7 @@
             <NavigationView.MenuItems>
                 <NavigationViewItem
                     x:Name="TasksNavItem"
+                    x:Uid="TasksNavItem"
                     Content="下载"
                     IsSelected="True"
                     Tag="Home">
@@ -98,6 +76,7 @@
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem
                     x:Name="SettingsNavItem"
+                    x:Uid="SettingsNavItem"
                     Content="设置"
                     Style="{StaticResource MainNavigationViewItemStyle}"
                     Tag="Settings">

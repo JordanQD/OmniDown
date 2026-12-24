@@ -50,10 +50,12 @@
                     SelectionChanged="TaskDetailsSelectorBar_SelectionChanged">
                     <SelectorBarItem
                         x:Name="TaskDetailsSummaryItem"
+                        x:Uid="TaskDetailsSummaryTab"
                         Text="概要"
                         Tag="Summary" />
                     <SelectorBarItem
                         x:Name="TaskDetailsAriaStatusItem"
+                        x:Uid="TaskDetailsAriaStatusTab"
                         Text="aria2 状态"
                         Tag="AriaStatus" />
                     <SelectorBarItem
@@ -62,26 +64,32 @@
                         Tag="Activity" />
                     <SelectorBarItem
                         x:Name="TaskDetailsFilesItem"
+                        x:Uid="TaskDetailsFilesTab"
                         Text="文件"
                         Tag="Files" />
                     <SelectorBarItem
                         x:Name="TaskDetailsOptionsItem"
+                        x:Uid="TaskDetailsOptionsTab"
                         Text="选项"
                         Tag="Options" />
                     <SelectorBarItem
                         x:Name="TaskDetailsSourceItem"
+                        x:Uid="TaskDetailsSourceTab"
                         Text="来源"
                         Tag="Source" />
                     <SelectorBarItem
                         x:Name="TaskDetailsStatusItem"
+                        x:Uid="TaskDetailsStatusTab"
                         Text="状态"
                         Tag="Status" />
                     <SelectorBarItem
                         x:Name="TaskDetailsPeersItem"
+                        x:Uid="TaskDetailsPeersTab"
                         Text="节点"
                         Tag="Peers" />
                     <SelectorBarItem
                         x:Name="TaskDetailsTrackersItem"
+                        x:Uid="TaskDetailsTrackersTab"
                         Text="追踪器"
                         Tag="Trackers" />
                 </SelectorBar>
