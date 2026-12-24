@@ -101,6 +101,7 @@ public sealed partial class DownloadsPage : Page
     public AppBarButton ResumeTasksButton => _resumeTasksButton;
     public AppBarButton PauseTasksButton => _pauseTasksButton;
     public AppBarButton RecoverTasksButton => _recoverTasksButton;
+    public AppBarButton FinishMediaButton => _finishMediaButton;
     public AppBarButton DeleteTasksButton => _deleteTasksButton;
     public AppBarButton SortTasksButton => _sortTasksButton;
     public AppBarButton TaskDetailsButton => _taskDetailsButton;
@@ -153,6 +154,7 @@ public sealed partial class DownloadsPage : Page
     public event RoutedEventHandler? ResumeTasksButtonClick;
     public event RoutedEventHandler? PauseTasksButtonClick;
     public event RoutedEventHandler? RecoverTasksButtonClick;
+    public event RoutedEventHandler? FinishMediaButtonClick;
     public event RoutedEventHandler? DeleteTasksButtonClick;
     public event RoutedEventHandler? OpenSelectedTaskFileButtonClick;
     public event RoutedEventHandler? OpenSelectedTaskFolderButtonClick;
@@ -191,6 +193,7 @@ public sealed partial class DownloadsPage : Page
     private void ResumeTasksButton_Click(object sender, RoutedEventArgs e) => ResumeTasksButtonClick?.Invoke(sender, e);
     private void PauseTasksButton_Click(object sender, RoutedEventArgs e) => PauseTasksButtonClick?.Invoke(sender, e);
     private void RecoverTasksButton_Click(object sender, RoutedEventArgs e) => RecoverTasksButtonClick?.Invoke(sender, e);
+    private void FinishMediaButton_Click(object sender, RoutedEventArgs e) => FinishMediaButtonClick?.Invoke(sender, e);
     private void DeleteTasksButton_Click(object sender, RoutedEventArgs e) => DeleteTasksButtonClick?.Invoke(sender, e);
     private void OpenSelectedTaskFileButton_Click(object sender, RoutedEventArgs e) => OpenSelectedTaskFileButtonClick?.Invoke(sender, e);
     private void OpenSelectedTaskFolderButton_Click(object sender, RoutedEventArgs e) => OpenSelectedTaskFolderButtonClick?.Invoke(sender, e);

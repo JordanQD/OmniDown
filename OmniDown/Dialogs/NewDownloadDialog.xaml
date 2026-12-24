@@ -13,9 +13,8 @@
     PrimaryButtonClick="ContentDialog_PrimaryButtonClick">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMinWidth">820</x:Double>
-        <x:Double x:Key="ContentDialogMaxWidth">820</x:Double>
-        <x:Double x:Key="ContentDialogMaxHeight">600</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">680</x:Double>
+        <x:Double x:Key="ContentDialogMaxHeight">640</x:Double>
     </ContentDialog.Resources>
 
     <ContentDialog.Style>
@@ -39,8 +38,9 @@
 
     <Grid
         x:Name="DialogRoot"
-        Width="760"
-        MaxHeight="460"
+        MinWidth="480"
+        MaxHeight="500"
+        HorizontalAlignment="Stretch"
         AutomationProperties.AutomationId="NewDownloadDialogRoot"
         AllowDrop="True"
         Background="Transparent"
@@ -92,13 +92,6 @@
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             Text="{x:Bind ViewModel.UrlText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             TextWrapping="Wrap">
-                            <TextBox.Resources>
-                                <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="TextFillColorSecondaryBrush" />
-                                <StaticResource x:Key="ScrollBarThumbBackground" ResourceKey="TextFillColorSecondaryBrush" />
-                                <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="TextFillColorSecondaryBrush" />
-                                <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="TextFillColorPrimaryBrush" />
-                            </TextBox.Resources>
                             <TextBox.KeyboardAccelerators>
                                 <KeyboardAccelerator
                                     Key="V"
@@ -114,8 +107,7 @@
                             MinWidth="40"
                             MinHeight="96"
                             AutomationProperties.AutomationId="NewDownloadPasteButton"
-                            Click="PasteUriButton_Click"
-                            ToolTipService.ToolTip="Paste">
+                            Click="PasteUriButton_Click">
                             <FontIcon FontSize="16" Glyph="&#xE77F;" />
                         </Button>
                     </Grid>
@@ -132,7 +124,6 @@
                             <ProgressRing x:Name="MediaProbeProgress" Width="16" Height="16" Visibility="Collapsed" />
                             <TextBlock
                                 x:Name="MediaProbeMessage"
-                                MaxWidth="620"
                                 VerticalAlignment="Center"
                                 AutomationProperties.LiveSetting="Polite"
                                 TextWrapping="Wrap" />
@@ -187,7 +178,6 @@
                             MinHeight="32"
                             AutomationProperties.AutomationId="NewDownloadOpenTorrentButton"
                             Click="OpenTorrentButton_Click"
-                            ToolTipService.ToolTip="Open torrent file"
                             Visibility="{x:Bind local:NewDownloadDialog.InvertBoolToVisibility(ViewModel.HasTorrent), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8E5;" />
                         </Button>
@@ -200,7 +190,6 @@
                             MinHeight="32"
                             AutomationProperties.AutomationId="NewDownloadClearTorrentButton"
                             Click="ClearTorrentButton_Click"
-                            ToolTipService.ToolTip="Clear torrent file"
                             Visibility="{x:Bind local:NewDownloadDialog.BoolToVisibility(ViewModel.HasTorrent), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE711;" />
                         </Button>
@@ -261,7 +250,7 @@
                         <ListView
                             x:Name="TorrentFilesListView"
                             Grid.Row="2"
-                            Height="96"
+                            MaxHeight="160"
                             AutomationProperties.AutomationId="NewDownloadTorrentFilesList"
                             ItemsSource="{x:Bind ViewModel.TorrentFiles, Mode=OneWay}"
                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -322,8 +311,7 @@
                             HorizontalContentAlignment="Center"
                             VerticalContentAlignment="Center"
                             AutomationProperties.AutomationId="NewDownloadBrowseDirectoryButton"
-                            Click="BrowseDirectoryButton_Click"
-                            ToolTipService.ToolTip="Browse download directory">
+                            Click="BrowseDirectoryButton_Click">
                             <FontIcon
                                 FontSize="14"
                                 Glyph="&#xE8B7;" />

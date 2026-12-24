@@ -159,7 +159,7 @@ public sealed partial class NewDownloadDialog
         {
             await _downloads.SubmitMediaInspectionAsync(inspection.Gid,
                 request.RequestedName, request.SaveDirectory, request.SplitCount,
-                picker.Video, picker.Audio, picker.Subtitles, picker.Format);
+                picker.Video, picker.Audio, picker.Subtitles, picker.Format, picker.RecordTimeSeconds);
             SubmittedMediaGid = inspection.Gid;
         }
         finally
@@ -172,7 +172,11 @@ public sealed partial class NewDownloadDialog
     private void UpdateMediaSubmitButton()
     {
         IsPrimaryButtonEnabled = !_isSubmitValidationRunning && CanSubmitMediaInput;
-        PrimaryButtonText = Strings.Get(_mediaSource is null ? "AddButtonText" : "MediaStartDownload");
+        PrimaryButtonText = Strings.Get(_mediaSource is null
+            ? "AddButtonText"
+            : _mediaPicker?.IsLive == true
+                ? "MediaStartRecording"
+                : "MediaStartDownload");
     }
 
     private void SetMediaProgress(bool active)

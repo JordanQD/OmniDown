@@ -62,6 +62,9 @@ public sealed record Aria2MediaStatus
     [JsonPropertyName("duration")]
     public string Duration { get; init; } = string.Empty;
 
+    [JsonPropertyName("completedDuration")]
+    public string CompletedDuration { get; init; } = string.Empty;
+
     [JsonPropertyName("errorCode")]
     public string ErrorCode { get; init; } = string.Empty;
 

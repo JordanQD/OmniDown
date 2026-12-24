@@ -65,6 +65,7 @@ public sealed partial class MainWindow
     private AppBarButton ResumeTasksButton => _downloadsPage!.ResumeTasksButton;
     private AppBarButton PauseTasksButton => _downloadsPage!.PauseTasksButton;
     private AppBarButton RecoverTasksButton => _downloadsPage!.RecoverTasksButton;
+    private AppBarButton FinishMediaButton => _downloadsPage!.FinishMediaButton;
     private AppBarButton DeleteTasksButton => _downloadsPage!.DeleteTasksButton;
     private AppBarButton SortTasksButton => _downloadsPage!.SortTasksButton;
     private AppBarButton TaskDetailsButton => _downloadsPage!.TaskDetailsButton;

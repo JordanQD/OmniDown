@@ -125,6 +125,17 @@
                             <FontIcon Glyph="&#xE72C;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
+                    <AppBarButton
+                        x:Name="_finishMediaButton"
+                        Click="FinishMediaButton_Click"
+                        IsEnabled="False"
+                        Visibility="Collapsed"
+                        x:Uid="FinishMediaButton"
+                        Label="Finish recording">
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xE71A;" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
                     <AppBarSeparator />
                     <AppBarButton
                         x:Name="_deleteTasksButton"
@@ -139,31 +150,11 @@
                     <AppBarSeparator />
                     <AppBarButton
                         x:Name="_sortTasksButton"
-                        AutomationProperties.Name="Sort"
-                        MinWidth="88"
-                        Label="Sort"
-                        LabelPosition="Collapsed"
-                        ToolTipService.ToolTip="Sort"
-                        VerticalAlignment="Center"
-                        x:Uid="SortTasksButton">
-                        <AppBarButton.Content>
-                            <StackPanel
-                                Margin="6,0"
-                                Orientation="Horizontal"
-                                Spacing="8"
-                                VerticalAlignment="Center">
-                                <FontIcon
-                                    FontSize="18"
-                                    Glyph="&#xE8CB;" />
-                                <TextBlock 
-                                    FontSize="15"
-                                    x:Uid="SortTasksButtonLabel"
-                                    Text="Sort" />
-                                <FontIcon
-                                    FontSize="12"
-                                    Glyph="&#xE76C;" />
-                            </StackPanel>
-                        </AppBarButton.Content>
+                        x:Uid="SortTasksButton"
+                        Label="Sort">
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xE8CB;" />
+                        </AppBarButton.Icon>
                         <AppBarButton.Flyout>
                             <MenuFlyout
                                 Opening="SortMenuFlyout_Opening"
@@ -204,10 +195,9 @@
                     </AppBarButton>
                     <AppBarToggleButton
                         x:Name="_taskFilterButton"
-                        AutomationProperties.Name="筛选"
                         Click="TaskFilterButton_Click"
-                        Label="筛选"
-                        ToolTipService.ToolTip="筛选">
+                        x:Uid="TaskFilterButton"
+                        Label="Filter">
                         <AppBarToggleButton.Icon>
                             <FontIcon Glyph="&#xE71C;" />
                         </AppBarToggleButton.Icon>
@@ -288,7 +278,8 @@
                     VerticalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="状态" />
+                    x:Uid="StatusColumnHeader"
+                    Text="Status" />
                 <toolkit:TokenView
                     x:Name="_taskStatusFilterTokenView"
                     Grid.Column="1"

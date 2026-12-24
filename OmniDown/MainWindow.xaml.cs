@@ -346,6 +346,7 @@ namespace OmniDown
             _downloadsPage.ResumeTasksButtonClick += ResumeTasksButton_Click;
             _downloadsPage.PauseTasksButtonClick += PauseTasksButton_Click;
             _downloadsPage.RecoverTasksButtonClick += RecoverTasksButton_Click;
+            _downloadsPage.FinishMediaButtonClick += FinishMediaButton_Click;
             _downloadsPage.DeleteTasksButtonClick += DeleteTasksButton_Click;
             _downloadsPage.OpenSelectedTaskFileButtonClick += OpenSelectedTaskFileButton_Click;
             _downloadsPage.OpenSelectedTaskFolderButtonClick += OpenSelectedTaskFolderButton_Click;

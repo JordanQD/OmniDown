@@ -16,29 +16,90 @@ internal sealed class MediaTrackPicker : Grid
     private readonly ComboBox _audio = CreatePicker("MediaAudioTrack");
     private readonly ComboBox _subtitles = CreatePicker("MediaSubtitleTrack");
     private readonly ComboBox _container = CreatePicker("MediaOutputFormat");
+    private readonly NumberBox? _recordTime;
     private readonly Aria2MediaTrack[] _tracks;
+    private readonly bool _isLive;
 
     internal MediaTrackPicker(Aria2MediaStatus media, bool inline = false)
     {
+        _isLive = media.IsLive;
         _tracks = media.Tracks.Where(track => !string.IsNullOrWhiteSpace(track.Id))
             .OrderByDescending(track => long.TryParse(track.Bandwidth, out long bandwidth) ? bandwidth : 0)
             .ToArray();
         ColumnSpacing = 12;
         RowSpacing = 8;
-        ComboBox[] pickers = [_video, _audio, _subtitles, _container];
-        for (int index = 0; index < pickers.Length; index++)
+
+        int nextRow = 0;
+        if (_isLive)
         {
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            InfoBar liveNotice = new()
+            {
+                IsOpen = true,
+                IsClosable = false,
+                Severity = InfoBarSeverity.Informational,
+                Title = Strings.Get("MediaLive"),
+                Message = Strings.Get("MediaLiveNoticeMessage")
+            };
+            SetRow(liveNotice, nextRow);
             if (inline)
             {
-                ColumnDefinitions.Add(new ColumnDefinition());
-                SetColumn(pickers[index], index);
+                SetColumnSpan(liveNotice, 2);
             }
-            else
+            Children.Add(liveNotice);
+            nextRow++;
+        }
+
+        ComboBox[] pickers = [_video, _audio, _subtitles, _container];
+        if (inline)
+        {
+            ColumnDefinitions.Add(new ColumnDefinition());
+            ColumnDefinitions.Add(new ColumnDefinition());
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int index = 0; index < pickers.Length; index++)
+            {
+                SetRow(pickers[index], nextRow + (index / 2));
+                SetColumn(pickers[index], index % 2);
+                Children.Add(pickers[index]);
+            }
+            nextRow += 2;
+        }
+        else
+        {
+            for (int index = 0; index < pickers.Length; index++)
             {
                 RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                SetRow(pickers[index], index);
+                SetRow(pickers[index], nextRow + index);
+                Children.Add(pickers[index]);
             }
-            Children.Add(pickers[index]);
+            nextRow += pickers.Length;
+        }
+
+        if (_isLive)
+        {
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            string recordHeader = Strings.Get("MediaRecordTimeHeader");
+            _recordTime = new NumberBox
+            {
+                Header = recordHeader,
+                PlaceholderText = Strings.Get("MediaRecordTimePlaceholder"),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Minimum = 0,
+                Maximum = 31_536_000,
+                SmallChange = 60,
+                LargeChange = 300,
+                SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
+                Value = 0
+            };
+            AutomationProperties.SetName(_recordTime, recordHeader);
+            AutomationProperties.SetAutomationId(_recordTime, "MediaRecordTimeNumberBox");
+            SetRow(_recordTime, nextRow);
+            if (inline)
+            {
+                SetColumnSpan(_recordTime, 2);
+            }
+            Children.Add(_recordTime);
         }
 
         SetTrackItems(_video, _tracks.Where(track => track.Type is "video" or "muxed"));
@@ -60,10 +121,15 @@ internal sealed class MediaTrackPicker : Grid
     }
 
     internal event EventHandler? SelectionChanged;
+    internal bool IsLive => _isLive;
     internal string Video => GetSelection(_video);
     internal string Audio => GetSelection(_audio);
     internal string Subtitles => GetSelection(_subtitles);
     internal string Format => GetSelection(_container);
+    internal int RecordTimeSeconds =>
+        _recordTime is not null && double.IsFinite(_recordTime.Value) && _recordTime.Value > 0
+            ? (int)Math.Clamp(Math.Round(_recordTime.Value), 0, 31_536_000)
+            : 0;
     internal bool HasSelection => Video != "none" || Audio != "none" || Subtitles != "none";
 
     private void UpdateAudioItems(bool keepDisabled = false)

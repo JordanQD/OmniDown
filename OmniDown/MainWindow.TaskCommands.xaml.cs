@@ -130,6 +130,14 @@ namespace OmniDown
                 Strings.Get("TasksRecoveredMessage"));
         }
 
+        private async void FinishMediaButton_Click(object sender, RoutedEventArgs e)
+        {
+            await RunTaskOperationSetAsync(
+                GetSelectedTasks().Where(task => task.CanFinishMedia).ToArray(),
+                tasks => _downloadCoordinator.FinishMediaAsync(tasks),
+                Strings.Get("MediaFinishingMessage"));
+        }
+
         private void OpenSelectedTaskFileButton_Click(object sender, RoutedEventArgs e)
         {
             DownloadTask? task = GetSingleSelectedTask();
@@ -490,6 +498,18 @@ namespace OmniDown
             DownloadTask[] pausedTasks = selectedTasks.Where(task => IsPausedTask(task) && !task.MediaSelectionPending).ToArray();
             DownloadTask[] recoverableTasks = selectedTasks.Where(IsRecoverableTask).ToArray();
             DownloadTask[] sharingTasks = selectedTasks.Where(task => task.IsSharing && task.IsEd2kTransfer).ToArray();
+            DownloadTask[] finishableMediaTasks = selectedTasks.Where(task => task.CanFinishMedia).ToArray();
+
+            if (finishableMediaTasks.Length > 0)
+            {
+                flyout.Items.Add(CreateTaskContextMenuItem(
+                    Strings.Get("FinishMediaButton.Label"),
+                    "\uE71A",
+                    async () => await RunTaskOperationSetAsync(
+                        finishableMediaTasks,
+                        tasks => _downloadCoordinator.FinishMediaAsync(tasks),
+                        Strings.Get("MediaFinishingMessage"))));
+            }
 
             if (sharingTasks.Length > 0)
             {

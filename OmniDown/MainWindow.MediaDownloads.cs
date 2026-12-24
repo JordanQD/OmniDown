@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using OmniDown.Controls;
 using OmniDown.Models;
@@ -24,19 +25,16 @@ public sealed partial class MainWindow
         {
             ShowMessage(Strings.Get("MediaInspecting"), InfoBarSeverity.Informational);
             Aria2MediaStatus media = await _downloadCoordinator.WaitForMediaInspectionAsync(task);
-            if (media.IsLive)
-            {
-                ShowMessage(Strings.Get("MediaLiveNotSupported"), InfoBarSeverity.Warning);
-                return false;
-            }
 
             MediaTrackPicker fields = new(media);
             ContentDialog dialog = new()
             {
                 XamlRoot = Content.XamlRoot,
-                Title = Strings.Get("MediaChooseTracks"),
+                Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style,
+                PrimaryButtonStyle = Application.Current.Resources["AccentButtonStyle"] as Style,
+                Title = Strings.Get(media.IsLive ? "MediaRecordingOptions" : "MediaChooseTracks"),
                 Content = fields,
-                PrimaryButtonText = Strings.Get("MediaStartDownload"),
+                PrimaryButtonText = Strings.Get(media.IsLive ? "MediaStartRecording" : "MediaStartDownload"),
                 CloseButtonText = Strings.Get("CancelButtonText"),
                 DefaultButton = ContentDialogButton.Primary
             };
@@ -49,7 +47,7 @@ public sealed partial class MainWindow
             }
 
             await _downloadCoordinator.ConfirmMediaDownloadAsync(
-                task, fields.Video, fields.Audio, fields.Subtitles, fields.Format);
+                task, fields.Video, fields.Audio, fields.Subtitles, fields.Format, fields.RecordTimeSeconds);
             return true;
         }
         finally

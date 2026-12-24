@@ -79,10 +79,6 @@ public sealed partial class DownloadCoordinator
                 ["media-pause-after-probe"] = "true"
             });
             Aria2MediaStatus media = await WaitForMediaInspectionAsync(gid, cancellationToken);
-            if (media.IsLive)
-            {
-                throw new NotSupportedException(Strings.Get("MediaLiveNotSupported"));
-            }
             return new MediaInspection(gid, media);
         }
         catch
@@ -99,7 +95,7 @@ public sealed partial class DownloadCoordinator
     }
 
     internal async Task SubmitMediaInspectionAsync(string gid, string name, string directory, int splitCount,
-        string video, string audio, string subtitles, string container)
+        string video, string audio, string subtitles, string container, int recordTimeSeconds = 0)
     {
         Dictionary<string, string> options = new()
         {
@@ -110,7 +106,7 @@ public sealed partial class DownloadCoordinator
         {
             options["out"] = name.Trim();
         }
-        await _rpcClient.StartProbedMediaAsync(gid, video, audio, subtitles, container, options);
+        await _rpcClient.StartProbedMediaAsync(gid, video, audio, subtitles, container, options, recordTimeSeconds);
     }
 
     internal async Task<Aria2MediaStatus> WaitForMediaInspectionAsync(DownloadTask task)
@@ -157,11 +153,24 @@ public sealed partial class DownloadCoordinator
     }
 
     internal async Task ConfirmMediaDownloadAsync(
-        DownloadTask task, string video, string audio, string subtitles, string container)
+        DownloadTask task, string video, string audio, string subtitles, string container, int recordTimeSeconds = 0)
     {
-        await _rpcClient.StartProbedMediaAsync(task.Gid, video, audio, subtitles, container);
+        await _rpcClient.StartProbedMediaAsync(task.Gid, video, audio, subtitles, container, recordTimeSeconds: recordTimeSeconds);
         task.MediaSelectionPending = false;
         task.Status = "Resuming";
+        SaveTaskCache();
+        await SaveAria2SessionAsync(CancellationToken.None);
+    }
+
+    internal async Task FinishMediaAsync(IReadOnlyList<DownloadTask> tasks)
+    {
+        foreach (DownloadTask task in tasks.Where(task => !string.IsNullOrWhiteSpace(task.Gid) && task.CanFinishMedia))
+        {
+            await _rpcClient.FinishMediaAsync(task.Gid);
+            task.MediaState = "finalizing";
+            task.MediaError = string.Empty;
+        }
+
         SaveTaskCache();
         await SaveAria2SessionAsync(CancellationToken.None);
     }

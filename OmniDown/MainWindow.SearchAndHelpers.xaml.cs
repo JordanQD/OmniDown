@@ -281,6 +281,9 @@ namespace OmniDown
             ResumeTasksButton.IsEnabled = selectedTasks.Any(IsPausedTask);
             PauseTasksButton.IsEnabled = selectedTasks.Any(IsActiveTransferTask);
             RecoverTasksButton.IsEnabled = selectedTasks.Any(IsRecoverableTask);
+            bool canFinishMedia = selectedTasks.Any(task => task.CanFinishMedia);
+            FinishMediaButton.IsEnabled = canFinishMedia;
+            FinishMediaButton.Visibility = canFinishMedia ? Visibility.Visible : Visibility.Collapsed;
             DeleteTasksButton.IsEnabled = hasSelection;
             OpenSelectedTaskFileButton.IsEnabled = singleSelectedTask is not null && CanOpenTaskFile(singleSelectedTask);
             OpenSelectedTaskFolderButton.IsEnabled = singleSelectedTask is not null && CanOpenTaskFolder(singleSelectedTask);

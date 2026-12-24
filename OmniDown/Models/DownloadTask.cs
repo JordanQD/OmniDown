@@ -56,6 +56,8 @@ public sealed class DownloadTask : INotifyPropertyChanged
     private string _mediaState = string.Empty;
     private string _mediaError = string.Empty;
     private bool _mediaSelectionPending;
+    private bool _mediaIsLive;
+    private long _mediaCompletedDurationMs;
     private bool _isPeerTransfer;
     private bool _isMetadataTransfer;
     private bool _isAria2SessionAttached;
@@ -119,6 +121,8 @@ public sealed class DownloadTask : INotifyPropertyChanged
                 OnPropertyChanged(nameof(IsError));
                 OnPropertyChanged(nameof(IsOperationPending));
                 OnPropertyChanged(nameof(ShowProgressNormal));
+                OnPropertyChanged(nameof(ProgressText));
+                OnPropertyChanged(nameof(CanFinishMedia));
                 OnPropertyChanged(nameof(ToggleActionGlyph));
                 OnPropertyChanged(nameof(ToggleActionText));
                 OnPropertyChanged(nameof(IsSharing));
@@ -126,20 +130,22 @@ public sealed class DownloadTask : INotifyPropertyChanged
         }
     }
 
-    public string StatusText => (MediaSelectionPending, MediaState, Status.ToLowerInvariant()) switch
+    public string StatusText => (MediaSelectionPending, MediaIsLive, MediaState, Status.ToLowerInvariant()) switch
     {
-        (true, _, "paused") => Strings.Get("MediaChooseTracks"),
-        (true, "probing", _) => Strings.Get("MediaInspecting"),
-        (_, "finalizing", "downloading") => Strings.Get("MediaFinalizing"),
-        (_, _, "downloading") => Strings.Get("TaskStatusDownloading"),
-        (_, _, "waiting") => Strings.Get("TaskStatusWaiting"),
-        (_, _, "paused") => Strings.Get("TaskStatusPaused"),
-        (_, _, "pausing") => Strings.Get("TaskStatusPausing"),
-        (_, _, "resuming") => Strings.Get("TaskStatusResuming"),
-        (_, _, "completed") => Strings.Get("TaskStatusCompleted"),
-        (_, _, "sharing") => Strings.Get("TaskStatusSharing"),
-        (_, _, "error") => Strings.Get("TaskStatusError"),
-        (_, _, "removed") => Strings.Get("TaskStatusRemoved"),
+        (true, _, _, "paused") => Strings.Get("MediaChooseTracks"),
+        (true, _, "probing", _) => Strings.Get("MediaInspecting"),
+        (_, _, "finalizing", "downloading") => Strings.Get("MediaFinalizing"),
+        (_, true, "recording", "downloading") => Strings.Get("MediaRecording"),
+        (_, true, _, "downloading") => Strings.Get("MediaRecording"),
+        (_, _, _, "downloading") => Strings.Get("TaskStatusDownloading"),
+        (_, _, _, "waiting") => Strings.Get("TaskStatusWaiting"),
+        (_, _, _, "paused") => Strings.Get("TaskStatusPaused"),
+        (_, _, _, "pausing") => Strings.Get("TaskStatusPausing"),
+        (_, _, _, "resuming") => Strings.Get("TaskStatusResuming"),
+        (_, _, _, "completed") => Strings.Get("TaskStatusCompleted"),
+        (_, _, _, "sharing") => Strings.Get("TaskStatusSharing"),
+        (_, _, _, "error") => Strings.Get("TaskStatusError"),
+        (_, _, _, "removed") => Strings.Get("TaskStatusRemoved"),
         _ => Status
     };
 
@@ -160,9 +166,47 @@ public sealed class DownloadTask : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusDetailText));
+                OnPropertyChanged(nameof(IsOperationPending));
+                OnPropertyChanged(nameof(ShowProgressNormal));
+                OnPropertyChanged(nameof(CanFinishMedia));
             }
         }
     }
+
+    public bool MediaIsLive
+    {
+        get => _mediaIsLive;
+        set
+        {
+            if (SetProperty(ref _mediaIsLive, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(ProgressText));
+                OnPropertyChanged(nameof(IsOperationPending));
+                OnPropertyChanged(nameof(ShowProgressNormal));
+                OnPropertyChanged(nameof(CanFinishMedia));
+            }
+        }
+    }
+
+    public long MediaCompletedDurationMs
+    {
+        get => _mediaCompletedDurationMs;
+        set
+        {
+            if (SetProperty(ref _mediaCompletedDurationMs, value))
+            {
+                OnPropertyChanged(nameof(ProgressText));
+                OnPropertyChanged(nameof(CanFinishMedia));
+            }
+        }
+    }
+
+    public bool CanFinishMedia =>
+        MediaIsLive &&
+        !string.Equals(MediaState, "finalizing", StringComparison.OrdinalIgnoreCase) &&
+        MediaCompletedDurationMs > 0 &&
+        Status.ToLowerInvariant() is "downloading" or "paused" or "error";
 
     public string MediaError
     {
@@ -227,7 +271,18 @@ public sealed class DownloadTask : INotifyPropertyChanged
         }
     }
 
-    public string ProgressText => $"{Math.Floor(Math.Clamp(Progress, 0, 100)):0}%";
+    public string ProgressText => MediaIsLive && !Status.Equals("Completed", StringComparison.OrdinalIgnoreCase)
+        ? MediaCompletedDurationMs > 0 ? FormatMediaDuration(MediaCompletedDurationMs) : Strings.Get("MediaLive")
+        : $"{Math.Floor(Math.Clamp(Progress, 0, 100)):0}%";
+
+    private static string FormatMediaDuration(long milliseconds)
+    {
+        long totalSeconds = Math.Max(0, milliseconds / 1000);
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return $"{hours:00}:{minutes:00}:{seconds:00}";
+    }
 
     public string StatusBrushKey => Status.ToLowerInvariant() switch
     {
@@ -415,7 +470,9 @@ public sealed class DownloadTask : INotifyPropertyChanged
 
     public bool IsOperationPending =>
         Status.Equals("Pausing", StringComparison.OrdinalIgnoreCase) ||
-        Status.Equals("Resuming", StringComparison.OrdinalIgnoreCase);
+        Status.Equals("Resuming", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(MediaState, "finalizing", StringComparison.OrdinalIgnoreCase) ||
+        (MediaIsLive && Status.Equals("Downloading", StringComparison.OrdinalIgnoreCase));
 
     public bool ShowProgressNormal => !IsOperationPending;
 

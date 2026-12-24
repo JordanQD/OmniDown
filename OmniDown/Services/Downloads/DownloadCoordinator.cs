@@ -866,6 +866,8 @@ public sealed partial class DownloadCoordinator
         {
             task.MediaState = media.State;
             task.MediaError = media.Error;
+            task.MediaIsLive = media.IsLive;
+            task.MediaCompletedDurationMs = ParseLong(media.CompletedDuration);
             task.MediaDetails = new DownloadMediaDetails(
                 media.Protocol,
                 DownloadMediaDetails.GetOutputFormat(remotePath),
@@ -876,7 +878,7 @@ public sealed partial class DownloadCoordinator
             {
                 task.MediaSelectionPending = true;
             }
-            else if (media.State is "downloading" or "finalizing" or "complete" or "error")
+            else if (media.State is "downloading" or "recording" or "finalizing" or "complete" or "error")
             {
                 task.MediaSelectionPending = false;
             }
@@ -1495,6 +1497,8 @@ public sealed partial class DownloadCoordinator
                     MediaState = cachedTask.MediaState ?? string.Empty,
                     MediaError = cachedTask.MediaError ?? string.Empty,
                     MediaSelectionPending = cachedTask.MediaSelectionPending,
+                    MediaIsLive = cachedTask.MediaIsLive,
+                    MediaCompletedDurationMs = cachedTask.MediaCompletedDurationMs,
                     DetailFiles = cachedTask.Files ?? [],
                     ArchivedFiles = cachedTask.Files,
                     MediaDetails = cachedTask.MediaDetails,
@@ -1536,7 +1540,9 @@ public sealed partial class DownloadCoordinator
                     task.MediaError,
                     task.MediaSelectionPending,
                     task.ArchivedFiles,
-                    task.MediaDetails))
+                    task.MediaDetails,
+                    task.MediaIsLive,
+                    task.MediaCompletedDurationMs))
                 .GroupBy(GetCachedIdentity, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToList();
@@ -1691,4 +1697,6 @@ internal sealed record CachedDownloadTask(
     string? MediaError = null,
     bool MediaSelectionPending = false,
     IReadOnlyList<Aria2FileStatus>? Files = null,
-    DownloadMediaDetails? MediaDetails = null);
+    DownloadMediaDetails? MediaDetails = null,
+    bool MediaIsLive = false,
+    long MediaCompletedDurationMs = 0);

@@ -104,6 +104,11 @@ public sealed class Aria2RpcClient : IDisposable
         return SendAsync<string>("aria2.retryMedia", [gid], cancellationToken);
     }
 
+    public Task<string> FinishMediaAsync(string gid, CancellationToken cancellationToken = default)
+    {
+        return SendAsync<string>("aria2.finishMedia", [gid], cancellationToken);
+    }
+
     internal async Task<Aria2BtPeer[]> GetBtPeersAsync(string gid) =>
         (await SendAsync<JsonElement>("aria2.getPeers", [gid], CancellationToken.None)).Deserialize<Aria2BtPeer[]>() ?? [];
 
@@ -258,13 +263,17 @@ public sealed class Aria2RpcClient : IDisposable
 
     internal async Task StartProbedMediaAsync(
         string gid, string video, string audio, string subtitles, string container,
-        Dictionary<string, string>? options = null)
+        Dictionary<string, string>? options = null, int recordTimeSeconds = 0)
     {
         options ??= new();
         options["media-video"] = video;
         options["media-audio"] = audio;
         options["media-subtitles"] = subtitles;
         options["media-format"] = container;
+        if (recordTimeSeconds > 0)
+        {
+            options["media-record-time"] = Math.Clamp(recordTimeSeconds, 0, 31_536_000).ToString(CultureInfo.InvariantCulture);
+        }
         options["media-pause-after-probe"] = "false";
         await ChangeOptionAsync(gid, options);
         await UnpauseAsync(gid);

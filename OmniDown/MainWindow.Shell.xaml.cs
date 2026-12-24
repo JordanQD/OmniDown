@@ -569,13 +569,14 @@ namespace OmniDown
             SetToolbarText(ResumeTasksButton, Strings.Get("ResumeTasksButton.Label"));
             SetToolbarText(PauseTasksButton, Strings.Get("PauseTasksButton.Label"));
             SetToolbarText(RecoverTasksButton, Strings.Get("RecoverTasksButton.Label"));
+            SetToolbarText(FinishMediaButton, Strings.Get("FinishMediaButton.Label"));
             SetToolbarText(OpenSelectedTaskFileButton, Strings.Get("OpenSelectedTaskFileButton.Label"));
             SetToolbarText(OpenSelectedTaskFolderButton, Strings.Get("OpenSelectedTaskFolderButton.Label"));
             SetToolbarText(CopySelectedTaskLinksButton, Strings.Get("CopySelectedTaskLinksButton.Label"));
             SetToolbarText(DeleteTasksButton, Strings.Get("DeleteTasksButton.Label"));
             SetToolbarText(ClearCompletedTasksButton, Strings.Get("ClearCompletedTasksButton.Label"));
             SetToolbarText(SortTasksButton, Strings.Get("SortTasksButton.Label"));
-            SetToolbarText(TaskFilterButton, "筛选");
+            SetToolbarText(TaskFilterButton, Strings.Get("TaskFilterButton.Label"));
             SetToolbarText(TaskDetailsButton, Strings.Get("TaskDetailsButton.Label"));
         }
 

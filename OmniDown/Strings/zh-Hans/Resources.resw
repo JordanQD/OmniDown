@@ -37,6 +37,8 @@
   <data name="ResumeTasksButton.Label" xml:space="preserve"><value>开始</value></data>
   <data name="PauseTasksButton.Label" xml:space="preserve"><value>暂停</value></data>
   <data name="RecoverTasksButton.Label" xml:space="preserve"><value>恢复</value></data>
+  <data name="FinishMediaButton.Label" xml:space="preserve"><value>结束录制并保存</value></data>
+  <data name="TaskFilterButton.Label" xml:space="preserve"><value>筛选</value></data>
   <data name="DeleteTasksButton.Label" xml:space="preserve"><value>删除</value></data>
   <data name="ClearCompletedTasksButton.Label" xml:space="preserve"><value>清除已完成记录</value></data>
   <data name="StartAriaButton.Label" xml:space="preserve"><value>启动 aria2</value></data>
@@ -686,6 +688,14 @@
   <data name="MediaInspecting" xml:space="preserve"><value>正在探测媒体…</value></data>
   <data name="MediaFinalizing" xml:space="preserve"><value>正在封装媒体…</value></data>
   <data name="MediaLiveNotSupported" xml:space="preserve"><value>此入口支持 HLS 和 DASH 点播。当前来源是直播。</value></data>
+  <data name="MediaLive" xml:space="preserve"><value>直播</value></data>
+  <data name="MediaRecording" xml:space="preserve"><value>录制中</value></data>
+  <data name="MediaRecordingOptions" xml:space="preserve"><value>录制选项</value></data>
+  <data name="MediaStartRecording" xml:space="preserve"><value>开始录制</value></data>
+  <data name="MediaLiveNoticeMessage" xml:space="preserve"><value>检测到直播流。可设置最长录制秒数（0 表示手动停止），随时点击“结束录制并保存”导出已抓取内容。</value></data>
+  <data name="MediaRecordTimeHeader" xml:space="preserve"><value>录制时长限制（秒，0 为不限）</value></data>
+  <data name="MediaRecordTimePlaceholder" xml:space="preserve"><value>0 表示手动停止</value></data>
+  <data name="MediaFinishingMessage" xml:space="preserve"><value>正在封装并保存已录制的媒体内容…</value></data>
   <data name="MediaVideoTrack" xml:space="preserve"><value>视频清晰度</value></data>
   <data name="MediaAudioTrack" xml:space="preserve"><value>音轨</value></data>
   <data name="MediaSubtitleTrack" xml:space="preserve"><value>字幕</value></data>
