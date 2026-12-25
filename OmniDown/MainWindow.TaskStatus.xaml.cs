@@ -19,7 +19,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -164,6 +167,24 @@ namespace OmniDown
             }
         }
 
+        private static readonly TimeSpan VisibleRefreshInterval = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan BackgroundActiveRefreshInterval = TimeSpan.FromSeconds(3);
+        private static readonly TimeSpan BackgroundIdleRefreshInterval = TimeSpan.FromSeconds(10);
+
+        private void UpdateRefreshTimerInterval()
+        {
+            TimeSpan target = !_isHiddenToTray
+                ? VisibleRefreshInterval
+                : Tasks.Any(task => IsRunningDownloadTask(task) || IsWaitingTask(task))
+                    ? BackgroundActiveRefreshInterval
+                    : BackgroundIdleRefreshInterval;
+
+            if (_refreshTimer.Interval != target)
+            {
+                _refreshTimer.Interval = target;
+            }
+        }
+
         private async System.Threading.Tasks.Task RefreshDownloadsAsync()
         {
             if (_isRefreshing || !_aria2EngineHost.IsRunning)
@@ -182,21 +203,29 @@ namespace OmniDown
             {
                 DownloadSnapshot snapshot = await _downloadCoordinator.RefreshAsync();
                 ShowTaskStatusNotifications();
-                ApplyTaskFilter(_currentTaskFilter);
-                TaskDetailsPane?.RefreshTransferDetails();
-                UpdateDashboard();
-                UpdateGlobalSpeeds(snapshot.DownloadSpeed, snapshot.UploadSpeed);
                 UpdateWidgets(snapshot);
-                UpdateTaskbarProgressFromTasks();
                 UpdateSystemSleepOverride();
                 TryAutoShutdownWhenDownloadsComplete();
-                UpdateAriaStatus();
+                UpdateRefreshTimerInterval();
+
+                if (!_isHiddenToTray)
+                {
+                    ApplyTaskFilter(_currentTaskFilter);
+                    TaskDetailsPane?.RefreshTransferDetails();
+                    UpdateDashboard();
+                    UpdateGlobalSpeeds(snapshot.DownloadSpeed, snapshot.UploadSpeed);
+                    UpdateTaskbarProgressFromTasks();
+                    UpdateAriaStatus();
+                }
             }
             catch (Exception ex)
             {
                 AppLogger.Warning("Aria2Refresh", ex.Message);
-                UpdateDebugStatus();
-                ShowUserErrorOnce(UserErrorContext.RpcRefresh, ex, InfoBarSeverity.Warning);
+                if (!_isHiddenToTray)
+                {
+                    UpdateDebugStatus();
+                    ShowUserErrorOnce(UserErrorContext.RpcRefresh, ex, InfoBarSeverity.Warning);
+                }
             }
             finally
             {
@@ -210,13 +239,43 @@ namespace OmniDown
             {
                 var widgetSnapshot = WidgetSnapshot.FromTasks(
                     Tasks, snapshot.DownloadSpeed, snapshot.UploadSpeed, _aria2EngineHost.IsRunning);
+                string stateKey = BuildWidgetStateKey(widgetSnapshot);
+                if (string.Equals(stateKey, _lastWidgetStateKey, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _lastWidgetStateKey = stateKey;
                 _ = _widgetSnapshotStore.SaveAsync(widgetSnapshot);
-                new WidgetUpdateService().UpdateAll(widgetSnapshot);
+                (_widgetUpdateService ??= new WidgetUpdateService()).UpdateAll(widgetSnapshot);
             }
             catch
             {
                 // Widget updates are best-effort; failures here should not surface as RPC errors.
             }
+        }
+
+        private static string BuildWidgetStateKey(WidgetSnapshot snapshot)
+        {
+            StringBuilder sb = new(128);
+            sb.Append(snapshot.EngineRunning ? '1' : '0').Append('|')
+              .Append(snapshot.DownloadSpeed).Append('|')
+              .Append(snapshot.UploadSpeed).Append('|')
+              .Append(snapshot.ActiveCount).Append('|')
+              .Append(snapshot.WaitingCount).Append('|')
+              .Append(snapshot.PausedCount).Append('|')
+              .Append(snapshot.CompletedCount).Append('|')
+              .Append(snapshot.ErrorCount);
+            foreach (WidgetTaskSummary task in snapshot.Tasks)
+            {
+                sb.Append(';').Append(task.Gid)
+                  .Append(':').Append(task.Status)
+                  .Append(':').Append(task.CompletedLength)
+                  .Append(':').Append(task.TotalLength)
+                  .Append(':').Append(task.DownloadSpeed);
+            }
+
+            return sb.ToString();
         }
 
         private void TaskDetailsButton_Click(object sender, RoutedEventArgs e)
@@ -399,13 +458,78 @@ namespace OmniDown
 
         private void HideToTray()
         {
+            _isHiddenToTray = true;
             _taskbarProgress.Clear();
             WindowVisibilityService.Hide(_windowHandle);
+            UpdateRefreshTimerInterval();
+            ScheduleTrayMemoryTrim();
         }
 
         private void ShowFromTray()
         {
+            CancelTrayMemoryTrim();
+            bool wasHidden = _isHiddenToTray;
+            _isHiddenToTray = false;
             WindowVisibilityService.ShowAndActivate(_windowHandle);
+            UpdateRefreshTimerInterval();
+            if (wasHidden)
+            {
+                ApplyTaskFilter(_currentTaskFilter);
+                UpdateDashboard();
+                UpdateAriaStatus();
+                _ = RefreshDownloadsAsync();
+            }
+        }
+
+        private void ScheduleTrayMemoryTrim()
+        {
+            CancelTrayMemoryTrim();
+            CancellationTokenSource cts = new();
+            _trayMemoryTrimCts = cts;
+            CancellationToken token = cts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2.5), token);
+                    if (token.IsCancellationRequested || !_isHiddenToTray)
+                    {
+                        return;
+                    }
+
+                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                    WindowVisibilityService.TrimWorkingSet();
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch
+                {
+                }
+            }, token);
+        }
+
+        private void CancelTrayMemoryTrim()
+        {
+            CancellationTokenSource? cts = _trayMemoryTrimCts;
+            _trayMemoryTrimCts = null;
+            if (cts is null)
+            {
+                return;
+            }
+
+            try
+            {
+                cts.Cancel();
+            }
+            finally
+            {
+                cts.Dispose();
+            }
         }
 
         private void RequestExit()
@@ -748,28 +872,31 @@ namespace OmniDown
 
         private void UpdateAriaStatus()
         {
-            bool isRunning = _aria2EngineHost.IsRunning;
-            string status = isRunning
-                ? Strings.Format("AriaRunningStatus", _aria2EngineHost.ProcessId ?? 0)
-                : Strings.Get("AriaStoppedStatus");
-
-            SettingsAriaStatusText.Text = status;
-            EngineVersionText.Text = string.IsNullOrEmpty(_aria2EngineHost.EngineVariant)
-                ? "未检测"
-                : _aria2EngineHost.EngineVariant;
-            if (AriaStartStopIcon is not null)
+            if (_appSettingsPage?.IsSectionLoaded("Advanced") == true)
             {
-                AriaStartStopIcon.Glyph = isRunning ? "\uE769" : "\uE768";
-            }
+                bool isRunning = _aria2EngineHost.IsRunning;
+                string status = isRunning
+                    ? Strings.Format("AriaRunningStatus", _aria2EngineHost.ProcessId ?? 0)
+                    : Strings.Get("AriaStoppedStatus");
 
-            if (AriaStartStopButton is not null)
-            {
-                ToolTipService.SetToolTip(AriaStartStopButton, isRunning ? "停止" : "启动");
-            }
+                SettingsAriaStatusText.Text = status;
+                EngineVersionText.Text = string.IsNullOrEmpty(_aria2EngineHost.EngineVariant)
+                    ? "未检测"
+                    : _aria2EngineHost.EngineVariant;
+                if (AriaStartStopIcon is not null)
+                {
+                    AriaStartStopIcon.Glyph = isRunning ? "\uE769" : "\uE768";
+                }
 
-            if (AriaRestartButton is not null)
-            {
-                AriaRestartButton.IsEnabled = isRunning;
+                if (AriaStartStopButton is not null)
+                {
+                    ToolTipService.SetToolTip(AriaStartStopButton, isRunning ? "停止" : "启动");
+                }
+
+                if (AriaRestartButton is not null)
+                {
+                    AriaRestartButton.IsEnabled = isRunning;
+                }
             }
 
             UpdateTaskDetailsPaneOverviewState();
@@ -1141,8 +1268,7 @@ namespace OmniDown
 
         private void UpdateDebugStatus()
         {
-            if (DebugEngineText is null ||
-                UseSystemProxyCheckBox is null)
+            if (DebugEngineText is null)
             {
                 return;
             }

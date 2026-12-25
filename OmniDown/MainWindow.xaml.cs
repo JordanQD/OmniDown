@@ -112,6 +112,10 @@ namespace OmniDown
         private bool _isUpdatingDownloadFilterTokens;
         private bool _statusToastActionRestartsAria;
         private bool _isHiding;
+        private bool _isHiddenToTray;
+        private CancellationTokenSource? _trayMemoryTrimCts;
+        private string _lastWidgetStateKey = string.Empty;
+        private WidgetUpdateService? _widgetUpdateService;
         private string _lastStatusMessage = string.Empty;
         private string _lastStatusTechnicalDetails = string.Empty;
         private string _lastClipboardDownloadText = string.Empty;
@@ -136,23 +140,18 @@ namespace OmniDown
                 HandleBrowserMediaAsync);
             _settingsPageViewModel = new SettingsPageViewModel(_settingsStore);
             InitializeComponent();
-            _appSettingsPage = new AppSettingsPage();
-            _appSettingsPage.InitializeNavigation(_settingsPageViewModel, this);
-            _appSettingsPage.NavigationStateChanged += (_, _) => UpdateTitleBarBackButton();
             _downloadsPage = new DownloadsPage(_downloadsViewModel);
             WireMainPageEvents();
             _downloadsPage.TasksListView.ItemsSource = _visibleTasks;
             _downloadsPage.NotificationHistoryListView.ItemsSource = _statusMessages;
             ContentFrame.Content = _downloadsPage;
             WinUIGallery.App.MainWindow.NavigationView = RootNavigation;
-            HookSettingsPageEvents();
             _downloadsViewModel.AllTasks.Clear();
             SetTaskListLoading(true);
             _windowHandle = WindowNative.GetWindowHandle(this);
             SetWindowIcon();
             ConfigureMinimumWindowSize();
             LoadGeneralSettings();
-            SyncAutoStartToggle();
             ApplyWindowPlacementOrDefault();
             _taskbarProgress = new TaskbarProgressService(_windowHandle);
             ExtendsContentIntoTitleBar = true;
@@ -186,9 +185,6 @@ namespace OmniDown
             _statusMessageTimer.Interval = TimeSpan.FromSeconds(3);
             _statusMessageTimer.Tick += StatusMessageTimer_Tick;
 
-            SettingsPage.NavigateTo("Home");
-            InitializeAboutSection();
-
             LoadDownloadSettings();
             LoadBitTorrentSettings();
             LoadEd2kSettings();
@@ -203,7 +199,6 @@ namespace OmniDown
             UpdateSearchPlaceholder();
             UpdateDownloadsHeader("Home");
             UpdateStatsVisibility("Home");
-            ApplySettingsFilter();
             UpdateDashboard();
             UpdateGlobalSpeeds(0, 0);
             UpdateGlobalSpeedLimitText();

@@ -88,7 +88,7 @@ namespace OmniDown
 
         public void ShowAndActivate()
         {
-            WindowVisibilityService.ShowAndActivate(_windowHandle);
+            ShowFromTray();
         }
 
         private void Notifications_NotificationInvoked(object? sender, TaskNotificationInvokedEventArgs args)
@@ -257,25 +257,15 @@ namespace OmniDown
 
             bool wasSettings = _currentTaskFilter == "Settings";
             bool isSettings = tag == "Settings";
-            if (wasSettings && !isSettings)
-            {
-                DismissSettingsTeachingTips();
-            }
 
             _currentTaskFilter = tag;
 
             if (isSettings)
             {
-                if (_appSettingsPage == null)
-                {
-                    _appSettingsPage = new AppSettingsPage();
-                    _appSettingsPage.InitializeNavigation(_settingsPageViewModel, this);
-                    _appSettingsPage.NavigationStateChanged += (_, _) => UpdateTitleBarBackButton();
-                    HookSettingsPageEvents();
-                }
+                EnsureSettingsPageInitialized();
 
                 ContentFrame.Content = _appSettingsPage;
-                _appSettingsPage.NavigateTo("Home");
+                _appSettingsPage!.NavigateTo("Home");
                 RootNavigation.SelectedItem = SettingsNavItem;
                 ClearTitleSearchBox();
                 UpdateSearchPlaceholder();
@@ -293,6 +283,10 @@ namespace OmniDown
             }
 
             ContentFrame.Content = _downloadsPage;
+            if (wasSettings)
+            {
+                ReleaseSettingsPage();
+            }
 
             UpdateTitleBarBackButton();
             UpdateSearchPlaceholder();
@@ -456,6 +450,7 @@ namespace OmniDown
 
         private void ShowSettingsPage()
         {
+            EnsureSettingsPageInitialized();
             try
             {
                 string tag = GetSelectedSettingsSectionTag();
@@ -481,6 +476,7 @@ namespace OmniDown
 
         private void ShowSettingsSection(string tag)
         {
+            EnsureSettingsPageInitialized();
             SettingsPage.NavigateTo(tag);
             UpdateTitleBarBackButton();
         }
@@ -690,7 +686,10 @@ namespace OmniDown
                     _settingsPageViewModel.UpdateGeneralSettings(
                         _settingsPageViewModel.GeneralSettings with { AutoShutdownWhenComplete = false });
                     SaveGeneralSettings();
-                    SettingsPage.ApplyGeneralSettings(_settingsPageViewModel.GeneralSettings, _autoStartService.IsEnabled());
+                    if (_appSettingsPage is not null)
+                    {
+                        SettingsPage.ApplyGeneralSettings(_settingsPageViewModel.GeneralSettings, _autoStartService.IsEnabled());
+                    }
                 }
                 finally
                 {
@@ -772,6 +771,8 @@ namespace OmniDown
         private async void MainWindow_Closed(object sender, WindowEventArgs args)
         {
             AppLogger.Info("App", "MainWindow closing");
+            CancelTrayMemoryTrim();
+            ReleaseSettingsPage();
             RemoveMinimumWindowSizeHook();
             _refreshTimer.Stop();
             _ed2kSearchCancellation?.Cancel();
@@ -813,7 +814,10 @@ namespace OmniDown
                 }
 
                 _settingsPageViewModel.UpdateCloseBehavior(minimizeToTray.Value);
-                SettingsPage.ApplyCloseBehaviorSettings(_settingsPageViewModel.CloseBehaviorSettings);
+                if (_appSettingsPage is not null)
+                {
+                    SettingsPage.ApplyCloseBehaviorSettings(_settingsPageViewModel.CloseBehaviorSettings);
+                }
                 SaveCloseBehaviorSettings();
             }
 

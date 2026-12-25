@@ -172,6 +172,160 @@ namespace OmniDown
             SettingsPage.OpenAboutLinkRequested += OpenAboutLinkButton_Click;
         }
 
+        private void UnhookSettingsPageEvents(Pages.AppSettingsPage page)
+        {
+            page.NavigationStateChanged -= SettingsPage_NavigationStateChanged;
+            page.SectionLeaving -= SettingsPage_SectionLeaving;
+            page.SectionCreated -= SettingsPage_SectionCreated;
+            page.GeneralSettingChanged -= SettingsPage_GeneralSettingChanged;
+            page.CloseBehaviorSettingChanged -= SettingsPage_CloseBehaviorSettingChanged;
+            page.BrowseDownloadDirectoryRequested -= BrowseDownloadDirectoryButton_Click;
+            page.DownloadSettingChanged -= DownloadSetting_Changed;
+            page.BitTorrentSettingChanged -= BitTorrentSetting_Changed;
+            page.Ed2kSettingChanged -= Ed2kSetting_Changed;
+            page.RandomEd2kPortRequested -= RandomEd2kPortButton_Click;
+            page.RandomEd2kUdpPortRequested -= RandomEd2kUdpPortButton_Click;
+            page.SyncEd2kRequested -= SyncEd2kButton_Click;
+            page.SearchEd2kRequested -= SearchEd2kButton_Click;
+            page.DownloadEd2kSearchResultRequested -= DownloadEd2kSearchResult_Click;
+            page.NetworkSettingChanged -= NetworkSetting_Changed;
+            page.DetectSystemProxyRequested -= DetectSystemProxyButton_Click;
+            page.RandomBtPortRequested -= RandomBtPortButton_Click;
+            page.RandomDhtPortRequested -= RandomDhtPortButton_Click;
+            page.UserAgentPresetRequested -= UserAgentPresetButton_Click;
+            page.AdvancedSettingChanged -= AdvancedSetting_Changed;
+            page.BrowseAriaPathRequested -= BrowseAriaPathButton_Click;
+            page.CopyRpcSecretRequested -= CopyRpcSecretButton_Click;
+            page.GenerateRpcSecretRequested -= GenerateRpcSecretButton_Click;
+            page.CopyExtensionApiSecretRequested -= CopyExtensionApiSecretButton_Click;
+            page.GenerateExtensionApiSecretRequested -= GenerateExtensionApiSecretButton_Click;
+            page.OpenConfigFolderRequested -= OpenConfigFolderButton_Click;
+            page.OpenSettingsJsonRequested -= OpenSettingsJsonButton_Click;
+            page.SaveSettingsRequested -= SaveSettingsFooterButton_Click;
+            page.DiscardSettingsRequested -= DiscardSettingsFooterButton_Click;
+            page.OpenLogFolderRequested -= OpenLogFolderButton_Click;
+            page.ClearSessionRequested -= ClearSessionButton_Click;
+            page.SyncBtTrackerRequested -= SyncBtTrackerButton_Click;
+            page.StartStopAriaRequested -= StartStopAriaButton_Click;
+            page.RestartAriaRequested -= RestartAriaButton_Click;
+            page.ManualUpdateRequested -= ManualEngineUpdateButton_Click;
+            page.CopyCloneCommandRequested -= CopyCloneCommandButton_Click;
+            page.OpenAboutLinkRequested -= OpenAboutLinkButton_Click;
+        }
+
+        private void SettingsPage_NavigationStateChanged(object? sender, EventArgs e)
+        {
+            UpdateTitleBarBackButton();
+        }
+
+        private void SettingsPage_SectionLeaving(object? sender, string section)
+        {
+            DismissSettingsTeachingTips();
+        }
+
+        private void SettingsPage_SectionCreated(object? sender, string section)
+        {
+            switch (section)
+            {
+                case "General":
+                    _isLoadingGeneralSettings = true;
+                    _isLoadingCloseBehaviorSettings = true;
+                    try
+                    {
+                        SettingsPage.ApplyGeneralSettings(_settingsPageViewModel.GeneralSettings, _autoStartService.IsEnabled());
+                        SyncAutoStartToggle();
+                        SettingsPage.ApplyCloseBehaviorSettings(_settingsPageViewModel.CloseBehaviorSettings);
+                    }
+                    finally
+                    {
+                        _isLoadingGeneralSettings = false;
+                        _isLoadingCloseBehaviorSettings = false;
+                    }
+                    break;
+                case "Download":
+                    _isLoadingDownloadSettings = true;
+                    try
+                    {
+                        ApplyDownloadSettingsToUi();
+                    }
+                    finally
+                    {
+                        _isLoadingDownloadSettings = false;
+                    }
+                    break;
+                case "BitTorrent":
+                    _isLoadingBitTorrentSettings = true;
+                    try
+                    {
+                        ApplyBitTorrentSettingsToUi();
+                    }
+                    finally
+                    {
+                        _isLoadingBitTorrentSettings = false;
+                    }
+                    break;
+                case "Ed2k":
+                    _isLoadingEd2kSettings = true;
+                    try
+                    {
+                        ApplyEd2kSettingsToUi();
+                    }
+                    finally
+                    {
+                        _isLoadingEd2kSettings = false;
+                    }
+                    break;
+                case "Network":
+                    _isLoadingNetworkSettings = true;
+                    try
+                    {
+                        ApplyNetworkSettingsToUi();
+                    }
+                    finally
+                    {
+                        _isLoadingNetworkSettings = false;
+                    }
+                    break;
+                case "Advanced":
+                    _isLoadingAdvancedSettings = true;
+                    try
+                    {
+                        ApplyAdvancedSettingsToUi();
+                    }
+                    finally
+                    {
+                        _isLoadingAdvancedSettings = false;
+                    }
+                    UpdateAriaStatus();
+                    break;
+                case "About":
+                    InitializeAboutSection();
+                    break;
+            }
+
+            ApplySettingsFilter();
+        }
+
+        private void ReleaseSettingsPage()
+        {
+            Pages.AppSettingsPage? page = _appSettingsPage;
+            if (page is null)
+            {
+                return;
+            }
+
+            DismissSettingsTeachingTips();
+            UnhookSettingsPageEvents(page);
+            page.DisposeAndDetach();
+            _appSettingsPage = null;
+
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(350);
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+            });
+        }
+
         private void UseSystemProxyCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             if (!_isLoadingNetworkSettings)
@@ -452,6 +606,11 @@ namespace OmniDown
         private void LoadEd2kSettings()
         {
             _settingsPageViewModel.LoadEd2kSettings();
+            if (_appSettingsPage?.IsSectionLoaded("Ed2k") != true)
+            {
+                return;
+            }
+
             _isLoadingEd2kSettings = true;
             try
             {
@@ -574,6 +733,11 @@ namespace OmniDown
 
         private void UpdateEd2kLastSyncText(long lastSyncTime, Ed2kBootstrapStatus status)
         {
+            if (_appSettingsPage?.IsSectionLoaded("Ed2k") != true)
+            {
+                return;
+            }
+
             if (lastSyncTime <= 0)
             {
                 Ed2kLastSyncText.Text = Strings.Get("Ed2kNeverSyncedText");
@@ -859,9 +1023,29 @@ namespace OmniDown
             SetSpeedLimitControlsFromBytes(downloadLimit > 0, downloadLimit, uploadLimit > 0, uploadLimit);
         }
 
+        private void EnsureSettingsPageInitialized()
+        {
+            if (_appSettingsPage is not null)
+            {
+                return;
+            }
+
+            _appSettingsPage = new Pages.AppSettingsPage();
+            _appSettingsPage.InitializeNavigation(_settingsPageViewModel, this);
+            _appSettingsPage.NavigationStateChanged += SettingsPage_NavigationStateChanged;
+            _appSettingsPage.SectionLeaving += SettingsPage_SectionLeaving;
+            _appSettingsPage.SectionCreated += SettingsPage_SectionCreated;
+            HookSettingsPageEvents();
+        }
+
         private void LoadCloseBehaviorSettings()
         {
             _settingsPageViewModel.LoadCloseBehaviorSettings();
+            if (_appSettingsPage?.IsSectionLoaded("General") != true)
+            {
+                return;
+            }
+
             _isLoadingCloseBehaviorSettings = true;
             try
             {
@@ -876,11 +1060,16 @@ namespace OmniDown
         private void LoadGeneralSettings()
         {
             _settingsPageViewModel.LoadGeneralSettings();
+            ApplyThemeSetting(_settingsPageViewModel.GeneralSettings.Theme);
+            if (_appSettingsPage?.IsSectionLoaded("General") != true)
+            {
+                return;
+            }
+
             _isLoadingGeneralSettings = true;
             try
             {
                 SettingsPage.ApplyGeneralSettings(_settingsPageViewModel.GeneralSettings, _autoStartService.IsEnabled());
-                ApplyThemeSetting(_settingsPageViewModel.GeneralSettings.Theme);
             }
             finally
             {
@@ -979,6 +1168,17 @@ namespace OmniDown
         private void LoadBitTorrentSettings()
         {
             _settingsPageViewModel.LoadBitTorrentSettings();
+            BitTorrentSettings settings = NormalizeBitTorrentSettings(_settingsPageViewModel.BitTorrentSettings);
+            if (settings != _settingsPageViewModel.BitTorrentSettings)
+            {
+                _settingsPageViewModel.SaveBitTorrentSettings(settings);
+            }
+
+            if (_appSettingsPage?.IsSectionLoaded("BitTorrent") != true)
+            {
+                return;
+            }
+
             _isLoadingBitTorrentSettings = true;
             try
             {
@@ -1020,6 +1220,17 @@ namespace OmniDown
         private void LoadNetworkSettings()
         {
             _settingsPageViewModel.LoadNetworkSettings();
+            NetworkSettings settings = NormalizeNetworkSettingsWithSystemProxyDefault(_settingsPageViewModel.NetworkSettings);
+            if (settings != _settingsPageViewModel.NetworkSettings)
+            {
+                _settingsPageViewModel.SaveNetworkSettings(settings);
+            }
+
+            if (_appSettingsPage?.IsSectionLoaded("Network") != true)
+            {
+                return;
+            }
+
             _isLoadingNetworkSettings = true;
             try
             {
@@ -1201,7 +1412,21 @@ namespace OmniDown
         private void LoadAdvancedSettings()
         {
             _settingsPageViewModel.LoadAdvancedSettings();
-            AppLogger.Configure(_settingsPageViewModel.AdvancedSettings.LogLevel);
+            AdvancedSettings settings = _settingsPageViewModel.AdvancedSettings;
+            AppLogger.Configure(settings.LogLevel);
+            _ariaPath = settings.Aria2Path;
+            _rpcSecret = settings.RpcSecret;
+            ProtocolAssociationService.Synchronize(
+                settings.ProtocolMagnetEnabled,
+                settings.ProtocolEd2kEnabled,
+                settings.ProtocolThunderEnabled,
+                settings.ProtocolOmniDownEnabled);
+
+            if (_appSettingsPage?.IsSectionLoaded("Advanced") != true)
+            {
+                return;
+            }
+
             _isLoadingAdvancedSettings = true;
             try
             {
@@ -1506,20 +1731,32 @@ namespace OmniDown
             _isSavingAriaSettings = true;
             try
             {
-                if (!SaveNetworkSettings())
+                if (_appSettingsPage?.IsSectionLoaded("Network") == true && !SaveNetworkSettings())
                 {
                     SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
                     return;
                 }
 
-                SaveDownloadSettings();
-                SaveBitTorrentSettings();
-                if (!SaveEd2kSettings())
+                if (_appSettingsPage?.IsSectionLoaded("Download") == true)
+                {
+                    SaveDownloadSettings();
+                }
+
+                if (_appSettingsPage?.IsSectionLoaded("BitTorrent") == true)
+                {
+                    SaveBitTorrentSettings();
+                }
+
+                if (_appSettingsPage?.IsSectionLoaded("Ed2k") == true && !SaveEd2kSettings())
                 {
                     SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
                     return;
                 }
-                SaveAdvancedSettings();
+
+                if (_appSettingsPage?.IsSectionLoaded("Advanced") == true)
+                {
+                    SaveAdvancedSettings();
+                }
             }
             finally
             {
@@ -1575,7 +1812,7 @@ namespace OmniDown
 
             _pendingAriaSettingsRollback = null;
             SettingsSaveTeachingTip.IsOpen = false;
-            SettingsPage.UpdateFooterSaveState(hasPendingChanges: false, requiresRestart: false);
+            _appSettingsPage?.UpdateFooterSaveState(hasPendingChanges: false, requiresRestart: false);
         }
 
         private void DismissSettingsTeachingTips()
@@ -1602,11 +1839,11 @@ namespace OmniDown
             }
 
             string pendingSignature = CreateAriaRestartSettingsSignature(
-                GetDownloadSettingsFromUi(),
-                GetBitTorrentSettingsFromUi(),
-                GetNetworkSettingsFromUi(),
-                TryGetEd2kSettingsFromUi(showValidationError: false) ?? _settingsPageViewModel.Ed2kSettings,
-                GetAdvancedSettingsFromUi());
+                _appSettingsPage?.IsSectionLoaded("Download") == true ? GetDownloadSettingsFromUi() : _settingsPageViewModel.DownloadSettings,
+                _appSettingsPage?.IsSectionLoaded("BitTorrent") == true ? GetBitTorrentSettingsFromUi() : _settingsPageViewModel.BitTorrentSettings,
+                _appSettingsPage?.IsSectionLoaded("Network") == true ? GetNetworkSettingsFromUi() : _settingsPageViewModel.NetworkSettings,
+                _appSettingsPage?.IsSectionLoaded("Ed2k") == true ? (TryGetEd2kSettingsFromUi(showValidationError: false) ?? _settingsPageViewModel.Ed2kSettings) : _settingsPageViewModel.Ed2kSettings,
+                _appSettingsPage?.IsSectionLoaded("Advanced") == true ? GetAdvancedSettingsFromUi() : _settingsPageViewModel.AdvancedSettings);
 
             return !string.Equals(pendingSignature, _runningAriaSettingsSignature, StringComparison.Ordinal);
         }
@@ -1618,11 +1855,11 @@ namespace OmniDown
                 return false;
             }
 
-            return GetDownloadSettingsFromUi() != _pendingAriaSettingsRollback.Download ||
-                !BitTorrentSettingsEqual(GetBitTorrentSettingsFromUi(), _pendingAriaSettingsRollback.BitTorrent) ||
-                GetNetworkSettingsFromUi() != _pendingAriaSettingsRollback.Network ||
-                (TryGetEd2kSettingsFromUi(showValidationError: false) ?? _settingsPageViewModel.Ed2kSettings) != _pendingAriaSettingsRollback.Ed2k ||
-                GetAdvancedSettingsFromUi() != _pendingAriaSettingsRollback.Advanced;
+            return (_appSettingsPage?.IsSectionLoaded("Download") == true && GetDownloadSettingsFromUi() != _pendingAriaSettingsRollback.Download) ||
+                (_appSettingsPage?.IsSectionLoaded("BitTorrent") == true && !BitTorrentSettingsEqual(GetBitTorrentSettingsFromUi(), _pendingAriaSettingsRollback.BitTorrent)) ||
+                (_appSettingsPage?.IsSectionLoaded("Network") == true && GetNetworkSettingsFromUi() != _pendingAriaSettingsRollback.Network) ||
+                (_appSettingsPage?.IsSectionLoaded("Ed2k") == true && (TryGetEd2kSettingsFromUi(showValidationError: false) ?? _settingsPageViewModel.Ed2kSettings) != _pendingAriaSettingsRollback.Ed2k) ||
+                (_appSettingsPage?.IsSectionLoaded("Advanced") == true && GetAdvancedSettingsFromUi() != _pendingAriaSettingsRollback.Advanced);
         }
 
         private static bool BitTorrentSettingsEqual(BitTorrentSettings left, BitTorrentSettings right)
@@ -1671,11 +1908,11 @@ namespace OmniDown
                     _settingsPageViewModel.SaveAdvancedSettings(snapshot.Advanced);
                 }
 
-                ApplyDownloadSettingsToUi();
-                ApplyBitTorrentSettingsToUi();
-                ApplyEd2kSettingsToUi();
-                ApplyNetworkSettingsToUi();
-                ApplyAdvancedSettingsToUi();
+                if (_appSettingsPage?.IsSectionLoaded("Download") == true) ApplyDownloadSettingsToUi();
+                if (_appSettingsPage?.IsSectionLoaded("BitTorrent") == true) ApplyBitTorrentSettingsToUi();
+                if (_appSettingsPage?.IsSectionLoaded("Ed2k") == true) ApplyEd2kSettingsToUi();
+                if (_appSettingsPage?.IsSectionLoaded("Network") == true) ApplyNetworkSettingsToUi();
+                if (_appSettingsPage?.IsSectionLoaded("Advanced") == true) ApplyAdvancedSettingsToUi();
             }
             finally
             {
@@ -2316,9 +2553,12 @@ namespace OmniDown
                     LastSyncTrackerTime = now
                 };
                 _settingsPageViewModel.SaveBitTorrentSettings(updated);
-                SettingsPage.BitTorrentSettingsContentControl.SetTrackerAddresses(
-                    trackers.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-                UpdateTrackerSyncTimeText(now);
+                if (_appSettingsPage?.IsSectionLoaded("BitTorrent") == true)
+                {
+                    SettingsPage.BitTorrentSettingsContentControl.SetTrackerAddresses(
+                        trackers.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    UpdateTrackerSyncTimeText(now);
+                }
             }
             catch
             {
@@ -2464,6 +2704,17 @@ namespace OmniDown
         private void LoadDownloadSettings()
         {
             _settingsPageViewModel.LoadDownloadSettings();
+            DownloadSettings settings = NormalizeDownloadSettings(_settingsPageViewModel.DownloadSettings);
+            if (settings != _settingsPageViewModel.DownloadSettings)
+            {
+                _settingsPageViewModel.SaveDownloadSettings(settings);
+            }
+
+            if (_appSettingsPage?.IsSectionLoaded("Download") != true)
+            {
+                return;
+            }
+
             _isLoadingDownloadSettings = true;
             try
             {
