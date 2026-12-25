@@ -57,9 +57,10 @@
                 <controls:SettingsCard
                     x:Name="AboutReferencesCard"
                     x:Uid="AboutReferencesCard"
+                    ContentAlignment="Vertical"
                     HorizontalContentAlignment="Left"
                     Header="Dependencies &amp; references">
-                    <StackPanel Margin="-12,0,0,0" Orientation="Vertical">
+                    <StackPanel Margin="-12,8,0,0" HorizontalAlignment="Left" Orientation="Vertical">
                         <HyperlinkButton
                             Click="OpenAboutLinkButton_Click"
                             Content="files-community/Files"
@@ -94,9 +95,10 @@
                 <controls:SettingsCard
                     x:Name="AboutTrackerSourcesCard"
                     x:Uid="AboutTrackerSourcesCard"
+                    ContentAlignment="Vertical"
                     HorizontalContentAlignment="Left"
                     Header="Tracker sources">
-                    <StackPanel Margin="-12,0,0,0" Orientation="Vertical">
+                    <StackPanel Margin="-12,8,0,0" HorizontalAlignment="Left" Orientation="Vertical">
                         <HyperlinkButton
                             Click="OpenAboutLinkButton_Click"
                             Content="XIU2/TrackersListCollection"
@@ -111,9 +113,10 @@
                 <controls:SettingsCard
                     x:Name="AboutLicenseCard"
                     x:Uid="AboutLicenseCard"
+                    ContentAlignment="Vertical"
                     HorizontalContentAlignment="Left"
                     Header="THIS CODE AND INFORMATION IS PROVIDED 'AS IS' WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY AND/OR FITNESS FOR A PARTICULAR PURPOSE.">
-                    <StackPanel Margin="-12,0,0,0" Orientation="Vertical">
+                    <StackPanel Margin="-12,8,0,0" HorizontalAlignment="Left" Orientation="Vertical">
                         <HyperlinkButton
                             x:Uid="AboutLicenseLink"
                             Click="OpenAboutLinkButton_Click"
