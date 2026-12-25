@@ -42,8 +42,8 @@ if ($useSharedCertificate) {
 
 [xml]$manifest = Get-Content -Raw -LiteralPath $manifestPath
 $version = $manifest.Package.Identity.Version
-$signatureLabel = if ($useSharedCertificate) { "Jordan_QD" } elseif ($skipSigning) { "unsigned" } else { "Jordan_QD" }
-$outputMsix = Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}_{3}.msix" -f $version, $Configuration, $Architecture, $signatureLabel)
+$signatureSuffix = if ($skipSigning) { "_unsigned" } else { "" }
+$outputMsix = Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}{3}.msix" -f $version, $Configuration, $Architecture, $signatureSuffix)
 $platform = if ($Architecture -eq "arm64") { "ARM64" } else { $Architecture }
 $buildArgs = @(
     "build", $projectPath, "-c", $Configuration, "--nologo", "-v:minimal",
