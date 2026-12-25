@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>OmniDown</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -95,14 +95,15 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Labs.WinUI.TokenView" Version="0.1.230830" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1839" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.1.3" />
-    <!-- CommunityToolkit.WinUI (only packages actually used by OmniDown; Primitives pinned to 8.2.x for TokenView) -->
-    <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.2.250402" />
-    <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.2.250402" />
-    <PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.2.250402" />
-    <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.2.250402" />
-    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.250402" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- CommunityToolkit.WinUI (only packages actually used by OmniDown; Primitives pinned to 8.3.x for TokenView) -->
+    <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.3.261208" />
+    <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261208" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.3.261208" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.3.261208" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
+    <PackageReference Include="WinUIEx" Version="2.10.0" />
   </ItemGroup>
 
   <!--
@@ -119,15 +120,12 @@
     <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <PublishTrimmed>False</PublishTrimmed>
+    <AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
   </PropertyGroup>
 
   <!-- Kill stale app/engine processes that can memory-map AppX layout files
        such as resources.pri and make VS deploy fail with DEP1000 / 0x800704C8. -->
-  <Target
-    Name="CleanupStaleDeployLocks"
-    BeforeTargets="BeforeBuild;PrepareForBuild;_CopyFilesToLayoutDirectory;_GenerateProjectPriFile;_GenerateProjectPriFileCore;_GenerateAppxPackageRecipe;_GenerateAppxPackage;_CreateAppxPackage"
-    Condition="'$(DesignTimeBuild)' != 'true'">
-    <Exec Command="powershell -NoProfile -Command &quot;$names = @('OmniDown','aria2c','aria2-next'); Get-Process -Name $names -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 750; exit 0&quot;"
-          ContinueOnError="true" />
+  <Target Name="CleanupStaleDeployLocks" BeforeTargets="BeforeBuild;PrepareForBuild;_CopyFilesToLayoutDirectory;_GenerateProjectPriFile;_GenerateProjectPriFileCore;_GenerateAppxPackageRecipe;_GenerateAppxPackage;_CreateAppxPackage" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -Command &quot;$names = @('OmniDown','aria2c','aria2-next'); Get-Process -Name $names -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 750; exit 0&quot;" ContinueOnError="true" />
   </Target>
 </Project>

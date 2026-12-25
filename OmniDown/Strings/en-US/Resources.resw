@@ -849,4 +849,13 @@
   <data name="UnsavedSettingsCancelButton" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="TrayResumeAllMenuItemText" xml:space="preserve">
+    <value>Resume all</value>
+  </data>
+  <data name="TrayPauseAllMenuItemText" xml:space="preserve">
+    <value>Pause all</value>
+  </data>
+  <data name="TraySettingsMenuItemText" xml:space="preserve">
+    <value>Settings</value>
+  </data>
 </root>

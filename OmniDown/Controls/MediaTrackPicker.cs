@@ -138,7 +138,7 @@ internal sealed class MediaTrackPicker : Grid
         string video = Video;
         Aria2MediaTrack? selected = _tracks.FirstOrDefault(track => track.Id == video);
         IEnumerable<Aria2MediaTrack> audio = selected?.Type == "muxed"
-            ? [selected]
+            ? new[] { selected }
             : _tracks.Where(track => track.Type == "audio" || (video == "none" && track.Type == "muxed"));
         SetTrackItems(_audio, audio);
         if (keepDisabled)

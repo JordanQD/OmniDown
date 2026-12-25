@@ -448,14 +448,14 @@ public sealed class Aria2EngineHost : IDisposable
         }
         else
         {
-            arguments.InsertRange(0,
-            [
+            arguments.InsertRange(0, new[]
+            {
                 "--enable-rpc=true",
                 "--rpc-listen-all=false",
                 "--rpc-allow-origin-all=false",
                 "--save-session-interval=10",
                 "--min-split-size=1M"
-            ]);
+            });
         }
 
         if (File.Exists(sessionPath))
@@ -560,8 +560,8 @@ public sealed class Aria2EngineHost : IDisposable
         double seedRatio = settings.KeepSeeding ? 0 : Math.Clamp(settings.SeedRatio, 0, 100);
         int seedTime = settings.KeepSeeding ? 0 : Math.Clamp(settings.SeedTimeMinutes, 0, 525600);
 
-        arguments.AddRange(
-        [
+        arguments.AddRange(new[]
+        {
             $"--pause-metadata={FormatAriaBool(!autoContent)}",
             $"--bt-force-encryption={FormatAriaBool(settings.IsEnabled && settings.ForceEncryption)}",
             $"--seed-ratio={seedRatio.ToString("0.###", CultureInfo.InvariantCulture)}",
@@ -572,18 +572,18 @@ public sealed class Aria2EngineHost : IDisposable
             "--enable-dht=true",
             "--enable-peer-exchange=true",
             "--bt-enable-lpd=true"
-        ]);
+        });
 
         if (!isAria2Next)
         {
-            arguments.AddRange(
-            [
+            arguments.AddRange(new[]
+            {
                 $"--follow-torrent={FormatAriaBool(autoContent)}",
                 $"--follow-metalink={FormatAriaBool(autoContent)}",
                 "--enable-dht6=true",
                 "--bt-save-metadata=true",
                 "--bt-load-saved-metadata=true"
-            ]);
+            });
         }
 
         HashSet<string> disabledTrackers = ToAriaTrackerList(settings.DisabledTrackerList)

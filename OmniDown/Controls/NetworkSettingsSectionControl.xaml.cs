@@ -13,7 +13,7 @@ public sealed partial class NetworkSettingsSectionControl : UserControl
         InitializeComponent();
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(DownloadProxySettingCard, "proxy", "http", "https", "download", "tracker", "update", "代理"),
         new(UpnpSettingCard, "upnp", "nat", "pmp", "port", "端口", "映射"),

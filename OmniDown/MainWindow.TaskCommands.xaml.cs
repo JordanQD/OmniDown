@@ -304,7 +304,7 @@ namespace OmniDown
                 return;
             }
 
-            CopyTaskLinks([task]);
+            CopyTaskLinks(new[] { task });
         }
 
         private void CopyTaskLinks(IReadOnlyList<DownloadTask> tasks)
@@ -791,7 +791,7 @@ namespace OmniDown
             ApplyTaskFilter(_currentTaskFilter);
         }
 
-        private void SortMenuFlyout_Opening(object sender, object e)
+        private void SortMenuFlyout_Opening(object? sender, object e)
         {
             SortByCreatedAtMenuItem.IsChecked = _sortColumn == TaskSortColumn.CreatedAt;
             SortByNameMenuItem.IsChecked = _sortColumn == TaskSortColumn.Name;

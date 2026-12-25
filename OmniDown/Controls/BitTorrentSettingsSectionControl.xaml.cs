@@ -39,7 +39,7 @@ public sealed partial class BitTorrentSettingsSectionControl : UserControl
         UpdateTrackerEmptyStates();
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(BtAutoDownloadSettingCard, "bittorrent", "torrent", "metalink", "magnet", "auto", "内容", "自动"),
         new(BtForceEncryptionSettingCard, "bittorrent", "encryption", "crypto", "加密"),

@@ -1,48 +1,114 @@
+using Microsoft.UI.Xaml.Controls;
 using System;
-using System.Runtime.InteropServices;
+using WinUIEx;
 
 namespace OmniDown.Services.Shell;
 
 internal sealed class TrayIconService : IDisposable
 {
-    private const int IconId = 1;
-    private const uint ShowCommandId = 1001;
-    private const uint ExitCommandId = 1002;
-    private readonly TrayMessageWindow _messageWindow;
-    private readonly nint _iconHandle;
-    private string _tooltipText = "OmniDown";
-    private string _showText = "Show OmniDown";
+    private static readonly Guid TrayIconGuid = new("7E4D9C2B-6F5A-4B18-9A3E-2D8F1C4E6B90");
+
+    private readonly TrayIcon _trayIcon;
+    private readonly Func<bool> _isEngineRunning;
+    private string _resumeAllText = "Resume all";
+    private string _pauseAllText = "Pause all";
+    private string _settingsText = "Settings";
     private string _exitText = "Exit";
     private bool _isDisposed;
 
     public event EventHandler? ShowRequested;
+    public event EventHandler? ResumeAllRequested;
+    public event EventHandler? PauseAllRequested;
+    public event EventHandler? OpenSettingsRequested;
     public event EventHandler? ExitRequested;
 
-    public TrayIconService(TrayMessageWindow messageWindow, string? iconPath)
+    public TrayIconService(string iconPath, Func<bool> isEngineRunning)
     {
-        _messageWindow = messageWindow;
-        _iconHandle = LoadTrayIcon(iconPath);
+        _isEngineRunning = isEngineRunning;
+        _trayIcon = new TrayIcon(TrayIconGuid, iconPath, "OmniDown");
+        _trayIcon.Selected += OnTrayIconSelected;
+        _trayIcon.ContextMenu += OnTrayIconContextMenu;
+        _trayIcon.IsVisible = true;
+    }
 
-        if (_messageWindow.Handle == 0 || _iconHandle == 0)
+    public void UpdateLabels(
+        string tooltipText,
+        string resumeAllText,
+        string pauseAllText,
+        string settingsText,
+        string exitText)
+    {
+        if (_isDisposed)
         {
             return;
         }
 
-        _messageWindow.TrayCallbackReceived += OnTrayCallbackReceived;
-        _messageWindow.TaskbarCreated += OnTaskbarCreated;
-        Shell_NotifyIcon(NotifyIconMessage.Add, CreateNotifyIconData());
+        _trayIcon.Tooltip = string.IsNullOrWhiteSpace(tooltipText) ? "OmniDown" : tooltipText;
+        _resumeAllText = string.IsNullOrWhiteSpace(resumeAllText) ? "Resume all" : resumeAllText;
+        _pauseAllText = string.IsNullOrWhiteSpace(pauseAllText) ? "Pause all" : pauseAllText;
+        _settingsText = string.IsNullOrWhiteSpace(settingsText) ? "Settings" : settingsText;
+        _exitText = string.IsNullOrWhiteSpace(exitText) ? "Exit" : exitText;
     }
 
-    public void UpdateLabels(string tooltipText, string showText, string exitText)
+    private void OnTrayIconSelected(TrayIcon sender, TrayIconEventArgs args)
     {
-        _tooltipText = string.IsNullOrWhiteSpace(tooltipText) ? "OmniDown" : tooltipText;
-        _showText = string.IsNullOrWhiteSpace(showText) ? "Show OmniDown" : showText;
-        _exitText = string.IsNullOrWhiteSpace(exitText) ? "Exit" : exitText;
-
-        if (_messageWindow.Handle != 0 && _iconHandle != 0)
+        if (_isDisposed)
         {
-            Shell_NotifyIcon(NotifyIconMessage.Modify, CreateNotifyIconData());
+            return;
         }
+
+        ShowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnTrayIconContextMenu(TrayIcon sender, TrayIconEventArgs args)
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        bool engineRunning = _isEngineRunning();
+        MenuFlyout flyout = new();
+
+        MenuFlyoutItem resumeAllItem = new()
+        {
+            Text = _resumeAllText,
+            Icon = new FontIcon { Glyph = "\uE768" },
+            IsEnabled = engineRunning
+        };
+        resumeAllItem.Click += (_, _) => ResumeAllRequested?.Invoke(this, EventArgs.Empty);
+        flyout.Items.Add(resumeAllItem);
+
+        MenuFlyoutItem pauseAllItem = new()
+        {
+            Text = _pauseAllText,
+            Icon = new FontIcon { Glyph = "\uE769" },
+            IsEnabled = engineRunning
+        };
+        pauseAllItem.Click += (_, _) => PauseAllRequested?.Invoke(this, EventArgs.Empty);
+        flyout.Items.Add(pauseAllItem);
+
+        flyout.Items.Add(new MenuFlyoutSeparator());
+
+        MenuFlyoutItem settingsItem = new()
+        {
+            Text = _settingsText,
+            Icon = new FontIcon { Glyph = "\uE713" }
+        };
+        settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
+        flyout.Items.Add(settingsItem);
+
+        flyout.Items.Add(new MenuFlyoutSeparator());
+
+        MenuFlyoutItem exitItem = new()
+        {
+            Text = _exitText,
+            Icon = new FontIcon { Glyph = "\uE8BB" }
+        };
+        exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
+        flyout.Items.Add(exitItem);
+
+        args.Flyout = flyout;
     }
 
     public void Dispose()
@@ -53,222 +119,10 @@ internal sealed class TrayIconService : IDisposable
         }
 
         _isDisposed = true;
-        _messageWindow.TrayCallbackReceived -= OnTrayCallbackReceived;
-        _messageWindow.TaskbarCreated -= OnTaskbarCreated;
-        if (_messageWindow.Handle != 0)
-        {
-            Shell_NotifyIcon(NotifyIconMessage.Delete, CreateNotifyIconData());
-        }
-
-        if (_iconHandle != 0)
-        {
-            DestroyIcon(_iconHandle);
-        }
-    }
-
-    private void OnTaskbarCreated(object? sender, EventArgs e)
-    {
-        if (!_isDisposed && _messageWindow.Handle != 0 && _iconHandle != 0)
-        {
-            Shell_NotifyIcon(NotifyIconMessage.Add, CreateNotifyIconData());
-        }
-    }
-
-    private void OnTrayCallbackReceived(uint trayMessage)
-    {
-        if (trayMessage == WindowMessage.LeftButtonUp)
-        {
-            ShowRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
-        if (trayMessage is WindowMessage.RightButtonUp or WindowMessage.ContextMenu)
-        {
-            ShowTrayMenu();
-        }
-    }
-
-    private void ShowTrayMenu()
-    {
-        nint menu = CreatePopupMenu();
-        if (menu == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            AppendMenu(menu, MenuFlags.String, ShowCommandId, _showText);
-            AppendMenu(menu, MenuFlags.Separator, 0, null);
-            AppendMenu(menu, MenuFlags.String, ExitCommandId, _exitText);
-
-            GetCursorPos(out Point point);
-            SetForegroundWindow(_messageWindow.Handle);
-            uint command = TrackPopupMenu(
-                menu,
-                TrackPopupMenuFlags.ReturnCommand | TrackPopupMenuFlags.Nonotify,
-                point.X,
-                point.Y,
-                0,
-                _messageWindow.Handle,
-                nint.Zero);
-
-            if (command == ShowCommandId)
-            {
-                ShowRequested?.Invoke(this, EventArgs.Empty);
-            }
-            else if (command == ExitCommandId)
-            {
-                ExitRequested?.Invoke(this, EventArgs.Empty);
-            }
-        }
-        finally
-        {
-            DestroyMenu(menu);
-        }
-    }
-
-    private NotifyIconData CreateNotifyIconData()
-    {
-        NotifyIconData data = new()
-        {
-            cbSize = (uint)Marshal.SizeOf<NotifyIconData>(),
-            hWnd = _messageWindow.Handle,
-            uID = IconId,
-            uFlags = NotifyIconFlags.Message | NotifyIconFlags.Icon | NotifyIconFlags.Tip,
-            uCallbackMessage = _messageWindow.TrayCallbackMessage,
-            hIcon = _iconHandle,
-            szTip = _tooltipText
-        };
-        return data;
-    }
-
-    private static nint LoadTrayIcon(string? iconPath)
-    {
-        if (!string.IsNullOrWhiteSpace(iconPath))
-        {
-            nint icon = LoadImage(0, iconPath, ImageType.Icon, 0, 0, LoadImageFlags.LoadFromFile | LoadImageFlags.DefaultSize);
-            if (icon != 0)
-            {
-                return icon;
-            }
-        }
-
-        return LoadIcon(0, new nint(32512));
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool Shell_NotifyIcon(NotifyIconMessage dwMessage, in NotifyIconData lpData);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint LoadImage(nint hinst, string lpszName, ImageType uType, int cxDesired, int cyDesired, LoadImageFlags fuLoad);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern nint LoadIcon(nint hInstance, nint lpIconName);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(nint hIcon);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern nint CreatePopupMenu();
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool AppendMenu(nint hMenu, MenuFlags uFlags, uint uIDNewItem, string? lpNewItem);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyMenu(nint hMenu);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool GetCursorPos(out Point lpPoint);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern uint TrackPopupMenu(
-        nint hMenu,
-        TrackPopupMenuFlags uFlags,
-        int x,
-        int y,
-        int nReserved,
-        nint hWnd,
-        nint prcRect);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(nint hWnd);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct NotifyIconData
-    {
-        public uint cbSize;
-        public nint hWnd;
-        public int uID;
-        public NotifyIconFlags uFlags;
-        public uint uCallbackMessage;
-        public nint hIcon;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string szTip;
-        public uint dwState;
-        public uint dwStateMask;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-        public string szInfo;
-        public uint uTimeoutOrVersion;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-        public string szInfoTitle;
-        public uint dwInfoFlags;
-        public Guid guidItem;
-        public nint hBalloonIcon;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Point
-    {
-        public int X;
-        public int Y;
-    }
-
-    private static class WindowMessage
-    {
-        public const uint LeftButtonUp = 0x0202;
-        public const uint RightButtonUp = 0x0205;
-        public const uint ContextMenu = 0x007B;
-    }
-
-    private enum NotifyIconMessage : uint
-    {
-        Add = 0,
-        Modify = 1,
-        Delete = 2
-    }
-
-    [Flags]
-    private enum NotifyIconFlags : uint
-    {
-        Message = 0x00000001,
-        Icon = 0x00000002,
-        Tip = 0x00000004
-    }
-
-    private enum ImageType : uint
-    {
-        Icon = 1
-    }
-
-    [Flags]
-    private enum LoadImageFlags : uint
-    {
-        DefaultSize = 0x00000040,
-        LoadFromFile = 0x00000010
-    }
-
-    [Flags]
-    private enum MenuFlags : uint
-    {
-        String = 0x00000000,
-        Separator = 0x00000800
-    }
-
-    [Flags]
-    private enum TrackPopupMenuFlags : uint
-    {
-        ReturnCommand = 0x0100,
-        Nonotify = 0x0080
+        _trayIcon.Selected -= OnTrayIconSelected;
+        _trayIcon.ContextMenu -= OnTrayIconContextMenu;
+        _trayIcon.CloseFlyout();
+        _trayIcon.IsVisible = false;
+        _trayIcon.Dispose();
     }
 }

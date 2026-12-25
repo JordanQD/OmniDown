@@ -89,7 +89,7 @@ public sealed partial class NewDownloadDialog
                 throw new InvalidOperationException(Strings.Get("MediaEngineRequired"));
             }
             token.ThrowIfCancellationRequested();
-            NewDownloadDialogResult defaults = ViewModel.CreateResult([source]);
+            NewDownloadDialogResult defaults = ViewModel.CreateResult(new[] { source });
             inspection = await _downloads.InspectMediaAsync(source, protocol, defaults.SaveDirectory, defaults.SplitCount, token);
             token.ThrowIfCancellationRequested();
 

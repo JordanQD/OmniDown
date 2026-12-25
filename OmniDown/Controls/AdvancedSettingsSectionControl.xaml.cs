@@ -40,7 +40,7 @@ public sealed partial class AdvancedSettingsSectionControl : UserControl
         AriaEngineDescriptionBlock.Blocks.Add(paragraph);
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(AriaEngineSettingsExpander, "aria2", "aria2-next", "engine", "kernel", "引擎", "内核", "路径", "版本"),
         new(RpcPortSettingCard, "rpc", "port", Strings.Get("RpcPortLabel.Text"), "端口"),

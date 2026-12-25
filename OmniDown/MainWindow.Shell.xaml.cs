@@ -209,12 +209,14 @@ namespace OmniDown
             return args.FolderPath;
         }
 
+        internal void NavigateToSettings()
+        {
+            NavigateTo("Settings");
+        }
+
         private void UpdateTrayIconLabels()
         {
-            _host.TrayIcon.UpdateLabels(
-                Strings.Get("TrayTooltipText"),
-                Strings.Get("TrayShowMenuItemText"),
-                Strings.Get("TrayExitMenuItemText"));
+            _host.UpdateTrayLabels();
         }
 
         private void RootNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

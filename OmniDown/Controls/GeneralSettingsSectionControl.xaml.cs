@@ -16,7 +16,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
         InitializeComponent();
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(StartupSettingCard, "startup", "launch", "engine", "aria2", "启动", "引擎"),
         new(SilentStartOnBootSettingCard, "silent", "tray", "boot", "startup", "静默", "托盘", "开机", "自启"),

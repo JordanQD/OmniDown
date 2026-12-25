@@ -12,7 +12,7 @@
   <Identity
     Name="4a0e4208-8be1-4e00-90d0-404bf41c73d8"
     Publisher="CN=Jordan_QD"
-    Version="0.2.0.0" />
+    Version="0.3.0.0" />
 
   <Properties>
     <DisplayName>OmniDown</DisplayName>

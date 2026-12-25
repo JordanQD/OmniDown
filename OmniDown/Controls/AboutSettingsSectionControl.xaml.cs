@@ -11,7 +11,7 @@ public sealed partial class AboutSettingsSectionControl : UserControl
         InitializeComponent();
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(AboutAppCard, "about", "version", "omnidown", "关于", "版本"),
         new(AboutCloneCard, "clone", "repository", "github", "克隆", "仓库"),

@@ -12,7 +12,7 @@ public sealed partial class DownloadSettingsSectionControl : UserControl
         InitializeComponent();
     }
 
-    internal IEnumerable<SettingSearchEntry> SearchEntries =>
+    internal SettingSearchEntry[] SearchEntries =>
     [
         new(DefaultDirectorySettingCard, "default", "directory", "download", "folder", Strings.Get("DefaultDirectoryLabel.Text"), "目录", "保存"),
         new(MaxConcurrentDownloadsSettingCard, "concurrent", "download", "task", "同时", "下载", "任务"),

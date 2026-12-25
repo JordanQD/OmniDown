@@ -120,6 +120,7 @@ namespace OmniDown
 
             _runtimeHost = new AppRuntimeHost(_dispatcherQueue, Notifications);
             _runtimeHost.TrayShowRequested += (_, _) => EnsureMainWindowCreatedAndShown();
+            _runtimeHost.TrayOpenSettingsRequested += (_, _) => EnsureMainWindowCreatedAndOpenSettings();
             _runtimeHost.TrayExitRequested += (_, _) => _ = ExitApplicationAsync();
             _runtimeHost.InteractiveExtensionAddRequested += HandleInteractiveExtensionAddAsync;
             Notifications.NotificationInvoked += Notifications_NotificationInvoked;
@@ -181,6 +182,12 @@ namespace OmniDown
         internal void EnsureMainWindowCreatedAndShown()
         {
             EnsureMainWindowCreated(activate: true);
+        }
+
+        internal void EnsureMainWindowCreatedAndOpenSettings()
+        {
+            MainWindow mainWindow = EnsureMainWindowCreated(activate: true);
+            mainWindow.NavigateToSettings();
         }
 
         private async Task<BrowserExtensionAddResponse> HandleInteractiveExtensionAddAsync(

@@ -317,7 +317,7 @@ public sealed class Aria2RpcClient : IDisposable
 
     private async Task<T> SendAsync<T>(
         string method,
-        IReadOnlyList<object> methodParameters,
+        object[] methodParameters,
         CancellationToken cancellationToken,
         HttpClient? client = null)
     {

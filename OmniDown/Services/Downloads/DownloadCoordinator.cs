@@ -121,7 +121,7 @@ public sealed partial class DownloadCoordinator
 
         if (IsErrorTask(task))
         {
-            await RecoverAsync([task], splitCount, replacementUri: replacement);
+            await RecoverAsync(new[] { task }, splitCount, replacementUri: replacement);
             return;
         }
 

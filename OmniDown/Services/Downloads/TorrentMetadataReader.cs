@@ -60,7 +60,8 @@ public static class TorrentMetadataReader
         long singleLength = ReadLong(info, "length");
         return new TorrentMetadata(
             name,
-            [
+            new[]
+            {
                 new TorrentFileEntry
                 {
                     Index = 1,
@@ -68,7 +69,7 @@ public static class TorrentMetadataReader
                     Length = singleLength,
                     IsSelected = true
                 }
-            ]);
+            });
     }
 
     private static string ReadString(Dictionary<string, object> dictionary, string key)

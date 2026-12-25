@@ -187,10 +187,10 @@ namespace OmniDown
 
             try
             {
-                await operation([task]);
+                await operation(new[] { task });
                 await Task.Delay(150);
                 await RefreshDownloadsAsync();
-                await ConfirmOperationAsync([task]);
+                await ConfirmOperationAsync(new[] { task });
                 UpdateSelectionCommands();
                 ShowMessage(successMessage, InfoBarSeverity.Success);
             }

@@ -72,7 +72,6 @@ internal sealed class AppRuntimeHost : IDisposable
     public BrowserMediaService BrowserMediaService { get; }
     public BrowserExtensionApiServer BrowserExtensionApiServer { get; }
     public SystemNotificationService Notifications { get; }
-    public TrayMessageWindow TrayMessageWindow { get; }
     public TrayIconService TrayIcon { get; }
     public BackgroundDownloadPump Pump { get; }
 
@@ -101,6 +100,7 @@ internal sealed class AppRuntimeHost : IDisposable
     }
 
     public event EventHandler? TrayShowRequested;
+    public event EventHandler? TrayOpenSettingsRequested;
     public event EventHandler? TrayExitRequested;
     public event EventHandler<DownloadSnapshot>? SnapshotUpdated;
     public event EventHandler<Exception>? RefreshFailed;
@@ -142,13 +142,12 @@ internal sealed class AppRuntimeHost : IDisposable
             HandleBrowserExtensionTaskActionAsync,
             HandleBrowserMediaAsync);
 
-        TrayMessageWindow = new TrayMessageWindow();
-        TrayIcon = new TrayIconService(TrayMessageWindow, ResolveAssetPath("Assets", "OmniDown.ico"));
-        TrayIcon.UpdateLabels(
-            Strings.Get("TrayTooltipText"),
-            Strings.Get("TrayShowMenuItemText"),
-            Strings.Get("TrayExitMenuItemText"));
+        TrayIcon = new TrayIconService(ResolveAssetPath("Assets", "OmniDown.ico"), () => EngineHost.IsRunning);
+        UpdateTrayLabels();
         TrayIcon.ShowRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayShowRequested?.Invoke(this, EventArgs.Empty));
+        TrayIcon.ResumeAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = ResumeAllFromTrayAsync());
+        TrayIcon.PauseAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = PauseAllFromTrayAsync());
+        TrayIcon.OpenSettingsRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayOpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         TrayIcon.ExitRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayExitRequested?.Invoke(this, EventArgs.Empty));
 
         Pump = new BackgroundDownloadPump(
@@ -157,6 +156,52 @@ internal sealed class AppRuntimeHost : IDisposable
             GetRefreshInterval);
 
         RecordObservedTaskStatuses();
+    }
+
+    public void UpdateTrayLabels()
+    {
+        TrayIcon.UpdateLabels(
+            Strings.Get("TrayTooltipText"),
+            Strings.Get("TrayResumeAllMenuItemText"),
+            Strings.Get("TrayPauseAllMenuItemText"),
+            Strings.Get("TraySettingsMenuItemText"),
+            Strings.Get("TrayExitMenuItemText"));
+    }
+
+    private async Task ResumeAllFromTrayAsync()
+    {
+        if (!EngineHost.IsRunning)
+        {
+            return;
+        }
+
+        try
+        {
+            await DownloadCoordinator.ResumeAllReadyDownloadsAsync();
+            await RefreshDownloadsAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warning("Tray", $"ResumeAll failed: {ex.Message}");
+        }
+    }
+
+    private async Task PauseAllFromTrayAsync()
+    {
+        if (!EngineHost.IsRunning)
+        {
+            return;
+        }
+
+        try
+        {
+            await RpcClient.ForcePauseAllAsync();
+            await RefreshDownloadsAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warning("Tray", $"PauseAll failed: {ex.Message}");
+        }
     }
 
     public void Initialize()
@@ -533,7 +578,6 @@ internal sealed class AppRuntimeHost : IDisposable
         await SaveAriaSessionIfRunningAsync();
         Notifications.Unregister();
         TrayIcon.Dispose();
-        TrayMessageWindow.Dispose();
         BrowserExtensionApiServer.Dispose();
         await EngineHost.ShutdownAsync(RpcClient);
         RpcClient.Dispose();
@@ -552,7 +596,6 @@ internal sealed class AppRuntimeHost : IDisposable
         _isDisposed = true;
         Pump.Dispose();
         TrayIcon.Dispose();
-        TrayMessageWindow.Dispose();
         BrowserExtensionApiServer.Dispose();
         RpcClient.Dispose();
         Ed2kBootstrapService.Dispose();
@@ -890,10 +933,10 @@ internal sealed class AppRuntimeHost : IDisposable
             switch (action)
             {
                 case "pause":
-                    await DownloadCoordinator.PauseAsync([task]);
+                    await DownloadCoordinator.PauseAsync(new[] { task });
                     break;
                 case "resume":
-                    await DownloadCoordinator.ResumeAsync([task]);
+                    await DownloadCoordinator.ResumeAsync(new[] { task });
                     break;
                 case "reveal":
                     string directory = ResolveTaskFolderPath(task);
@@ -1030,7 +1073,7 @@ internal sealed class AppRuntimeHost : IDisposable
 
         if (SettingsViewModel.AdvancedSettings.AutoSubmitFromExtension)
         {
-            return await AddBrowserExtensionDownloadsAsync([source], request, options);
+            return await AddBrowserExtensionDownloadsAsync(new[] { source }, request, options);
         }
 
         if (InteractiveExtensionAddRequested is not null)
