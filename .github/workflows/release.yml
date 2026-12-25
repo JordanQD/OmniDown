@@ -74,7 +74,7 @@ jobs:
           }
           Write-Host "Bundled engine (${{ matrix.arch }}): $((Get-Item $targetExe).Length) bytes"
 
-      - name: Prepare signing certificate
+      - name: Import signing certificate into CurrentUser\My and export public .cer
         shell: pwsh
         env:
           PFX_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
@@ -87,26 +87,23 @@ jobs:
           $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:PFX_B64.Trim()))
 
-          if ('${{ matrix.arch }}' -eq 'x64') {
-            $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-              $pfxPath,
-              $env:PFX_PASS,
-              [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
-            [System.IO.File]::WriteAllBytes("artifacts/packages/Jordan_QD.cer", $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
-          }
+          $pw = ConvertTo-SecureString -String $env:PFX_PASS -Force -AsPlainText
+          $imported = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation "Cert:\CurrentUser\My" -Password $pw
+          Write-Host "Imported cert: Subject=$($imported.Subject) Thumbprint=$($imported.Thumbprint) NotAfter=$($imported.NotAfter)"
+          "CERT_THUMBPRINT=$($imported.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+          $cerPath = "artifacts/packages/Jordan_QD.cer"
+          Export-Certificate -Cert $imported -FilePath $cerPath -Force | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation "Cert:\CurrentUser\TrustedPeople" | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
 
       - name: Build and sign ${{ matrix.arch }} MSIX
         shell: pwsh
-        env:
-          PFX_PASS: ${{ secrets.SIGNING_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           pwsh -NoProfile -File scripts/package-msix.ps1 `
             -Configuration Release `
             -Architecture ${{ matrix.arch }} `
-            -CertPath $pfxPath `
-            -CertPassword $env:PFX_PASS `
             -BundleAria2Next
 
       - name: Cleanup temporary signing certificate
@@ -115,6 +112,9 @@ jobs:
         run: |
           $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           if (Test-Path -LiteralPath $pfxPath) { Remove-Item -LiteralPath $pfxPath -Force }
+          if ($env:CERT_THUMBPRINT) {
+            Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($env:CERT_THUMBPRINT)" -ErrorAction SilentlyContinue
+          }
 
       - name: Upload ${{ matrix.arch }} package artifact
         uses: actions/upload-artifact@v4
