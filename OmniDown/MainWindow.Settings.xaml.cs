@@ -582,7 +582,7 @@ namespace OmniDown
                     e.Result.Name,
                     downloadSettings.DownloadDirectory,
                     downloadSettings.SplitCount);
-                _observedTaskStatuses[task.Gid] = task.Status;
+                _host.RecordObservedTaskStatus(task);
                 ShowTaskAddedNotification(task);
                 ShowMessage(Strings.Get("Ed2kSearchDownloadStartedMessage"), InfoBarSeverity.Success);
                 await RefreshDownloadsAsync();

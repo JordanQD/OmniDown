@@ -19,6 +19,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
     internal IEnumerable<SettingSearchEntry> SearchEntries =>
     [
         new(StartupSettingCard, "startup", "launch", "engine", "aria2", "启动", "引擎"),
+        new(SilentStartOnBootSettingCard, "silent", "tray", "boot", "startup", "静默", "托盘", "开机", "自启"),
         new(RestoreWindowSettingCard, "restore", "window", "position", "size", "启动", "窗口", "位置", "大小"),
         new(ResumeOnLaunchSettingCard, "resume", "restore", "download", "launch", "恢复", "下载", "启动"),
         new(ExitCleanupSettingCard, "clear", "completed", "exit", "cleanup", "清理", "完成", "退出"),
@@ -42,6 +43,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
         try
         {
             SetToggleSwitch(AutoStartToggleSwitch, isAutoStartEnabled);
+            SetToggleSwitch(SilentStartOnBootToggleSwitch, settings.SilentStartOnBoot);
             SetToggleSwitch(RestoreWindowPlacementToggleSwitch, settings.RestoreWindowPlacement);
             SetToggleSwitch(ResumeDownloadsOnLaunchToggleSwitch, settings.ResumeDownloadsOnLaunch);
             SetToggleSwitch(AutoClearCompletedOnExitToggleSwitch, settings.AutoClearCompletedOnExit);
@@ -65,6 +67,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
         return currentSettings with
         {
             RestoreWindowPlacement = RestoreWindowPlacementToggleSwitch?.IsOn == true,
+            SilentStartOnBoot = SilentStartOnBootToggleSwitch?.IsOn == true,
             ResumeDownloadsOnLaunch = ResumeDownloadsOnLaunchToggleSwitch?.IsOn == true,
             AutoClearCompletedOnExit = AutoClearCompletedOnExitToggleSwitch?.IsOn == true,
             PauseActiveOnExit = PauseActiveOnExitToggleSwitch?.IsOn == true,
@@ -169,6 +172,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
     private TextBlock? GetToggleStateText(ToggleSwitch toggleSwitch)
     {
         if (ReferenceEquals(toggleSwitch, AutoStartToggleSwitch)) return AutoStartStateText;
+        if (ReferenceEquals(toggleSwitch, SilentStartOnBootToggleSwitch)) return SilentStartOnBootStateText;
         if (ReferenceEquals(toggleSwitch, RestoreWindowPlacementToggleSwitch)) return RestoreWindowPlacementStateText;
         if (ReferenceEquals(toggleSwitch, ResumeDownloadsOnLaunchToggleSwitch)) return ResumeDownloadsOnLaunchStateText;
         if (ReferenceEquals(toggleSwitch, AutoClearCompletedOnExitToggleSwitch)) return AutoClearCompletedOnExitStateText;
@@ -187,6 +191,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
     private bool TryGetGeneralSettingChangeKind(ToggleSwitch toggleSwitch, out GeneralSettingChangeKind kind)
     {
         if (ReferenceEquals(toggleSwitch, AutoStartToggleSwitch)) kind = GeneralSettingChangeKind.AutoStart;
+        else if (ReferenceEquals(toggleSwitch, SilentStartOnBootToggleSwitch)) kind = GeneralSettingChangeKind.SilentStartOnBoot;
         else if (ReferenceEquals(toggleSwitch, RestoreWindowPlacementToggleSwitch)) kind = GeneralSettingChangeKind.RestoreWindowPlacement;
         else if (ReferenceEquals(toggleSwitch, ResumeDownloadsOnLaunchToggleSwitch)) kind = GeneralSettingChangeKind.ResumeDownloadsOnLaunch;
         else if (ReferenceEquals(toggleSwitch, AutoClearCompletedOnExitToggleSwitch)) kind = GeneralSettingChangeKind.AutoClearCompletedOnExit;

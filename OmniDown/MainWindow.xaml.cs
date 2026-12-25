@@ -7,6 +7,7 @@ using OmniDown.Services.BrowserExtension;
 using OmniDown.Services.Downloads;
 using OmniDown.Services.Ed2k;
 using OmniDown.Services.Engine;
+using OmniDown.Services.Host;
 using OmniDown.Services.Localization;
 using OmniDown.Services.Logging;
 using OmniDown.Services.Notifications;
@@ -50,27 +51,25 @@ namespace OmniDown
         }
 
         private const string CloneCommand = "git clone https://github.com/JordanQD/OmniDown.git";
-        private readonly Aria2EngineHost _aria2EngineHost = new();
-        private readonly Aria2RpcClient _aria2RpcClient = new();
-        private readonly Ed2kBootstrapService _ed2kBootstrapService = new();
+        private readonly AppRuntimeHost _host;
+        private readonly Aria2EngineHost _aria2EngineHost;
+        private readonly Aria2RpcClient _aria2RpcClient;
+        private readonly Ed2kBootstrapService _ed2kBootstrapService;
         private readonly Ed2kSearchService _ed2kSearchService;
         private readonly DownloadCoordinator _downloadCoordinator;
         private readonly SystemNotificationService _notifications;
         private readonly TaskbarProgressService _taskbarProgress;
-        private TrayIconService? _trayIcon;
-        private readonly DispatcherTimer _refreshTimer = new();
         private readonly DispatcherTimer _statusMessageTimer = new();
         private string _rpcSecret = AdvancedSettings.Default.RpcSecret;
         private string _ariaPath = string.Empty;
         private readonly DownloadsPageViewModel _downloadsViewModel = new();
         private readonly ObservableCollection<DownloadTask> _visibleTasks = new();
         private readonly ObservableCollection<AppStatusMessage> _statusMessages = new();
-        private readonly AutoStartService _autoStartService = new();
+        private readonly AutoStartService _autoStartService;
         private string _currentTaskFilter = "Home";
         private string _currentTaskCategoryFilter = "All";
         private TaskSortColumn _sortColumn = TaskSortColumn.CreatedAt;
         private bool _sortAscending = false;
-        private bool _isRefreshing;
         private bool _isUpdatingSelectAllCheckBox;
         private bool _isUpdatingTaskSelection;
         private bool _hasStartedInitialLoad;
@@ -85,8 +84,7 @@ namespace OmniDown
         private long _currentGlobalUploadSpeed;
         private long _downloadLimitBytesPerSecond;
         private long _uploadLimitBytesPerSecond;
-        private readonly Dictionary<string, string> _observedTaskStatuses = new(StringComparer.OrdinalIgnoreCase);
-        private readonly AppSettingsStore _settingsStore = new();
+        private readonly AppSettingsStore _settingsStore;
         private readonly SettingsPageViewModel _settingsPageViewModel;
         private readonly nint _windowHandle;
         private bool _isExitRequested;
@@ -100,12 +98,7 @@ namespace OmniDown
         private bool _isLoadingAdvancedSettings;
         private bool _isNewDownloadDialogOpen;
         private CancellationTokenSource? _ed2kSearchCancellation;
-        private bool _hasTriggeredAutoShutdown;
-        private bool _hasSeenActiveDownloadsForAutoShutdown;
-        private bool _isShutdownPrepared;
         private string _runningAriaSettingsSignature = string.Empty;
-        private int _runningAriaRpcPort;
-        private string _runningAriaRpcSecret = string.Empty;
         private AriaRelatedSettingsSnapshot? _pendingAriaSettingsRollback;
         private AriaRelatedSettingsSnapshot? _restartAriaSettingsRollback;
         private bool _isSavingAriaSettings;
@@ -114,31 +107,27 @@ namespace OmniDown
         private bool _isHiding;
         private bool _isHiddenToTray;
         private CancellationTokenSource? _trayMemoryTrimCts;
-        private string _lastWidgetStateKey = string.Empty;
-        private WidgetUpdateService? _widgetUpdateService;
         private string _lastStatusMessage = string.Empty;
         private string _lastStatusTechnicalDetails = string.Empty;
         private string _lastClipboardDownloadText = string.Empty;
-        private readonly Dictionary<string, bool> _observedTaskDownloadCompletions = new(StringComparer.OrdinalIgnoreCase);
-        private readonly WidgetSnapshotStore _widgetSnapshotStore = new();
         private DownloadsPage? _downloadsPage;
         private AppSettingsPage? _appSettingsPage;
 
-        public ObservableCollection<DownloadTask> Tasks { get; } = new();
+        public ObservableCollection<DownloadTask> Tasks => _host.Tasks;
 
-        public MainWindow()
+        internal MainWindow(AppRuntimeHost host)
         {
-            AppLogger.PrepareLogFile(AppPaths.AppLogPath);
-            _browserExtensionApiServer = new BrowserExtensionApiServer(
-                HandleBrowserExtensionAddAsync,
-                HandleBrowserExtensionStatAsync,
-                PauseAllBrowserExtensionTasksAsync,
-                ResumeAllBrowserExtensionTasksAsync,
-                GetBrowserExtensionVersion,
-                HandleBrowserExtensionTasksAsync,
-                HandleBrowserExtensionTaskActionAsync,
-                HandleBrowserMediaAsync);
-            _settingsPageViewModel = new SettingsPageViewModel(_settingsStore);
+            _host = host;
+            _aria2EngineHost = host.EngineHost;
+            _aria2RpcClient = host.RpcClient;
+            _ed2kBootstrapService = host.Ed2kBootstrapService;
+            _ed2kSearchService = host.Ed2kSearchService;
+            _downloadCoordinator = host.DownloadCoordinator;
+            _notifications = host.Notifications;
+            _autoStartService = host.AutoStartService;
+            _settingsStore = host.SettingsStore;
+            _settingsPageViewModel = host.SettingsViewModel;
+
             InitializeComponent();
             _downloadsPage = new DownloadsPage(_downloadsViewModel);
             WireMainPageEvents();
@@ -159,38 +148,22 @@ namespace OmniDown
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             AppWindow.Closing += MainWindow_Closing;
 
-            // Clean up completed tasks from the on-disk cache at startup, so that even
-            // if the exit-time cleanup failed (RPC timeout, file lock, process killed, etc.),
-            // the next launch starts with a clean task list.
-            if (_settingsPageViewModel.GeneralSettings.AutoClearCompletedOnExit)
-            {
-                PurgeCompletedTasksFromCacheFile();
-            }
-
-            _downloadCoordinator = new DownloadCoordinator(_aria2RpcClient, Tasks);
             TaskDetailsPane.DetailsCoordinator = _downloadCoordinator;
-            _browserMediaService = new BrowserMediaService(
-                _aria2RpcClient,
-                () => (_settingsPageViewModel.DownloadSettings.DownloadDirectory, _settingsPageViewModel.DownloadSettings.SplitCount),
-                _downloadCoordinator.SetMediaProbeHidden,
-                _downloadCoordinator.PublishMediaDownloadAsync);
-            _ed2kSearchService = new Ed2kSearchService(_aria2RpcClient);
-            _downloadCoordinator.DeleteTorrentAfterComplete = _settingsPageViewModel.DownloadSettings.DeleteTorrentAfterComplete;
-            _notifications = ((App)Application.Current).Notifications;
-            _notifications.NotificationInvoked += Notifications_NotificationInvoked;
-            RecordObservedTaskStatuses();
             Closed += MainWindow_Closed;
-            _refreshTimer.Interval = TimeSpan.FromSeconds(1);
-            _refreshTimer.Tick += RefreshTimer_Tick;
             _statusMessageTimer.Interval = TimeSpan.FromSeconds(3);
             _statusMessageTimer.Tick += StatusMessageTimer_Tick;
+
+            _host.SnapshotUpdated += Host_SnapshotUpdated;
+            _host.RefreshFailed += Host_RefreshFailed;
+            _host.EngineStateChanged += Host_EngineStateChanged;
+            _host.StatusMessageRaised += Host_StatusMessageRaised;
+            _host.IsMainWindowVisible = true;
 
             LoadDownloadSettings();
             LoadBitTorrentSettings();
             LoadEd2kSettings();
             LoadNetworkSettings();
             LoadAdvancedSettings();
-            StartBrowserExtensionApiServer();
             Clipboard.ContentChanged += Clipboard_ContentChanged;
             _ = AutoSyncBitTorrentTrackersIfNeededAsync();
             _ = AutoSyncEd2kBootstrapIfNeededAsync();
@@ -200,7 +173,7 @@ namespace OmniDown
             UpdateDownloadsHeader("Home");
             UpdateStatsVisibility("Home");
             UpdateDashboard();
-            UpdateGlobalSpeeds(0, 0);
+            UpdateGlobalSpeeds(_host.CurrentGlobalDownloadSpeed, _host.CurrentGlobalUploadSpeed);
             UpdateGlobalSpeedLimitText();
             UpdateAriaStatus();
             UpdateDebugStatus();

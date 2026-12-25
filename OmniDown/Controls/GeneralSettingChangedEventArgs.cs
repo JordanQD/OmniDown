@@ -5,6 +5,7 @@ namespace OmniDown.Controls;
 internal enum GeneralSettingChangeKind
 {
     AutoStart,
+    SilentStartOnBoot,
     RestoreWindowPlacement,
     ResumeDownloadsOnLaunch,
     AutoClearCompletedOnExit,

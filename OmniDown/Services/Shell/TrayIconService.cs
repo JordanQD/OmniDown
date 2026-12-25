@@ -8,10 +8,8 @@ internal sealed class TrayIconService : IDisposable
     private const int IconId = 1;
     private const uint ShowCommandId = 1001;
     private const uint ExitCommandId = 1002;
-    private readonly nint _windowHandle;
+    private readonly TrayMessageWindow _messageWindow;
     private readonly nint _iconHandle;
-    private readonly SubclassProc _subclassProc;
-    private readonly uint _callbackMessage;
     private string _tooltipText = "OmniDown";
     private string _showText = "Show OmniDown";
     private string _exitText = "Exit";
@@ -20,23 +18,18 @@ internal sealed class TrayIconService : IDisposable
     public event EventHandler? ShowRequested;
     public event EventHandler? ExitRequested;
 
-    public TrayIconService(nint windowHandle, string? iconPath)
+    public TrayIconService(TrayMessageWindow messageWindow, string? iconPath)
     {
-        _windowHandle = windowHandle;
-        _subclassProc = WindowSubclassProc;
+        _messageWindow = messageWindow;
         _iconHandle = LoadTrayIcon(iconPath);
-        _callbackMessage = RegisterWindowMessage("OmniDown.TrayIcon.Callback");
-        if (_callbackMessage == 0)
-        {
-            _callbackMessage = 0x8F41;
-        }
 
-        if (_windowHandle == 0 || _iconHandle == 0)
+        if (_messageWindow.Handle == 0 || _iconHandle == 0)
         {
             return;
         }
 
-        SetWindowSubclass(_windowHandle, _subclassProc, 1, 0);
+        _messageWindow.TrayCallbackReceived += OnTrayCallbackReceived;
+        _messageWindow.TaskbarCreated += OnTaskbarCreated;
         Shell_NotifyIcon(NotifyIconMessage.Add, CreateNotifyIconData());
     }
 
@@ -46,7 +39,7 @@ internal sealed class TrayIconService : IDisposable
         _showText = string.IsNullOrWhiteSpace(showText) ? "Show OmniDown" : showText;
         _exitText = string.IsNullOrWhiteSpace(exitText) ? "Exit" : exitText;
 
-        if (_windowHandle != 0 && _iconHandle != 0)
+        if (_messageWindow.Handle != 0 && _iconHandle != 0)
         {
             Shell_NotifyIcon(NotifyIconMessage.Modify, CreateNotifyIconData());
         }
@@ -60,10 +53,11 @@ internal sealed class TrayIconService : IDisposable
         }
 
         _isDisposed = true;
-        if (_windowHandle != 0)
+        _messageWindow.TrayCallbackReceived -= OnTrayCallbackReceived;
+        _messageWindow.TaskbarCreated -= OnTaskbarCreated;
+        if (_messageWindow.Handle != 0)
         {
             Shell_NotifyIcon(NotifyIconMessage.Delete, CreateNotifyIconData());
-            RemoveWindowSubclass(_windowHandle, _subclassProc, 1);
         }
 
         if (_iconHandle != 0)
@@ -72,25 +66,26 @@ internal sealed class TrayIconService : IDisposable
         }
     }
 
-    private nint WindowSubclassProc(nint hWnd, uint message, nint wParam, nint lParam, nuint subclassId, nuint refData)
+    private void OnTaskbarCreated(object? sender, EventArgs e)
     {
-        if (message == _callbackMessage)
+        if (!_isDisposed && _messageWindow.Handle != 0 && _iconHandle != 0)
         {
-            uint trayMessage = (uint)lParam.ToInt64();
-            if (trayMessage == WindowMessage.LeftButtonUp)
-            {
-                ShowRequested?.Invoke(this, EventArgs.Empty);
-                return 0;
-            }
+            Shell_NotifyIcon(NotifyIconMessage.Add, CreateNotifyIconData());
+        }
+    }
 
-            if (trayMessage is WindowMessage.RightButtonUp or WindowMessage.ContextMenu)
-            {
-                ShowTrayMenu();
-                return 0;
-            }
+    private void OnTrayCallbackReceived(uint trayMessage)
+    {
+        if (trayMessage == WindowMessage.LeftButtonUp)
+        {
+            ShowRequested?.Invoke(this, EventArgs.Empty);
+            return;
         }
 
-        return DefSubclassProc(hWnd, message, wParam, lParam);
+        if (trayMessage is WindowMessage.RightButtonUp or WindowMessage.ContextMenu)
+        {
+            ShowTrayMenu();
+        }
     }
 
     private void ShowTrayMenu()
@@ -108,14 +103,14 @@ internal sealed class TrayIconService : IDisposable
             AppendMenu(menu, MenuFlags.String, ExitCommandId, _exitText);
 
             GetCursorPos(out Point point);
-            SetForegroundWindow(_windowHandle);
+            SetForegroundWindow(_messageWindow.Handle);
             uint command = TrackPopupMenu(
                 menu,
                 TrackPopupMenuFlags.ReturnCommand | TrackPopupMenuFlags.Nonotify,
                 point.X,
                 point.Y,
                 0,
-                _windowHandle,
+                _messageWindow.Handle,
                 nint.Zero);
 
             if (command == ShowCommandId)
@@ -138,10 +133,10 @@ internal sealed class TrayIconService : IDisposable
         NotifyIconData data = new()
         {
             cbSize = (uint)Marshal.SizeOf<NotifyIconData>(),
-            hWnd = _windowHandle,
+            hWnd = _messageWindow.Handle,
             uID = IconId,
             uFlags = NotifyIconFlags.Message | NotifyIconFlags.Icon | NotifyIconFlags.Tip,
-            uCallbackMessage = _callbackMessage,
+            uCallbackMessage = _messageWindow.TrayCallbackMessage,
             hIcon = _iconHandle,
             szTip = _tooltipText
         };
@@ -165,20 +160,8 @@ internal sealed class TrayIconService : IDisposable
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern bool Shell_NotifyIcon(NotifyIconMessage dwMessage, in NotifyIconData lpData);
 
-    [DllImport("comctl32.dll", SetLastError = true)]
-    private static extern bool SetWindowSubclass(nint hWnd, SubclassProc pfnSubclass, nuint uIdSubclass, nuint dwRefData);
-
-    [DllImport("comctl32.dll", SetLastError = true)]
-    private static extern bool RemoveWindowSubclass(nint hWnd, SubclassProc pfnSubclass, nuint uIdSubclass);
-
-    [DllImport("comctl32.dll")]
-    private static extern nint DefSubclassProc(nint hWnd, uint uMsg, nint wParam, nint lParam);
-
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint LoadImage(nint hinst, string lpszName, ImageType uType, int cxDesired, int cyDesired, LoadImageFlags fuLoad);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern uint RegisterWindowMessage(string lpString);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern nint LoadIcon(nint hInstance, nint lpIconName);
@@ -210,8 +193,6 @@ internal sealed class TrayIconService : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint hWnd);
-
-    private delegate nint SubclassProc(nint hWnd, uint uMsg, nint wParam, nint lParam, nuint uIdSubclass, nuint dwRefData);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyIconData

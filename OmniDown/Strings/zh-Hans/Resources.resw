@@ -827,4 +827,10 @@
   <data name="BtEditWebSeedTitle" xml:space="preserve"><value>编辑 Web Seed</value></data>
   <data name="BtEditFailed" xml:space="preserve"><value>无法应用 BitTorrent 设置。请检查任务仍处于可编辑状态。</value></data>
   <data name="TaskDetailApplyBt" xml:space="preserve"><value>应用</value></data>
+  <data name="SilentStartOnBootSettingCard.Description" xml:space="preserve">
+    <value>开机自启时直接驻留系统托盘，不弹出主窗口。</value>
+  </data>
+  <data name="SilentStartOnBootSettingCard.Header" xml:space="preserve">
+    <value>开机自启时静默到托盘</value>
+  </data>
 </root>

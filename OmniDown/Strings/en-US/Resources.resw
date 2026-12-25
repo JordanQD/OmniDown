@@ -828,4 +828,10 @@
   <data name="BtEditWebSeedTitle" xml:space="preserve"><value>Edit web seeds</value></data>
   <data name="BtEditFailed" xml:space="preserve"><value>Could not apply BitTorrent settings. Check that the task is still editable.</value></data>
   <data name="TaskDetailApplyBt" xml:space="preserve"><value>Apply</value></data>
+  <data name="SilentStartOnBootSettingCard.Description" xml:space="preserve">
+    <value>Start directly in the system tray on sign-in without opening the main window.</value>
+  </data>
+  <data name="SilentStartOnBootSettingCard.Header" xml:space="preserve">
+    <value>Start silently in tray on boot</value>
+  </data>
 </root>

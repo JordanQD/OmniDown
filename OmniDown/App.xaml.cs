@@ -1,8 +1,13 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using OmniDown.Services.BrowserExtension;
+using OmniDown.Services.Host;
+using OmniDown.Services.Logging;
 using OmniDown.Services.Notifications;
 using OmniDown.Services.Storage;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,18 +21,23 @@ namespace OmniDown
         private const string ActivationEventName = @"Local\OmniDown.ActivateExistingInstance";
         private static readonly string PendingActivationPath = System.IO.Path.Combine(AppPaths.LocalDataDirectory, "pending-activation.txt");
 
-        private Window? _window;
+        private MainWindow? _window;
         private DispatcherQueue? _dispatcherQueue;
+        private AppRuntimeHost? _runtimeHost;
         private Mutex? _singleInstanceMutex;
         private EventWaitHandle? _activationEvent;
         private CancellationTokenSource? _activationListenerCancellation;
         private Task? _activationListenerTask;
+        private bool _isExiting;
 
         public SystemNotificationService Notifications { get; } = new();
+        internal AppRuntimeHost RuntimeHost => _runtimeHost ?? throw new InvalidOperationException("AppRuntimeHost is not initialized.");
 
         private sealed record PendingActivation(
             string? DownloadText,
-            TaskNotificationInvokedEventArgs? Notification);
+            TaskNotificationInvokedEventArgs? Notification,
+            bool IsStartupTaskLaunch,
+            bool IsSilentFlagLaunch);
 
         public App()
         {
@@ -44,24 +54,33 @@ namespace OmniDown
                 return;
             }
 
-            CreateAndActivateMainWindow(activation);
+            StartHostAndMaybeCreateWindow(activation);
         }
 
         private static PendingActivation GetActivation(string launchArguments)
         {
+            string cmdLine = Environment.CommandLine ?? string.Empty;
+            bool isSilentFlag = cmdLine.Contains("--silent", StringComparison.OrdinalIgnoreCase);
+            bool isAutoStartFlag = cmdLine.Contains("--autostart", StringComparison.OrdinalIgnoreCase);
+            bool isStartupTask = isAutoStartFlag;
+
             try
             {
                 AppActivationArguments activatedEventArgs = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
-                if (activatedEventArgs.Kind == ExtendedActivationKind.Protocol &&
+                if (activatedEventArgs.Kind == ExtendedActivationKind.StartupTask)
+                {
+                    isStartupTask = true;
+                }
+                else if (activatedEventArgs.Kind == ExtendedActivationKind.Protocol &&
                     activatedEventArgs.Data is ProtocolActivatedEventArgs protocolArgs)
                 {
                     string? protocolText = protocolArgs.Uri?.ToString();
                     if (SystemNotificationService.TryParseActivationArguments(protocolText, out TaskNotificationInvokedEventArgs protocolNotificationArgs))
                     {
-                        return new PendingActivation(null, protocolNotificationArgs);
+                        return new PendingActivation(null, protocolNotificationArgs, false, false);
                     }
 
-                    return new PendingActivation(protocolText, null);
+                    return new PendingActivation(protocolText, null, false, false);
                 }
             }
             catch
@@ -69,12 +88,19 @@ namespace OmniDown
             }
 
             string? activationText = NormalizeActivationText(launchArguments);
-            if (SystemNotificationService.TryParseActivationArguments(activationText, out TaskNotificationInvokedEventArgs parsedNotificationArgs))
+            if (activationText is not null &&
+                (activationText.Equals("--silent", StringComparison.OrdinalIgnoreCase) ||
+                 activationText.Equals("--autostart", StringComparison.OrdinalIgnoreCase)))
             {
-                return new PendingActivation(null, parsedNotificationArgs);
+                activationText = null;
             }
 
-            return new PendingActivation(activationText, null);
+            if (SystemNotificationService.TryParseActivationArguments(activationText, out TaskNotificationInvokedEventArgs parsedNotificationArgs))
+            {
+                return new PendingActivation(null, parsedNotificationArgs, false, false);
+            }
+
+            return new PendingActivation(activationText, null, isStartupTask, isSilentFlag);
         }
 
         private static string? NormalizeActivationText(string activationText)
@@ -87,31 +113,133 @@ namespace OmniDown
             return activationText.Trim().Trim('"');
         }
 
-        private void CreateAndActivateMainWindow(PendingActivation activation)
+        private void StartHostAndMaybeCreateWindow(PendingActivation activation)
         {
             _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
             StartActivationListener();
-            _window = new MainWindow();
-            _window.Closed += MainWindow_Closed;
-            Notifications.Register();
-            bool shouldActivate = activation.Notification is null ||
-                !SystemNotificationService.IsOpenDownloadedAction(activation.Notification.Action);
-            if (shouldActivate)
+
+            _runtimeHost = new AppRuntimeHost(_dispatcherQueue, Notifications);
+            _runtimeHost.TrayShowRequested += (_, _) => EnsureMainWindowCreatedAndShown();
+            _runtimeHost.TrayExitRequested += (_, _) => _ = ExitApplicationAsync();
+            _runtimeHost.InteractiveExtensionAddRequested += HandleInteractiveExtensionAddAsync;
+            Notifications.NotificationInvoked += Notifications_NotificationInvoked;
+            _runtimeHost.Initialize();
+
+            bool shouldStartSilently =
+                (activation.IsSilentFlagLaunch ||
+                 (activation.IsStartupTaskLaunch && _runtimeHost.SettingsViewModel.GeneralSettings.SilentStartOnBoot)) &&
+                activation.Notification is null &&
+                string.IsNullOrWhiteSpace(activation.DownloadText);
+
+            if (shouldStartSilently)
             {
-                _window.Activate();
+                AppLogger.Info("App", "Starting silently in tray without creating MainWindow");
+                _ = _runtimeHost.StartEngineOnLaunchAsync();
+                return;
             }
 
-            if (_window is MainWindow mainWindow)
+            if (activation.Notification is not null &&
+                _runtimeHost.TryHandleNotificationWithoutWindow(activation.Notification))
             {
-                if (activation.Notification is not null)
-                {
-                    mainWindow.HandleNotificationActivation(activation.Notification);
-                }
-                else if (!string.IsNullOrWhiteSpace(activation.DownloadText))
-                {
-                    _ = mainWindow.HandleExternalDownloadTextAsync(activation.DownloadText);
-                }
+                _ = _runtimeHost.StartEngineOnLaunchAsync();
+                return;
             }
+
+            MainWindow mainWindow = EnsureMainWindowCreated(activate: true);
+            if (activation.Notification is not null)
+            {
+                mainWindow.HandleNotificationActivation(activation.Notification);
+            }
+            else if (!string.IsNullOrWhiteSpace(activation.DownloadText))
+            {
+                _ = mainWindow.HandleExternalDownloadTextAsync(activation.DownloadText);
+            }
+        }
+
+        internal MainWindow EnsureMainWindowCreated(bool activate)
+        {
+            if (_window is null)
+            {
+                _window = new MainWindow(RuntimeHost);
+                _window.Closed += MainWindow_Closed;
+                if (activate)
+                {
+                    _window.Activate();
+                }
+
+                return _window;
+            }
+
+            if (activate)
+            {
+                _window.ShowAndActivate();
+            }
+
+            return _window;
+        }
+
+        internal void EnsureMainWindowCreatedAndShown()
+        {
+            EnsureMainWindowCreated(activate: true);
+        }
+
+        private async Task<BrowserExtensionAddResponse> HandleInteractiveExtensionAddAsync(
+            BrowserExtensionAddRequest request,
+            string downloadText,
+            string? filename,
+            string? singleSource,
+            Dictionary<string, object>? options)
+        {
+            MainWindow mainWindow = EnsureMainWindowCreated(activate: true);
+            return await mainWindow.HandleInteractiveBrowserExtensionAddAsync(
+                request,
+                downloadText,
+                filename,
+                singleSource,
+                options);
+        }
+
+        private void Notifications_NotificationInvoked(object? sender, TaskNotificationInvokedEventArgs args)
+        {
+            _dispatcherQueue?.TryEnqueue(() =>
+            {
+                if (_window is null &&
+                    _runtimeHost is not null &&
+                    _runtimeHost.TryHandleNotificationWithoutWindow(args))
+                {
+                    return;
+                }
+
+                MainWindow mainWindow = EnsureMainWindowCreated(
+                    activate: !SystemNotificationService.IsOpenDownloadedAction(args.Action));
+                mainWindow.HandleNotificationActivation(args);
+            });
+        }
+
+        internal async Task ExitApplicationAsync()
+        {
+            if (_isExiting)
+            {
+                return;
+            }
+
+            _isExiting = true;
+            if (_window is not null)
+            {
+                _window.RequestExit();
+                return;
+            }
+
+            Notifications.NotificationInvoked -= Notifications_NotificationInvoked;
+            if (_runtimeHost is not null)
+            {
+                await _runtimeHost.ShutdownAsync();
+                _runtimeHost.Dispose();
+                _runtimeHost = null;
+            }
+
+            StopActivationListener();
+            Exit();
         }
 
         private bool TryAcquireSingleInstance()
@@ -186,37 +314,38 @@ namespace OmniDown
 
         private void ActivateExistingWindow()
         {
-            if (_window is MainWindow mainWindow)
+            if (TryReadPendingActivation(out PendingActivation activation))
             {
-                if (TryReadPendingActivation(out PendingActivation activation))
+                if (activation.Notification is not null)
                 {
-                    if (activation.Notification is not null)
+                    if (_window is null &&
+                        _runtimeHost is not null &&
+                        _runtimeHost.TryHandleNotificationWithoutWindow(activation.Notification))
                     {
-                        mainWindow.HandleNotificationActivation(activation.Notification);
+                        return;
                     }
-                    else
-                    {
-                        mainWindow.ShowAndActivate();
-                        if (!string.IsNullOrWhiteSpace(activation.DownloadText))
-                        {
-                            _ = mainWindow.HandleExternalDownloadTextAsync(activation.DownloadText);
-                        }
-                    }
+
+                    MainWindow mainWindow = EnsureMainWindowCreated(
+                        activate: !SystemNotificationService.IsOpenDownloadedAction(activation.Notification.Action));
+                    mainWindow.HandleNotificationActivation(activation.Notification);
+                    return;
                 }
-                else
+
+                MainWindow window = EnsureMainWindowCreated(activate: true);
+                if (!string.IsNullOrWhiteSpace(activation.DownloadText))
                 {
-                    mainWindow.ShowAndActivate();
+                    _ = window.HandleExternalDownloadTextAsync(activation.DownloadText);
                 }
 
                 return;
             }
 
-            _window?.Activate();
+            EnsureMainWindowCreatedAndShown();
         }
 
         private static bool TryReadPendingActivation(out PendingActivation activation)
         {
-            activation = new PendingActivation(null, null);
+            activation = new PendingActivation(null, null, false, false);
             try
             {
                 if (!File.Exists(PendingActivationPath))
@@ -233,11 +362,11 @@ namespace OmniDown
 
                 if (SystemNotificationService.TryParseActivationArguments(activationText, out TaskNotificationInvokedEventArgs notificationArgs))
                 {
-                    activation = new PendingActivation(null, notificationArgs);
+                    activation = new PendingActivation(null, notificationArgs, false, false);
                     return true;
                 }
 
-                activation = new PendingActivation(activationText, null);
+                activation = new PendingActivation(activationText, null, false, false);
                 return true;
             }
             catch
@@ -248,6 +377,8 @@ namespace OmniDown
 
         private void MainWindow_Closed(object sender, WindowEventArgs args)
         {
+            Notifications.NotificationInvoked -= Notifications_NotificationInvoked;
+            _window = null;
             StopActivationListener();
         }
 

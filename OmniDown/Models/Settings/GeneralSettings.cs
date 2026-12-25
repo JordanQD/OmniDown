@@ -15,7 +15,8 @@ internal sealed record GeneralSettings(
     int WindowX,
     int WindowY,
     int WindowWidth,
-    int WindowHeight)
+    int WindowHeight,
+    bool SilentStartOnBoot = false)
 {
     public static GeneralSettings Default { get; } = new(
         RestoreWindowPlacement: false,
@@ -32,5 +33,6 @@ internal sealed record GeneralSettings(
         WindowX: 0,
         WindowY: 0,
         WindowWidth: 0,
-        WindowHeight: 0);
+        WindowHeight: 0,
+        SilentStartOnBoot: false);
 }

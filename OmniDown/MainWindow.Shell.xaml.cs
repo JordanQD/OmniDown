@@ -63,14 +63,9 @@ namespace OmniDown
 
         private async Task StopAriaAsync(bool showMessage = true)
         {
-            AppLogger.Info("Aria2Command", "stop requested");
-            _refreshTimer.Stop();
             _ed2kSearchCancellation?.Cancel();
-            await SaveAriaSessionIfRunningAsync();
-            await _aria2EngineHost.ShutdownAsync(_aria2RpcClient);
+            await _host.StopAriaAsync();
             _runningAriaSettingsSignature = string.Empty;
-            _runningAriaRpcPort = 0;
-            _runningAriaRpcSecret = string.Empty;
             UpdateGlobalSpeeds(0, 0);
             _taskbarProgress.Clear();
             UpdateGlobalSpeedLimitText();
@@ -81,19 +76,9 @@ namespace OmniDown
             }
         }
 
-        private void TrayIcon_ShowRequested(object? sender, EventArgs e)
-        {
-            DispatcherQueue.TryEnqueue(ShowFromTray);
-        }
-
         public void ShowAndActivate()
         {
             ShowFromTray();
-        }
-
-        private void Notifications_NotificationInvoked(object? sender, TaskNotificationInvokedEventArgs args)
-        {
-            DispatcherQueue.TryEnqueue(() => HandleNotificationInvoked(args));
         }
 
         public void HandleNotificationActivation(TaskNotificationInvokedEventArgs args)
@@ -223,14 +208,9 @@ namespace OmniDown
             return args.FolderPath;
         }
 
-        private void TrayIcon_ExitRequested(object? sender, EventArgs e)
-        {
-            DispatcherQueue.TryEnqueue(RequestExit);
-        }
-
         private void UpdateTrayIconLabels()
         {
-            _trayIcon?.UpdateLabels(
+            _host.TrayIcon.UpdateLabels(
                 Strings.Get("TrayTooltipText"),
                 Strings.Get("TrayShowMenuItemText"),
                 Strings.Get("TrayExitMenuItemText"));
@@ -598,23 +578,9 @@ namespace OmniDown
             }
 
             _hasStartedInitialLoad = true;
-            EnsureTrayIconInitialized();
             SetTaskListLoading(true);
             await WaitForNextRenderAsync();
             await StartAriaOnLaunchAsync();
-        }
-
-        private void EnsureTrayIconInitialized()
-        {
-            if (_trayIcon is not null)
-            {
-                return;
-            }
-
-            _trayIcon = new TrayIconService(_windowHandle, ResolveAssetPath("Assets", "OmniDown.ico"));
-            UpdateTrayIconLabels();
-            _trayIcon.ShowRequested += TrayIcon_ShowRequested;
-            _trayIcon.ExitRequested += TrayIcon_ExitRequested;
         }
 
         private string GetSelectedSettingsSectionTag()
@@ -634,7 +600,13 @@ namespace OmniDown
         {
             try
             {
-                Aria2EngineStartResult result = await EnsureAria2StartedAsync();
+                Aria2EngineStartResult result = await _host.StartEngineOnLaunchAsync();
+                if (result.Started)
+                {
+                    _runningAriaSettingsSignature = CreateAriaRestartSettingsSignature();
+                    UpdateAriaRestartNotification();
+                }
+
                 UpdateAriaStatus();
                 if (!result.Started)
                 {
@@ -644,7 +616,6 @@ namespace OmniDown
                 }
                 else
                 {
-                    await ResumeDownloadsOnLaunchAsync();
                     ApplyTaskFilter(_currentTaskFilter);
                     UpdateDashboard();
                 }
@@ -774,30 +745,25 @@ namespace OmniDown
             CancelTrayMemoryTrim();
             ReleaseSettingsPage();
             RemoveMinimumWindowSizeHook();
-            _refreshTimer.Stop();
+            _host.SnapshotUpdated -= Host_SnapshotUpdated;
+            _host.RefreshFailed -= Host_RefreshFailed;
+            _host.EngineStateChanged -= Host_EngineStateChanged;
+            _host.StatusMessageRaised -= Host_StatusMessageRaised;
+            _host.IsMainWindowVisible = false;
             _ed2kSearchCancellation?.Cancel();
             Clipboard.ContentChanged -= Clipboard_ContentChanged;
-            ReleaseSystemSleepOverride();
             SaveWindowPlacementSettings();
             _taskbarProgress.Clear();
-            await PrepareDownloadsForShutdownAsync();
             SaveCloseBehaviorSettings();
             SaveGeneralSettings();
-            await SaveAriaSessionIfRunningAsync();
-            _notifications.Unregister();
-            _notifications.NotificationInvoked -= Notifications_NotificationInvoked;
-            _trayIcon?.Dispose();
-            _browserExtensionApiServer.Dispose();
-            await _aria2EngineHost.ShutdownAsync(_aria2RpcClient);
-            _aria2RpcClient.Dispose();
-            _ed2kBootstrapService.Dispose();
-            _aria2EngineHost.Dispose();
+            await _host.ShutdownAsync();
+            _host.Dispose();
             AppLogger.Info("App", "MainWindow closed");
         }
 
         private async void MainWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
         {
-            if (_isExitRequested || _hasTriggeredAutoShutdown)
+            if (_isExitRequested || _host.HasTriggeredAutoShutdown)
             {
                 return;
             }

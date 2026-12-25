@@ -77,7 +77,7 @@ internal sealed class AutoStartService
 
             if (isEnabled)
             {
-                runKey.SetValue(RegistryValueName, $"\"{GetExecutablePath()}\"");
+                runKey.SetValue(RegistryValueName, $"\"{GetExecutablePath()}\" --autostart");
             }
             else
             {

@@ -59,135 +59,59 @@ namespace OmniDown
             UpdateStatusBar();
         }
 
-        private async void RefreshTimer_Tick(object? sender, object e)
-        {
-            await RefreshDownloadsAsync();
-        }
-
         private async System.Threading.Tasks.Task<Aria2EngineStartResult> EnsureAria2StartedAsync()
         {
-            AdvancedSettings advancedSettings = _settingsPageViewModel.AdvancedSettings;
-            int rpcPort = advancedSettings.RpcPort;
-            _rpcSecret = advancedSettings.RpcSecret;
-            DownloadSettings downloadSettings = _settingsPageViewModel.DownloadSettings;
-            AppLogger.Info("Aria2Startup", $"ensure-start rpcPort={rpcPort} downloadDir={downloadSettings.DownloadDirectory}");
-            _aria2RpcClient.Configure(rpcPort, _rpcSecret);
-
-            if (advancedSettings.EngineType != Aria2EngineType.Aria2c)
+            Aria2EngineStartResult result = await _host.EnsureAria2StartedAsync();
+            if (result.Started)
             {
-                try
-                {
-                    await _ed2kBootstrapService.EnsureAvailableAsync(_settingsPageViewModel.Ed2kSettings);
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Warning("ED2K", $"bootstrap preparation skipped: {ex.Message}");
-                }
+                _runningAriaSettingsSignature = CreateAriaRestartSettingsSignature();
+                UpdateAriaRestartNotification();
             }
-
-            Aria2EngineStartResult result = await _aria2EngineHost.StartAsync(new Aria2EngineOptions(
-                string.IsNullOrWhiteSpace(advancedSettings.Aria2Path) ? null : advancedSettings.Aria2Path,
-                advancedSettings.EngineType,
-                rpcPort,
-                downloadSettings.DownloadDirectory,
-                _rpcSecret,
-                _settingsPageViewModel.NetworkSettings.UseSystemProxy,
-                downloadSettings.MaxConcurrentDownloads,
-                downloadSettings.SplitCount,
-                downloadSettings.MaxConnectionPerServer,
-                downloadSettings.ContinueDownloads,
-                downloadSettings.RemoteTime,
-                downloadSettings.MaxTries,
-                downloadSettings.RetryWaitSeconds,
-                _settingsPageViewModel.NetworkSettings,
-                _settingsPageViewModel.BitTorrentSettings,
-                _settingsPageViewModel.Ed2kSettings,
-                advancedSettings));
-
-            if (!result.Started)
+            else
             {
-                return result;
-            }
-
-            try
-            {
-                await _aria2RpcClient.PingAsync();
-                AppLogger.Info("Aria2Startup", "RPC ping succeeded");
-                await ApplyConfiguredSpeedLimitsAsync();
-                _refreshTimer.Start();
-                await _downloadCoordinator.PurgeCompletedResultsFromAria2SessionAsync();
-                await RefreshDownloadsAsync();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("Aria2Startup", ex);
-                _aria2EngineHost.Stop();
                 UpdateDebugStatus();
-                return Aria2EngineStartResult.Failure(
-                    Aria2EngineStartFailureKind.RpcUnavailable,
-                    $"aria2 started but RPC is not reachable: {ex}");
             }
 
-            _runningAriaSettingsSignature = CreateAriaRestartSettingsSignature();
-            _runningAriaRpcPort = rpcPort;
-            _runningAriaRpcSecret = _rpcSecret;
-            UpdateAriaRestartNotification();
             return result;
         }
 
-        private async System.Threading.Tasks.Task SaveAriaSessionIfRunningAsync()
+        private System.Threading.Tasks.Task SaveAriaSessionIfRunningAsync()
         {
-            if (!_aria2EngineHost.IsRunning)
+            return _host.SaveAriaSessionIfRunningAsync();
+        }
+
+        private System.Threading.Tasks.Task RefreshDownloadsAsync()
+        {
+            return _host.RefreshDownloadsAsync();
+        }
+
+        private void Host_SnapshotUpdated(object? sender, DownloadSnapshot snapshot)
+        {
+            if (_isHiddenToTray)
             {
                 return;
             }
 
-            try
-            {
-                AppLogger.Info("Aria2Shutdown", "saving aria2 session");
-                if (_runningAriaRpcPort > 0 && !string.IsNullOrWhiteSpace(_runningAriaRpcSecret))
-                {
-                    _aria2RpcClient.Configure(_runningAriaRpcPort, _runningAriaRpcSecret);
-                }
+            ApplyTaskFilter(_currentTaskFilter);
+            TaskDetailsPane?.RefreshTransferDetails();
+            UpdateDashboard();
+            UpdateGlobalSpeeds(snapshot.DownloadSpeed, snapshot.UploadSpeed);
+            UpdateTaskbarProgressFromTasks();
+            UpdateAriaStatus();
+        }
 
-                await _downloadCoordinator.RemoveCompletedDownloadResultsAsync();
-                await _aria2RpcClient.SaveSessionAsync();
-                await System.Threading.Tasks.Task.Delay(500);
-            }
-            catch (Exception ex)
+        private void Host_RefreshFailed(object? sender, Exception ex)
+        {
+            if (!_isHiddenToTray)
             {
-                AppLogger.Warning("Aria2Shutdown", $"save session failed: {ex.Message}");
-                // Best-effort: Stop/close must continue even if aria2 is no longer reachable.
-            }
-            finally
-            {
-                AdvancedSettings advancedSettings = _settingsPageViewModel.AdvancedSettings;
-                _rpcSecret = advancedSettings.RpcSecret;
-                _aria2RpcClient.Configure(advancedSettings.RpcPort, _rpcSecret);
+                UpdateDebugStatus();
+                ShowUserErrorOnce(UserErrorContext.RpcRefresh, ex, InfoBarSeverity.Warning);
             }
         }
 
-        private static readonly TimeSpan VisibleRefreshInterval = TimeSpan.FromSeconds(1);
-        private static readonly TimeSpan BackgroundActiveRefreshInterval = TimeSpan.FromSeconds(3);
-        private static readonly TimeSpan BackgroundIdleRefreshInterval = TimeSpan.FromSeconds(10);
-
-        private void UpdateRefreshTimerInterval()
+        private void Host_EngineStateChanged(object? sender, EventArgs e)
         {
-            TimeSpan target = !_isHiddenToTray
-                ? VisibleRefreshInterval
-                : Tasks.Any(task => IsRunningDownloadTask(task) || IsWaitingTask(task))
-                    ? BackgroundActiveRefreshInterval
-                    : BackgroundIdleRefreshInterval;
-
-            if (_refreshTimer.Interval != target)
-            {
-                _refreshTimer.Interval = target;
-            }
-        }
-
-        private async System.Threading.Tasks.Task RefreshDownloadsAsync()
-        {
-            if (_isRefreshing || !_aria2EngineHost.IsRunning)
+            if (!_isHiddenToTray)
             {
                 if (!_aria2EngineHost.IsRunning)
                 {
@@ -195,87 +119,20 @@ namespace OmniDown
                     _taskbarProgress.Clear();
                 }
 
-                return;
-            }
-
-            _isRefreshing = true;
-            try
-            {
-                DownloadSnapshot snapshot = await _downloadCoordinator.RefreshAsync();
-                ShowTaskStatusNotifications();
-                UpdateWidgets(snapshot);
-                UpdateSystemSleepOverride();
-                TryAutoShutdownWhenDownloadsComplete();
-                UpdateRefreshTimerInterval();
-
-                if (!_isHiddenToTray)
-                {
-                    ApplyTaskFilter(_currentTaskFilter);
-                    TaskDetailsPane?.RefreshTransferDetails();
-                    UpdateDashboard();
-                    UpdateGlobalSpeeds(snapshot.DownloadSpeed, snapshot.UploadSpeed);
-                    UpdateTaskbarProgressFromTasks();
-                    UpdateAriaStatus();
-                }
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning("Aria2Refresh", ex.Message);
-                if (!_isHiddenToTray)
-                {
-                    UpdateDebugStatus();
-                    ShowUserErrorOnce(UserErrorContext.RpcRefresh, ex, InfoBarSeverity.Warning);
-                }
-            }
-            finally
-            {
-                _isRefreshing = false;
+                UpdateAriaStatus();
             }
         }
 
-        private void UpdateWidgets(DownloadSnapshot snapshot)
+        private void Host_StatusMessageRaised(object? sender, Services.Host.HostStatusMessageEventArgs e)
         {
-            try
+            InfoBarSeverity severity = e.Severity switch
             {
-                var widgetSnapshot = WidgetSnapshot.FromTasks(
-                    Tasks, snapshot.DownloadSpeed, snapshot.UploadSpeed, _aria2EngineHost.IsRunning);
-                string stateKey = BuildWidgetStateKey(widgetSnapshot);
-                if (string.Equals(stateKey, _lastWidgetStateKey, StringComparison.Ordinal))
-                {
-                    return;
-                }
-
-                _lastWidgetStateKey = stateKey;
-                _ = _widgetSnapshotStore.SaveAsync(widgetSnapshot);
-                (_widgetUpdateService ??= new WidgetUpdateService()).UpdateAll(widgetSnapshot);
-            }
-            catch
-            {
-                // Widget updates are best-effort; failures here should not surface as RPC errors.
-            }
-        }
-
-        private static string BuildWidgetStateKey(WidgetSnapshot snapshot)
-        {
-            StringBuilder sb = new(128);
-            sb.Append(snapshot.EngineRunning ? '1' : '0').Append('|')
-              .Append(snapshot.DownloadSpeed).Append('|')
-              .Append(snapshot.UploadSpeed).Append('|')
-              .Append(snapshot.ActiveCount).Append('|')
-              .Append(snapshot.WaitingCount).Append('|')
-              .Append(snapshot.PausedCount).Append('|')
-              .Append(snapshot.CompletedCount).Append('|')
-              .Append(snapshot.ErrorCount);
-            foreach (WidgetTaskSummary task in snapshot.Tasks)
-            {
-                sb.Append(';').Append(task.Gid)
-                  .Append(':').Append(task.Status)
-                  .Append(':').Append(task.CompletedLength)
-                  .Append(':').Append(task.TotalLength)
-                  .Append(':').Append(task.DownloadSpeed);
-            }
-
-            return sb.ToString();
+                1 => InfoBarSeverity.Success,
+                2 => InfoBarSeverity.Warning,
+                3 => InfoBarSeverity.Error,
+                _ => InfoBarSeverity.Informational
+            };
+            ShowMessage(e.Message, severity, e.TechnicalDetails);
         }
 
         private void TaskDetailsButton_Click(object sender, RoutedEventArgs e)
@@ -459,9 +316,9 @@ namespace OmniDown
         private void HideToTray()
         {
             _isHiddenToTray = true;
+            _host.IsMainWindowVisible = false;
             _taskbarProgress.Clear();
             WindowVisibilityService.Hide(_windowHandle);
-            UpdateRefreshTimerInterval();
             ScheduleTrayMemoryTrim();
         }
 
@@ -470,8 +327,8 @@ namespace OmniDown
             CancelTrayMemoryTrim();
             bool wasHidden = _isHiddenToTray;
             _isHiddenToTray = false;
+            _host.IsMainWindowVisible = true;
             WindowVisibilityService.ShowAndActivate(_windowHandle);
-            UpdateRefreshTimerInterval();
             if (wasHidden)
             {
                 ApplyTaskFilter(_currentTaskFilter);
@@ -532,7 +389,7 @@ namespace OmniDown
             }
         }
 
-        private void RequestExit()
+        internal void RequestExit()
         {
             _isExitRequested = true;
             Close();
@@ -578,56 +435,7 @@ namespace OmniDown
 
         private async Task PrepareDownloadsForShutdownAsync()
         {
-            if (_isShutdownPrepared)
-            {
-                return;
-            }
-
-            _isShutdownPrepared = true;
-
-            if (_aria2EngineHost.IsRunning)
-            {
-                try
-                {
-                    await RefreshDownloadsAsync();
-
-                    if (_settingsPageViewModel.GeneralSettings.PauseActiveOnExit)
-                    {
-                        DownloadTask[] activeTasks = Tasks.Where(IsActiveTransferTask).ToArray();
-                        if (activeTasks.Length > 0)
-                        {
-                            await _downloadCoordinator.PauseAsync(activeTasks);
-                            await ConfirmOperationAsync(activeTasks);
-                        }
-                    }
-                }
-                catch
-                {
-                    // Pause-on-exit is best-effort; shutdown should not be blocked by a stale RPC connection.
-                }
-            }
-
-            if (_settingsPageViewModel.GeneralSettings.AutoClearCompletedOnExit)
-            {
-                AppLogger.Info("Shutdown", "AutoClearCompletedOnExit enabled, clearing completed tasks");
-                try
-                {
-                    int cleared = await _downloadCoordinator.ClearCompletedAsync(deleteFiles: false);
-                    AppLogger.Info("Shutdown", $"ClearCompletedAsync removed {cleared} tasks from memory");
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Warning("Shutdown", $"ClearCompletedAsync failed: {ex.Message}");
-                }
-
-                // Safety net: directly purge completed entries from tasks.json on disk,
-                // in case SaveTaskCache inside ClearCompletedAsync failed silently.
-                _downloadCoordinator.PurgeCompletedTasksFromCacheFile();
-            }
-
-            ApplyTaskFilter(_currentTaskFilter);
-            UpdateDashboard();
-            UpdateSelectionCommands();
+            await _host.PrepareDownloadsForShutdownAsync();
         }
 
         private async Task<bool?> AskCloseBehaviorAsync()
@@ -697,70 +505,9 @@ namespace OmniDown
             _taskbarProgress.SetProgress(progress);
         }
 
-        private async void TryAutoShutdownWhenDownloadsComplete()
-        {
-            if (!_settingsPageViewModel.GeneralSettings.AutoShutdownWhenComplete || _hasTriggeredAutoShutdown)
-            {
-                return;
-            }
-
-            bool hasCompletedTask = Tasks.Any(IsCompletedTask);
-            bool hasRunningTask = Tasks.Any(IsActiveTransferTask);
-            if (hasRunningTask)
-            {
-                _hasSeenActiveDownloadsForAutoShutdown = true;
-                return;
-            }
-
-            if (!hasCompletedTask || !_hasSeenActiveDownloadsForAutoShutdown)
-            {
-                return;
-            }
-
-            _hasTriggeredAutoShutdown = true;
-            _isShutdownPrepared = true;
-            try
-            {
-                if (_settingsPageViewModel.GeneralSettings.AutoClearCompletedOnExit)
-                {
-                    await _downloadCoordinator.ClearCompletedAsync(deleteFiles: false);
-                }
-
-                await SaveAriaSessionIfRunningAsync();
-            }
-            catch
-            {
-                // Best-effort cleanup before shutdown.
-            }
-
-            try
-            {
-                SystemShutdownService.ShutdownNow();
-            }
-            catch (Exception ex)
-            {
-                ShowUserError(UserErrorContext.AutoShutdown, ex, InfoBarSeverity.Warning);
-            }
-        }
-
         private void UpdateSystemSleepOverride()
         {
-            bool shouldStayAwake = _settingsPageViewModel.GeneralSettings.PreventSleepWhileDownloading &&
-                Tasks.Any(task => task.Status.Contains("download", StringComparison.OrdinalIgnoreCase));
-
-            if (shouldStayAwake)
-            {
-                SystemSleepOverrideService.KeepSystemAwake();
-            }
-            else
-            {
-                ReleaseSystemSleepOverride();
-            }
-        }
-
-        private static void ReleaseSystemSleepOverride()
-        {
-            SystemSleepOverrideService.Release();
+            _host.UpdateSystemSleepOverride();
         }
 
         private void UpdateGlobalSpeedLimitText()
@@ -1142,72 +889,9 @@ namespace OmniDown
                 : fallback;
         }
 
-        private void RecordObservedTaskStatuses()
-        {
-            foreach (DownloadTask task in Tasks.Where(task => !string.IsNullOrWhiteSpace(task.Gid)))
-            {
-                _observedTaskStatuses[task.Gid] = task.Status;
-                _observedTaskDownloadCompletions[task.Gid] = IsTaskDownloadContentCompleted(task);
-            }
-        }
-
-        private void ShowTaskStatusNotifications()
-        {
-            HashSet<string> currentGids = new(StringComparer.OrdinalIgnoreCase);
-
-            foreach (DownloadTask task in Tasks.Where(task => !string.IsNullOrWhiteSpace(task.Gid)))
-            {
-                currentGids.Add(task.Gid);
-                if (_observedTaskStatuses.TryGetValue(task.Gid, out string? previousStatus))
-                {
-                    bool wasDownloadContentCompleted =
-                        _observedTaskDownloadCompletions.TryGetValue(task.Gid, out bool observedDownloadContentCompleted) &&
-                        observedDownloadContentCompleted;
-                    bool isDownloadContentCompleted = IsTaskDownloadContentCompleted(task);
-                    if (!wasDownloadContentCompleted && isDownloadContentCompleted)
-                    {
-                        if (IsAutoDownloadedMetadataTask(task))
-                        {
-                            ShowTaskAddedNotification(task);
-                        }
-                        else
-                        {
-                            ShowDownloadCompletedNotification(task);
-                        }
-                    }
-
-                    if (!IsCompletedTaskStatus(previousStatus) &&
-                        IsCompletedTask(task) &&
-                        ShouldShowTaskCompletedAfterSeedingNotification(task))
-                    {
-                        ShowTaskCompletedNotification(task);
-                    }
-                    else if (!IsErrorTaskStatus(previousStatus) && IsErrorTaskStatus(task.Status))
-                    {
-                        AppLogger.Warning(
-                            "DownloadTask",
-                            $"failed gid={task.Gid} errorCode={task.ErrorCode} message={task.ErrorMessage}");
-                        ShowDownloadFailedNotification(task);
-                    }
-                }
-
-                _observedTaskStatuses[task.Gid] = task.Status;
-                _observedTaskDownloadCompletions[task.Gid] = IsTaskDownloadContentCompleted(task);
-            }
-
-            foreach (string staleGid in _observedTaskStatuses.Keys.Except(currentGids, StringComparer.OrdinalIgnoreCase).ToArray())
-            {
-                _observedTaskStatuses.Remove(staleGid);
-                _observedTaskDownloadCompletions.Remove(staleGid);
-            }
-        }
-
         private void ShowTaskAddedNotification(DownloadTask task)
         {
-            if (_settingsPageViewModel.GeneralSettings.SystemNotificationsEnabled && _settingsPageViewModel.GeneralSettings.DownloadStartNotificationsEnabled)
-            {
-                _notifications.ShowTaskAdded(task);
-            }
+            _host.ShowTaskAddedNotification(task);
         }
 
         private void ShowDownloadCompletedNotification(DownloadTask task)

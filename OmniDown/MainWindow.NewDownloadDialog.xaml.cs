@@ -157,7 +157,7 @@ namespace OmniDown
                         DownloadTask? mediaTask = Tasks.FirstOrDefault(task => task.Gid == mediaGid);
                         if (mediaTask is not null)
                         {
-                            _observedTaskStatuses[mediaGid] = mediaTask.Status;
+                            _host.RecordObservedTaskStatus(mediaTask);
                             addedTasks.Add(mediaTask);
                             ShowTaskAddedNotification(mediaTask);
                         }
@@ -175,7 +175,7 @@ namespace OmniDown
                             request.SaveDirectory,
                             request.SplitCount,
                             aria2Selection);
-                        _observedTaskStatuses[task.Gid] = task.Status;
+                        _host.RecordObservedTaskStatus(task);
                         addedTasks.Add(task);
                         ShowTaskAddedNotification(task);
                     }
@@ -189,7 +189,7 @@ namespace OmniDown
                                 sourceUri, request.RequestedName, request.SaveDirectory, request.SplitCount,
                                 requestOptions: sourceOptions);
 
-                            _observedTaskStatuses[task.Gid] = task.Status;
+                            _host.RecordObservedTaskStatus(task);
                             addedTasks.Add(task);
                             ShowTaskAddedNotification(task);
                         }

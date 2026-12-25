@@ -51,6 +51,35 @@
         </local:SettingCardControl>
 
         <local:SettingCardControl
+            x:Name="SilentStartOnBootSettingCard"
+            x:Uid="SilentStartOnBootSettingCard"
+            Description="开机自启时直接驻留系统托盘，不弹出主窗口。"
+            Header="开机自启时静默到托盘"
+            IconGlyph="&#xE921;">
+            <local:SettingCardControl.ActionContent>
+                <StackPanel
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="SilentStartOnBootStateText"
+                        VerticalAlignment="Center"
+                        Text="关" />
+                    <ToggleSwitch
+                        x:Name="SilentStartOnBootToggleSwitch"
+                        Width="48"
+                        MinWidth="0"
+                        Padding="0"
+                        OffContent=""
+                        OnContent=""
+                        AutomationProperties.AutomationId="SilentStartOnBootToggleSwitch"
+                        Toggled="SettingToggleSwitch_Toggled" />
+                </StackPanel>
+            </local:SettingCardControl.ActionContent>
+        </local:SettingCardControl>
+
+        <local:SettingCardControl
             x:Name="RestoreWindowSettingCard"
             x:Uid="RestoreWindowSettingCard"
             Description="记住上次大小和位置。"
