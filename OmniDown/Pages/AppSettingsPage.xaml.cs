@@ -26,6 +26,7 @@ public sealed partial class AppSettingsPage : Page
     public event EventHandler? NavigationStateChanged;
     internal event EventHandler<string>? SectionLeaving;
     internal event EventHandler<string>? SectionCreated;
+    internal Func<Task<bool>>? ConfirmLeaveSectionAsync { get; set; }
     internal event RoutedEventHandler? OpenSettingsJsonRequested;
     internal event RoutedEventHandler? SaveSettingsRequested;
     internal event RoutedEventHandler? DiscardSettingsRequested;
@@ -100,7 +101,7 @@ public sealed partial class AppSettingsPage : Page
 
         if (string.IsNullOrWhiteSpace(tag) || tag == "Home")
         {
-            NavigateToHome(new EntranceNavigationTransitionInfo());
+            NavigateToHome(new SuppressNavigationTransitionInfo());
             return;
         }
 
@@ -141,6 +142,19 @@ public sealed partial class AppSettingsPage : Page
         if (string.IsNullOrWhiteSpace(tag) || tag == _currentSection)
         {
             return;
+        }
+
+        _ = NavigateToSectionWithConfirmAsync(tag);
+    }
+
+    private async Task NavigateToSectionWithConfirmAsync(string tag)
+    {
+        if (!string.IsNullOrEmpty(_currentSection) && ConfirmLeaveSectionAsync is not null)
+        {
+            if (!await ConfirmLeaveSectionAsync())
+            {
+                return;
+            }
         }
 
         NavigateToSection(tag);
@@ -390,7 +404,7 @@ public sealed partial class AppSettingsPage : Page
     private static string GetSectionDisplayName(string section) => section switch
     {
         "General" => Strings.Get("GeneralSettingsTitle.Text"),
-        "Download" => Strings.Get("DownloadSettingsTitle.Text"),
+        "Download" => Strings.Get("DownloadSettingsHomeCard.Header"),
         "BitTorrent" => Strings.Get("BitTorrentSettingsTitle.Text"),
         "Ed2k" => Strings.Get("Ed2kSettingsTitle.Text"),
         "Network" => Strings.Get("NetworkSettingsTitle.Text"),
@@ -414,20 +428,19 @@ public sealed partial class AppSettingsPage : Page
     {
         SaveSettingsButton.IsEnabled = hasPendingChanges;
         DiscardSettingsButton.IsEnabled = hasPendingChanges;
+        SaveSettingsButton.Style = hasPendingChanges
+            ? Application.Current.Resources["AccentButtonStyle"] as Style
+            : Application.Current.Resources["DefaultButtonStyle"] as Style;
         SaveSettingsButton.Content = Strings.Get(requiresRestart
             ? "SettingsSaveRestartTeachingTipActionButtonContent"
             : "SettingsFooterSaveButton.Content");
-        SettingsFooterStatusText.Text = requiresRestart
-            ? Strings.Get("SettingsSaveRestartTeachingTipSubtitle")
-            : Strings.Get("SettingsSaveTeachingTipSubtitle");
-        SettingsFooterStatusText.Visibility = hasPendingChanges ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SettingsBreadcrumb_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
         if (args.Index == 0 && CanGoBack)
         {
-            GoBack();
+            _ = GoBackAsync();
         }
     }
 
@@ -442,7 +455,17 @@ public sealed partial class AppSettingsPage : Page
 
     internal void GoBack()
     {
+        _ = GoBackAsync();
+    }
+
+    internal async Task GoBackAsync()
+    {
         if (string.IsNullOrWhiteSpace(_currentSection)) return;
+
+        if (ConfirmLeaveSectionAsync is not null && !await ConfirmLeaveSectionAsync())
+        {
+            return;
+        }
 
         NavigateToHome(new SlideNavigationTransitionInfo
         {
@@ -620,6 +643,10 @@ public sealed partial class AppSettingsPage : Page
     internal bool IsAutoStartEnabled =>
         _activePage is GeneralSettingsPage general && general.SectionContentControl is not null &&
         general.SectionContentControl.IsAutoStartEnabled;
+
+    internal bool IsCloseToTrayEnabled =>
+        _activePage is GeneralSettingsPage general && general.SectionContentControl is not null &&
+        general.SectionContentControl.IsCloseToTrayEnabled;
 
     internal ScrollViewer? SettingsContentScrollViewerControl { get; set; }
 

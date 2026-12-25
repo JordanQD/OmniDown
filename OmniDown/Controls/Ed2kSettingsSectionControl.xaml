@@ -20,7 +20,7 @@
 
         <!--  ED2K  -->
         <TextBlock
-            Margin="1,30,0,6"
+            Margin="1,12,0,6"
             Style="{StaticResource BodyStrongTextBlockStyle}"
             x:Uid="Ed2kBasicOptionsHeader"
             Text="ED2K" />

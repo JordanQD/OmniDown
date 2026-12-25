@@ -108,6 +108,7 @@ public sealed partial class GeneralSettingsSectionControl : UserControl
     }
 
     internal bool IsAutoStartEnabled => AutoStartToggleSwitch?.IsOn == true;
+    internal bool IsCloseToTrayEnabled => CloseToTrayToggleSwitch?.IsOn == true;
 
     private void SettingToggleSwitch_Toggled(object sender, RoutedEventArgs args)
     {

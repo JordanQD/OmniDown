@@ -734,6 +734,12 @@ namespace OmniDown
         {
             if (sender is FrameworkElement element)
             {
+                if (FindAncestor<UserControl>(element)?.DataContext is DownloadTask task &&
+                    !string.IsNullOrWhiteSpace(task.Gid))
+                {
+                    _hoveredTaskGids.Add(task.Gid);
+                }
+
                 UpdateTaskSelectionGlyphVisibility(element, true);
             }
         }
@@ -742,6 +748,12 @@ namespace OmniDown
         {
             if (sender is FrameworkElement element)
             {
+                if (FindAncestor<UserControl>(element)?.DataContext is DownloadTask task &&
+                    !string.IsNullOrWhiteSpace(task.Gid))
+                {
+                    _hoveredTaskGids.Remove(task.Gid);
+                }
+
                 UpdateTaskSelectionGlyphVisibility(element, false);
             }
         }
@@ -751,7 +763,8 @@ namespace OmniDown
             if (sender is UserControl userControl &&
                 userControl.DataContext is DownloadTask task)
             {
-                VisualStateManager.GoToState(userControl, task.IsSelected ? "ShowCheckbox" : "HideCheckbox", false);
+                bool showCheckbox = task.IsSelected || _hoveredTaskGids.Contains(task.Gid);
+                VisualStateManager.GoToState(userControl, showCheckbox ? "ShowCheckbox" : "HideCheckbox", false);
             }
         }
 

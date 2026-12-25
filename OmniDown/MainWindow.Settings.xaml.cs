@@ -177,6 +177,7 @@ namespace OmniDown
             page.NavigationStateChanged -= SettingsPage_NavigationStateChanged;
             page.SectionLeaving -= SettingsPage_SectionLeaving;
             page.SectionCreated -= SettingsPage_SectionCreated;
+            page.ConfirmLeaveSectionAsync = null;
             page.GeneralSettingChanged -= SettingsPage_GeneralSettingChanged;
             page.CloseBehaviorSettingChanged -= SettingsPage_CloseBehaviorSettingChanged;
             page.BrowseDownloadDirectoryRequested -= BrowseDownloadDirectoryButton_Click;
@@ -1035,6 +1036,7 @@ namespace OmniDown
             _appSettingsPage.NavigationStateChanged += SettingsPage_NavigationStateChanged;
             _appSettingsPage.SectionLeaving += SettingsPage_SectionLeaving;
             _appSettingsPage.SectionCreated += SettingsPage_SectionCreated;
+            _appSettingsPage.ConfirmLeaveSectionAsync = ConfirmUnsavedSettingsBeforeNavigateAsync;
             HookSettingsPageEvents();
         }
 
@@ -1107,14 +1109,13 @@ namespace OmniDown
                 return;
             }
 
-            UpdateGeneralSettingsFromUi();
             if (args.Kind == GeneralSettingChangeKind.Theme)
             {
-                ApplyThemeSetting(_settingsPageViewModel.GeneralSettings.Theme);
+                GeneralSettings preview = SettingsPage.GetGeneralSettings(_settingsPageViewModel.GeneralSettings);
+                ApplyThemeSetting(preview.Theme);
             }
 
-            SaveGeneralSettings();
-            ApplyGeneralSettingsSideEffects(args.Kind);
+            ShowSettingsSaveTeachingTip();
         }
 
         private void SetToggleSwitch(ToggleSwitch? toggleSwitch, bool isOn)
@@ -1134,8 +1135,7 @@ namespace OmniDown
                 return;
             }
 
-            _settingsPageViewModel.UpdateCloseBehavior(args.MinimizeToTrayOnClose);
-            SaveCloseBehaviorSettings();
+            ShowSettingsSaveTeachingTip();
         }
 
         private void ApplyThemeSetting(string theme)
@@ -1731,6 +1731,31 @@ namespace OmniDown
             _isSavingAriaSettings = true;
             try
             {
+                if (_appSettingsPage?.IsSectionLoaded("General") == true)
+                {
+                    GeneralSettings previousGeneral = _settingsPageViewModel.GeneralSettings;
+                    bool desiredAutoStart = SettingsPage.IsAutoStartEnabled;
+                    bool previousAutoStart = rollback.IsAutoStartEnabled;
+
+                    UpdateGeneralSettingsFromUi();
+                    ApplyThemeSetting(_settingsPageViewModel.GeneralSettings.Theme);
+                    SaveGeneralSettings();
+                    UpdateTaskbarProgressFromTasks();
+                    UpdateSystemSleepOverride();
+
+                    if (desiredAutoStart != previousAutoStart)
+                    {
+                        await SetAutoStartEnabledAsync(desiredAutoStart);
+                    }
+
+                    bool desiredCloseToTray = SettingsPage.IsCloseToTrayEnabled;
+                    if (rollback.CloseBehavior.MinimizeToTrayOnClose != desiredCloseToTray)
+                    {
+                        _settingsPageViewModel.UpdateCloseBehavior(desiredCloseToTray);
+                        SaveCloseBehaviorSettings();
+                    }
+                }
+
                 if (_appSettingsPage?.IsSectionLoaded("Network") == true && !SaveNetworkSettings())
                 {
                     SettingsPage.UpdateFooterSaveState(hasPendingChanges: true, requiresRestart: requiresRestart);
@@ -1821,9 +1846,68 @@ namespace OmniDown
             AriaRestartTeachingTip.IsOpen = false;
         }
 
+        private async Task<bool> ConfirmUnsavedSettingsBeforeNavigateAsync()
+        {
+            if (!HasPendingAriaSettingsChanges())
+            {
+                return true;
+            }
+
+            if (_isConfirmingUnsavedSettings)
+            {
+                return false;
+            }
+
+            _isConfirmingUnsavedSettings = true;
+            try
+            {
+                ContentDialog dialog = new()
+                {
+                    XamlRoot = Content.XamlRoot,
+                    Title = Strings.Get("UnsavedSettingsDialogTitle"),
+                    Content = Strings.Get("UnsavedSettingsDialogContent"),
+                    PrimaryButtonText = Strings.Get("UnsavedSettingsSaveButton"),
+                    SecondaryButtonText = Strings.Get("UnsavedSettingsDiscardButton"),
+                    CloseButtonText = Strings.Get("UnsavedSettingsCancelButton"),
+                    DefaultButton = ContentDialogButton.Primary
+                };
+
+                ContentDialogResult result = await dialog.ShowAsync();
+                if (result == ContentDialogResult.Primary)
+                {
+                    await SavePendingAriaSettingsAsync();
+                    return !HasPendingAriaSettingsChanges();
+                }
+
+                if (result == ContentDialogResult.Secondary)
+                {
+                    CancelPendingAriaSettingsChanges();
+                    return true;
+                }
+
+                return false;
+            }
+            finally
+            {
+                _isConfirmingUnsavedSettings = false;
+            }
+        }
+
         private AriaRelatedSettingsSnapshot CaptureCurrentAriaSettings()
         {
+            bool currentAutoStart = false;
+            try
+            {
+                currentAutoStart = _autoStartService.IsEnabled();
+            }
+            catch
+            {
+            }
+
             return new AriaRelatedSettingsSnapshot(
+                _settingsPageViewModel.GeneralSettings,
+                _settingsPageViewModel.CloseBehaviorSettings,
+                currentAutoStart,
                 _settingsPageViewModel.DownloadSettings,
                 _settingsPageViewModel.BitTorrentSettings,
                 _settingsPageViewModel.NetworkSettings,
@@ -1855,7 +1939,13 @@ namespace OmniDown
                 return false;
             }
 
-            return (_appSettingsPage?.IsSectionLoaded("Download") == true && GetDownloadSettingsFromUi() != _pendingAriaSettingsRollback.Download) ||
+            bool generalChanged = _appSettingsPage?.IsSectionLoaded("General") == true &&
+                (SettingsPage.GetGeneralSettings(_settingsPageViewModel.GeneralSettings) != _pendingAriaSettingsRollback.General ||
+                 SettingsPage.IsAutoStartEnabled != _pendingAriaSettingsRollback.IsAutoStartEnabled ||
+                 SettingsPage.IsCloseToTrayEnabled != (_pendingAriaSettingsRollback.CloseBehavior.MinimizeToTrayOnClose == true));
+
+            return generalChanged ||
+                (_appSettingsPage?.IsSectionLoaded("Download") == true && GetDownloadSettingsFromUi() != _pendingAriaSettingsRollback.Download) ||
                 (_appSettingsPage?.IsSectionLoaded("BitTorrent") == true && !BitTorrentSettingsEqual(GetBitTorrentSettingsFromUi(), _pendingAriaSettingsRollback.BitTorrent)) ||
                 (_appSettingsPage?.IsSectionLoaded("Network") == true && GetNetworkSettingsFromUi() != _pendingAriaSettingsRollback.Network) ||
                 (_appSettingsPage?.IsSectionLoaded("Ed2k") == true && (TryGetEd2kSettingsFromUi(showValidationError: false) ?? _settingsPageViewModel.Ed2kSettings) != _pendingAriaSettingsRollback.Ed2k) ||
@@ -1906,6 +1996,23 @@ namespace OmniDown
                     _settingsPageViewModel.SaveNetworkSettings(snapshot.Network);
                     _settingsPageViewModel.SaveEd2kSettings(snapshot.Ed2k);
                     _settingsPageViewModel.SaveAdvancedSettings(snapshot.Advanced);
+                }
+
+                if (_appSettingsPage?.IsSectionLoaded("General") == true)
+                {
+                    _isLoadingGeneralSettings = true;
+                    _isLoadingCloseBehaviorSettings = true;
+                    try
+                    {
+                        ApplyThemeSetting(snapshot.General.Theme);
+                        SettingsPage.ApplyGeneralSettings(snapshot.General, snapshot.IsAutoStartEnabled);
+                        SettingsPage.ApplyCloseBehaviorSettings(snapshot.CloseBehavior);
+                    }
+                    finally
+                    {
+                        _isLoadingGeneralSettings = false;
+                        _isLoadingCloseBehaviorSettings = false;
+                    }
                 }
 
                 if (_appSettingsPage?.IsSectionLoaded("Download") == true) ApplyDownloadSettingsToUi();

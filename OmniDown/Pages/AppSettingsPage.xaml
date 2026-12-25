@@ -44,26 +44,23 @@
             </Frame.ContentTransitions>
         </Frame>
 
-        <!--  Bottom command bar (matched to DownloadsPage status bar height & surface)  -->
+        <!--  Bottom command bar (matched to DownloadsPage status bar surface)  -->
         <Border
             x:Name="SettingsFooterBar"
             Grid.Row="2"
+            Canvas.ZIndex="1"
             Background="{ThemeResource RailNavigationViewDefaultPaneBackground}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0">
             <Grid
-                MinHeight="40"
+                MinHeight="48"
                 Padding="16,0,12,0"
                 ColumnDefinitions="Auto,*,Auto"
                 ColumnSpacing="12">
                 <Button
                     x:Name="OpenSettingsJsonButton"
                     Grid.Column="0"
-                    Height="28"
-                    Padding="8,0"
                     VerticalAlignment="Center"
-                    Background="Transparent"
-                    BorderThickness="0"
                     Click="OpenSettingsJsonButton_Click">
                     <StackPanel
                         Orientation="Horizontal"
@@ -75,19 +72,9 @@
                             x:Name="OpenSettingsJsonButtonText"
                             x:Uid="SettingsFooterOpenJsonText"
                             VerticalAlignment="Center"
-                            FontSize="13"
                             Text="打开 JSON 文件" />
                     </StackPanel>
                 </Button>
-
-                <TextBlock
-                    x:Name="SettingsFooterStatusText"
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    TextTrimming="CharacterEllipsis"
-                    Visibility="Collapsed" />
 
                 <StackPanel
                     Grid.Column="2"
@@ -97,21 +84,16 @@
                     <Button
                         x:Name="SaveSettingsButton"
                         x:Uid="SettingsFooterSaveButton"
-                        Height="28"
-                        Padding="12,0"
+                        VerticalAlignment="Center"
                         Click="SaveSettingsButton_Click"
                         Content="保存"
-                        FontSize="13"
-                        IsEnabled="False"
-                        Style="{StaticResource AccentButtonStyle}" />
+                        IsEnabled="False" />
                     <Button
                         x:Name="DiscardSettingsButton"
                         x:Uid="SettingsFooterDiscardButton"
-                        Height="28"
-                        Padding="12,0"
+                        VerticalAlignment="Center"
                         Click="DiscardSettingsButton_Click"
                         Content="放弃更改"
-                        FontSize="13"
                         IsEnabled="False" />
                 </StackPanel>
             </Grid>

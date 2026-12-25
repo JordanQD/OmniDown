@@ -834,4 +834,19 @@
   <data name="SilentStartOnBootSettingCard.Header" xml:space="preserve">
     <value>Start silently in tray on boot</value>
   </data>
+  <data name="UnsavedSettingsDialogTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="UnsavedSettingsDialogContent" xml:space="preserve">
+    <value>You have unsaved changes on this settings page. Do you want to save them before leaving?</value>
+  </data>
+  <data name="UnsavedSettingsSaveButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="UnsavedSettingsDiscardButton" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="UnsavedSettingsCancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

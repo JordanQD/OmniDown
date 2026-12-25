@@ -86,7 +86,10 @@
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
-            <Frame x:Name="ContentFrame" />
+            <Frame
+                x:Name="ContentFrame"
+                CacheSize="0"
+                IsNavigationStackEnabled="False" />
         </NavigationView>
     </Grid>
 </Window>

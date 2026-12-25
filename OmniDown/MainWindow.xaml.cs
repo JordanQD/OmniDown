@@ -38,6 +38,9 @@ namespace OmniDown
             TorrentMetadata Metadata);
 
         private sealed record AriaRelatedSettingsSnapshot(
+            GeneralSettings General,
+            CloseBehaviorSettings CloseBehavior,
+            bool IsAutoStartEnabled,
             DownloadSettings Download,
             BitTorrentSettings BitTorrent,
             NetworkSettings Network,
@@ -102,6 +105,9 @@ namespace OmniDown
         private AriaRelatedSettingsSnapshot? _pendingAriaSettingsRollback;
         private AriaRelatedSettingsSnapshot? _restartAriaSettingsRollback;
         private bool _isSavingAriaSettings;
+        private bool _isConfirmingUnsavedSettings;
+        private bool _isRevertingNavigationSelection;
+        private readonly HashSet<string> _hoveredTaskGids = new(StringComparer.OrdinalIgnoreCase);
         private bool _isUpdatingDownloadFilterTokens;
         private bool _statusToastActionRestartsAria;
         private bool _isHiding;
@@ -133,7 +139,10 @@ namespace OmniDown
             WireMainPageEvents();
             _downloadsPage.TasksListView.ItemsSource = _visibleTasks;
             _downloadsPage.NotificationHistoryListView.ItemsSource = _statusMessages;
-            ContentFrame.Content = _downloadsPage;
+            ContentFrame.Navigate(
+                typeof(SettingsNavigationHostPage),
+                _downloadsPage,
+                new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
             WinUIGallery.App.MainWindow.NavigationView = RootNavigation;
             _downloadsViewModel.AllTasks.Clear();
             SetTaskListLoading(true);

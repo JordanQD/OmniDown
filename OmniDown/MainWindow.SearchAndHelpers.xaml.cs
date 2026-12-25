@@ -679,7 +679,7 @@ namespace OmniDown
             if (TasksListView.ContainerFromItem(task) is ListViewItem itemContainer &&
                 FindDescendant<UserControl>(itemContainer) is UserControl userControl)
             {
-                VisualStateManager.GoToState(userControl, task.IsSelected ? "ShowCheckbox" : "HideCheckbox", true);
+                VisualStateManager.GoToState(userControl, task.IsSelected || _hoveredTaskGids.Contains(task.Gid) ? "ShowCheckbox" : "HideCheckbox", true);
             }
         }
 

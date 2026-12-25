@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using OmniDown.Models;
 using OmniDown.Pages;
 using OmniDown.Services.Engine;
@@ -218,6 +219,11 @@ namespace OmniDown
 
         private void RootNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
         {
+            if (_isRevertingNavigationSelection)
+            {
+                return;
+            }
+
             string tag = GetNavigationTag(args);
             NavigateTo(tag);
         }
@@ -238,14 +244,31 @@ namespace OmniDown
             bool wasSettings = _currentTaskFilter == "Settings";
             bool isSettings = tag == "Settings";
 
+            if (wasSettings && HasPendingAriaSettingsChanges() &&
+                (!isSettings || (_appSettingsPage?.CanGoBack == true)))
+            {
+                if (_isConfirmingUnsavedSettings)
+                {
+                    return;
+                }
+
+                _ = NavigateAfterUnsavedSettingsCheckAsync(tag);
+                return;
+            }
+
             _currentTaskFilter = tag;
 
             if (isSettings)
             {
                 EnsureSettingsPageInitialized();
-
-                ContentFrame.Content = _appSettingsPage;
                 _appSettingsPage!.NavigateTo("Home");
+                if (!wasSettings)
+                {
+                    ContentFrame.Navigate(
+                        typeof(SettingsNavigationHostPage),
+                        _appSettingsPage,
+                        new EntranceNavigationTransitionInfo());
+                }
                 RootNavigation.SelectedItem = SettingsNavItem;
                 ClearTitleSearchBox();
                 UpdateSearchPlaceholder();
@@ -262,10 +285,17 @@ namespace OmniDown
                 _downloadsPage.NotificationHistoryListView.ItemsSource = _statusMessages;
             }
 
-            ContentFrame.Content = _downloadsPage;
             if (wasSettings)
             {
+                ContentFrame.Navigate(
+                    typeof(SettingsNavigationHostPage),
+                    _downloadsPage,
+                    new EntranceNavigationTransitionInfo());
                 ReleaseSettingsPage();
+            }
+            else if (ContentFrame.Content is null)
+            {
+                ContentFrame.Content = _downloadsPage;
             }
 
             UpdateTitleBarBackButton();
@@ -277,6 +307,27 @@ namespace OmniDown
             UpdateDashboard();
             UpdateFilterAppliedIndicator();
             ApplySettingsFilter();
+        }
+
+        private async Task NavigateAfterUnsavedSettingsCheckAsync(string tag)
+        {
+            bool canLeave = await ConfirmUnsavedSettingsBeforeNavigateAsync();
+            if (!canLeave)
+            {
+                _isRevertingNavigationSelection = true;
+                try
+                {
+                    RootNavigation.SelectedItem = SettingsNavItem;
+                }
+                finally
+                {
+                    _isRevertingNavigationSelection = false;
+                }
+
+                return;
+            }
+
+            NavigateTo(tag);
         }
 
         private void TaskFilterButton_Click(object sender, RoutedEventArgs e)
