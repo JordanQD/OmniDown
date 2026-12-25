@@ -22,7 +22,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(UapAppxPackageBuildMode)' == 'SideloadOnly'">
-    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == '' and '$(PackageCertificateKeyFile)' == ''">F22251E008DFF6CDBC87A826CCB806E2708379AE</PackageCertificateThumbprint>
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == '' and '$(PackageCertificateKeyFile)' == ''">85ED171C2C9371C9E8A40B32FF616B3F62F74ACF</PackageCertificateThumbprint>
     <AppxPackageSigningEnabled Condition="'$(AppxPackageSigningEnabled)' == ''">true</AppxPackageSigningEnabled>
     <GenerateTemporaryStoreCertificate>false</GenerateTemporaryStoreCertificate>
   </PropertyGroup>
@@ -74,10 +74,19 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-    <!-- Local developer engines stay untracked and are copied only for Debug/F5 builds. -->
-    <Content Include="Engines\aria2\**\*.exe" Condition="'$(Configuration)' == 'Debug'">
+    <Content Include="Engines\aria2\COPYING">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <!-- Local developer engines stay untracked and are copied for Debug builds,
+         or for Release builds when BundleAria2Next=true (release packaging). -->
+    <Content Include="Engines\aria2\**\*.exe" Condition="'$(Configuration)' == 'Debug' or '$(BundleAria2Next)' == 'true'">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
 

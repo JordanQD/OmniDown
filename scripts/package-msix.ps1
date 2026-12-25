@@ -8,6 +8,7 @@ param(
     [string]$CertPassword = "password",
     [switch]$GenerateCert,
     [switch]$Unsigned,
+    [switch]$BundleAria2Next,
     [string]$OutputDir = ""
 )
 
@@ -21,7 +22,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDir)) {
 $OutputDir = (New-Item -ItemType Directory -Force -Path $OutputDir).FullName
 
 $publisher = "CN=Jordan_QD"
-$thumbprint = "F22251E008DFF6CDBC87A826CCB806E2708379AE"
+$thumbprint = "85ED171C2C9371C9E8A40B32FF616B3F62F74ACF"
 $skipSigning = $Unsigned
 $useSharedCertificate = -not ($skipSigning -or $GenerateCert -or $CertPath)
 if ($useSharedCertificate) {
@@ -41,7 +42,7 @@ if ($useSharedCertificate) {
 
 [xml]$manifest = Get-Content -Raw -LiteralPath $manifestPath
 $version = $manifest.Package.Identity.Version
-$signatureLabel = if ($useSharedCertificate) { "Jordan_QD" } elseif ($skipSigning) { "unsigned" } else { "custom" }
+$signatureLabel = if ($useSharedCertificate) { "Jordan_QD" } elseif ($skipSigning) { "unsigned" } else { "Jordan_QD" }
 $outputMsix = Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}_{3}.msix" -f $version, $Configuration, $Architecture, $signatureLabel)
 $buildArgs = @(
     "build", $projectPath, "-c", $Configuration, "--nologo", "-v:minimal",
@@ -54,6 +55,9 @@ $buildArgs = @(
     "-p:AppxPackageOutput=$outputMsix",
     "-p:GenerateTemporaryStoreCertificate=false"
 )
+if ($BundleAria2Next) {
+    $buildArgs += "-p:BundleAria2Next=true"
+}
 $originalPassword = $env:PackageCertificatePassword
 try {
     if ($skipSigning) {
