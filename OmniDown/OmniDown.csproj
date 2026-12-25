@@ -84,7 +84,7 @@
     </Content>
     <!-- Local developer engines stay untracked and are copied for Debug builds,
          or for Release builds when BundleAria2Next=true (release packaging). -->
-    <Content Include="Engines\aria2\**\*.exe" Condition="'$(Configuration)' == 'Debug' or '$(BundleAria2Next)' == 'true'">
+    <Content Include="Engines\aria2\$(RuntimeIdentifier)\*.exe" Condition="'$(Configuration)' == 'Debug' or '$(BundleAria2Next)' == 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

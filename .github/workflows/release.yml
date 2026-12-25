@@ -14,11 +14,22 @@ on:
 permissions:
   contents: write
 
+env:
+  ARIA2_NEXT_VERSION: ${{ github.event.inputs.aria2_next_version || '3.1.5' }}
+
 jobs:
-  release-x64:
+  build:
     runs-on: windows-latest
-    env:
-      ARIA2_NEXT_VERSION: ${{ github.event.inputs.aria2_next_version || '3.1.5' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            rid: win-x64
+            engine_pattern: windows-x86_64
+          - arch: arm64
+            rid: win-arm64
+            engine_pattern: windows-arm64
 
     steps:
       - name: Checkout repository
@@ -29,21 +40,20 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Download aria2-next binary and corresponding GPLv2 source archive
+      - name: Download aria2-next binary (${{ matrix.arch }})
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ver = $env:ARIA2_NEXT_VERSION
           $tag = "v$ver"
-          $engineDir = "OmniDown/Engines/aria2/win-x64"
+          $engineDir = "OmniDown/Engines/aria2/${{ matrix.rid }}"
           $outDir = "artifacts/packages"
           New-Item -ItemType Directory -Force -Path $engineDir, $outDir | Out-Null
 
-          # Resolve the Windows x86_64 release asset from AnInsomniacy/aria2-next
           $release = Invoke-RestMethod -Uri "https://api.github.com/repos/AnInsomniacy/aria2-next/releases/tags/$tag" -Headers @{ 'User-Agent' = 'OmniDown-Release-CI' }
-          $asset = $release.assets | Where-Object { $_.name -match 'windows-x86_64' } | Select-Object -First 1
+          $asset = $release.assets | Where-Object { $_.name -match '${{ matrix.engine_pattern }}' } | Select-Object -First 1
           if (-not $asset) {
-            throw "Could not find windows-x86_64 asset in AnInsomniacy/aria2-next $tag."
+            throw "Could not find ${{ matrix.engine_pattern }} asset in AnInsomniacy/aria2-next $tag."
           }
 
           $downloadFile = Join-Path $env:RUNNER_TEMP $asset.name
@@ -62,13 +72,9 @@ jobs:
           } else {
             throw "Unsupported aria2-next asset format: $($asset.name)"
           }
+          Write-Host "Bundled engine (${{ matrix.arch }}): $((Get-Item $targetExe).Length) bytes"
 
-          # Download corresponding GPLv2 source archive for release attachment
-          $srcArchive = Join-Path $outDir "aria2-next-$tag-src.tar.gz"
-          Invoke-WebRequest -Uri "https://github.com/AnInsomniacy/aria2-next/archive/refs/tags/$tag.tar.gz" -OutFile $srcArchive -UseBasicParsing
-          Write-Host "Bundled engine: $((Get-Item $targetExe).Length) bytes | Source archive: $((Get-Item $srcArchive).Length) bytes"
-
-      - name: Prepare signing certificate and export public .cer
+      - name: Prepare signing certificate
         shell: pwsh
         env:
           PFX_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
@@ -81,15 +87,15 @@ jobs:
           $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:PFX_B64.Trim()))
 
-          $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-            $pfxPath,
-            $env:PFX_PASS,
-            [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
-          $cerPath = "artifacts/packages/Jordan_QD.cer"
-          [System.IO.File]::WriteAllBytes($cerPath, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
-          Write-Host "Prepared certificate: Subject=$($cert.Subject) Thumbprint=$($cert.Thumbprint) NotAfter=$($cert.NotAfter)"
+          if ('${{ matrix.arch }}' -eq 'x64') {
+            $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+              $pfxPath,
+              $env:PFX_PASS,
+              [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+            [System.IO.File]::WriteAllBytes("artifacts/packages/Jordan_QD.cer", $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+          }
 
-      - name: Build and sign x64 MSIX (with bundled aria2-next)
+      - name: Build and sign ${{ matrix.arch }} MSIX
         shell: pwsh
         env:
           PFX_PASS: ${{ secrets.SIGNING_CERT_PASSWORD }}
@@ -98,23 +104,10 @@ jobs:
           $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           pwsh -NoProfile -File scripts/package-msix.ps1 `
             -Configuration Release `
-            -Architecture x64 `
+            -Architecture ${{ matrix.arch }} `
             -CertPath $pfxPath `
             -CertPassword $env:PFX_PASS `
             -BundleAria2Next
-
-      - name: Generate SHA256SUMS.txt
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $outDir = "artifacts/packages"
-          $files = Get-ChildItem -Path $outDir -File | Where-Object { $_.Extension -in @('.msix', '.cer', '.gz') } | Sort-Object Name
-          $lines = foreach ($f in $files) {
-            $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
-            "$hash  $($f.Name)"
-          }
-          $lines | Set-Content -LiteralPath (Join-Path $outDir "SHA256SUMS.txt") -Encoding utf8
-          Get-Content -LiteralPath (Join-Path $outDir "SHA256SUMS.txt")
 
       - name: Cleanup temporary signing certificate
         if: always()
@@ -123,6 +116,45 @@ jobs:
           $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
           if (Test-Path -LiteralPath $pfxPath) { Remove-Item -LiteralPath $pfxPath -Force }
 
+      - name: Upload ${{ matrix.arch }} package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-${{ matrix.arch }}
+          path: |
+            artifacts/packages/*.msix
+            artifacts/packages/Jordan_QD.cer
+
+  release:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Download x64 and ARM64 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Download corresponding aria2-next GPLv2 source archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$($env:ARIA2_NEXT_VERSION)"
+          $srcArchive = "release-assets/aria2-next-$tag-src.tar.gz"
+          Invoke-WebRequest -Uri "https://github.com/AnInsomniacy/aria2-next/archive/refs/tags/$tag.tar.gz" -OutFile $srcArchive -UseBasicParsing
+          Write-Host "Source archive: $((Get-Item $srcArchive).Length) bytes"
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem -Path "release-assets" -File | Where-Object { $_.Extension -in @('.msix', '.cer', '.gz') } | Sort-Object Name
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+            "$hash  $($f.Name)"
+          }
+          $lines | Set-Content -LiteralPath "release-assets/SHA256SUMS.txt" -Encoding utf8
+          Get-Content -LiteralPath "release-assets/SHA256SUMS.txt"
+
       - name: Create Draft GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -130,7 +162,7 @@ jobs:
           draft: true
           generate_release_notes: true
           files: |
-            artifacts/packages/*.msix
-            artifacts/packages/Jordan_QD.cer
-            artifacts/packages/aria2-next-*-src.tar.gz
-            artifacts/packages/SHA256SUMS.txt
+            release-assets/*.msix
+            release-assets/Jordan_QD.cer
+            release-assets/aria2-next-*-src.tar.gz
+            release-assets/SHA256SUMS.txt

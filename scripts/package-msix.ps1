@@ -44,9 +44,10 @@ if ($useSharedCertificate) {
 $version = $manifest.Package.Identity.Version
 $signatureLabel = if ($useSharedCertificate) { "Jordan_QD" } elseif ($skipSigning) { "unsigned" } else { "Jordan_QD" }
 $outputMsix = Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}_{3}.msix" -f $version, $Configuration, $Architecture, $signatureLabel)
+$platform = if ($Architecture -eq "arm64") { "ARM64" } else { $Architecture }
 $buildArgs = @(
     "build", $projectPath, "-c", $Configuration, "--nologo", "-v:minimal",
-    "-p:Platform=$Architecture",
+    "-p:Platform=$platform",
     "-p:UseProductionPackageIdentity=true",
     "-p:GenerateAppxPackageOnBuild=true",
     "-p:UapAppxPackageBuildMode=SideloadOnly",
