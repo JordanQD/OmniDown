@@ -8,6 +8,56 @@
         Margin="0,8,0,36"
         Spacing="4">
         <controls:SettingsExpander
+            x:Name="UpdateExpander">
+            <controls:SettingsExpander.HeaderIcon>
+                <FontIcon Glyph="&#xE895;" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Description>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <HyperlinkButton
+                        x:Name="ReleaseNotesLink"
+                        Padding="0"
+                        NavigateUri="https://github.com/JordanQD/OmniDown/releases" />
+                    <TextBlock
+                        x:Name="UpdateStatusText"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </controls:SettingsExpander.Description>
+            <Button
+                x:Name="CheckUpdatesButton"
+                AutomationProperties.AutomationId="SettingsCheckUpdates"
+                Style="{StaticResource AccentButtonStyle}"
+                Click="CheckUpdatesButton_Click" />
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard ContentAlignment="Left">
+                    <CheckBox
+                        x:Name="AutoDownloadUpdatesCheck"
+                        AutomationProperties.AutomationId="SettingsAutoDownloadUpdates"
+                        Checked="UpdatePreference_Changed"
+                        Unchecked="UpdatePreference_Changed">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="AutoDownloadUpdatesTitle" />
+                            <TextBlock
+                                x:Name="AutoDownloadUpdatesSubtitle"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                    </CheckBox>
+                </controls:SettingsCard>
+                <controls:SettingsCard ContentAlignment="Left">
+                    <CheckBox
+                        x:Name="ShowUpdateNotificationsCheck"
+                        AutomationProperties.AutomationId="SettingsShowUpdateNotifications"
+                        Checked="UpdatePreference_Changed"
+                        Unchecked="UpdatePreference_Changed" />
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander
             x:Name="AboutAppCard"
             x:Uid="AboutAppCard"
             Margin="0,0,0,36"

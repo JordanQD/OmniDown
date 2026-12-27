@@ -15,6 +15,7 @@ using OmniDown.Services.Rpc;
 using OmniDown.Services.Settings;
 using OmniDown.Services.Shell;
 using OmniDown.Services.Storage;
+using OmniDown.Services.Updating;
 using OmniDown.Services.Widgets;
 using OmniDown.Pages;
 using OmniDown.ViewModels;
@@ -110,6 +111,7 @@ namespace OmniDown
         private readonly HashSet<string> _hoveredTaskGids = new(StringComparer.OrdinalIgnoreCase);
         private bool _isUpdatingDownloadFilterTokens;
         private bool _statusToastActionRestartsAria;
+        private Action? _statusToastCustomAction;
         private bool _isHiding;
         private bool _isHiddenToTray;
         private CancellationTokenSource? _trayMemoryTrimCts;
@@ -190,6 +192,11 @@ namespace OmniDown
             ApplyToolbarTooltips();
             AppLogger.Info("App", "MainWindow initialized");
             _ = CheckEngineUpdateAsync();
+            AppUpdateCoordinator.StartBackgroundUpdateCheck(
+                DispatcherQueue,
+                Strings.Get,
+                (msg, actionLabel, onAction) => ShowActionableToast(msg, actionLabel, onAction),
+                NavigateToAboutSettings);
         }
 
         private async Task CheckEngineUpdateAsync(bool isManual = false)

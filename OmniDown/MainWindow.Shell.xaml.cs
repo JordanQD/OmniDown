@@ -214,6 +214,12 @@ namespace OmniDown
             NavigateTo("Settings");
         }
 
+        internal void NavigateToAboutSettings()
+        {
+            NavigateTo("Settings");
+            _appSettingsPage?.NavigateTo("About");
+        }
+
         private void UpdateTrayIconLabels()
         {
             _host.UpdateTrayLabels();

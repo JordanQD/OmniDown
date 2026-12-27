@@ -1,14 +1,15 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("Release")]
+    [ValidateSet("Release", "Debug")]
     [string]$Configuration = "Release",
-    [ValidateSet("x64", "arm64", "x86")]
+    [ValidateSet("x64", "arm64", "ARM64", "x86")]
     [string]$Architecture = "x64",
     [string]$CertPath = "",
     [string]$CertPassword = "password",
     [switch]$GenerateCert,
     [switch]$Unsigned,
     [switch]$BundleAria2Next,
+    [switch]$ReleaseFileName,
     [string]$OutputDir = ""
 )
 
@@ -42,12 +43,19 @@ if ($useSharedCertificate) {
 
 [xml]$manifest = Get-Content -Raw -LiteralPath $manifestPath
 $version = $manifest.Package.Identity.Version
+$archFileTag = $Architecture.ToLowerInvariant()
+$platform = if ($archFileTag -eq "arm64") { "ARM64" } else { $archFileTag }
 $signatureSuffix = if ($skipSigning) { "_unsigned" } else { "" }
-$outputMsix = Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}{3}.msix" -f $version, $Configuration, $Architecture, $signatureSuffix)
-$platform = if ($Architecture -eq "arm64") { "ARM64" } else { $Architecture }
+$outputMsix = if ($ReleaseFileName) {
+    Join-Path $OutputDir ("OmniDown_{0}_{1}{2}.msix" -f $version, $archFileTag, $signatureSuffix)
+} else {
+    Join-Path $OutputDir ("OmniDown_{0}_{1}_{2}{3}.msix" -f $version, $Configuration, $archFileTag, $signatureSuffix)
+}
+
 $buildArgs = @(
     "build", $projectPath, "-c", $Configuration, "--nologo", "-v:minimal",
     "-p:Platform=$platform",
+    "-p:RuntimeIdentifier=win-$archFileTag",
     "-p:UseProductionPackageIdentity=true",
     "-p:GenerateAppxPackageOnBuild=true",
     "-p:UapAppxPackageBuildMode=SideloadOnly",
@@ -59,7 +67,9 @@ $buildArgs = @(
 if ($BundleAria2Next) {
     $buildArgs += "-p:BundleAria2Next=true"
 }
+
 $originalPassword = $env:PackageCertificatePassword
+$importedThumbprint = $null
 try {
     if ($skipSigning) {
         $buildArgs += "-p:AppxPackageSigningEnabled=false"
@@ -67,8 +77,11 @@ try {
         $buildArgs += @("-p:AppxPackageSigningEnabled=true", "-p:PackageCertificateThumbprint=$thumbprint")
     } else {
         $CertPath = (Resolve-Path -LiteralPath $CertPath).Path
-        $env:PackageCertificatePassword = $CertPassword
-        $buildArgs += @("-p:AppxPackageSigningEnabled=true", "-p:PackageCertificateThumbprint=", "-p:PackageCertificateKeyFile=$CertPath")
+        $securePwd = ConvertTo-SecureString -String $CertPassword -Force -AsPlainText
+        $importedCert = Import-PfxCertificate -FilePath $CertPath -CertStoreLocation "Cert:\CurrentUser\My" -Password $securePwd
+        $importedThumbprint = $importedCert.Thumbprint
+        Write-Output "Imported signing certificate: $($importedCert.Subject) (Thumbprint: $importedThumbprint)"
+        $buildArgs += @("-p:AppxPackageSigningEnabled=true", "-p:PackageCertificateThumbprint=$importedThumbprint", "-p:PackageCertificateKeyFile=")
     }
 
     & dotnet @buildArgs
@@ -77,6 +90,9 @@ try {
     }
 } finally {
     $env:PackageCertificatePassword = $originalPassword
+    if ($importedThumbprint) {
+        Remove-Item -LiteralPath "Cert:\CurrentUser\My\$importedThumbprint" -ErrorAction SilentlyContinue
+    }
 }
 
 $package = Get-Item -LiteralPath $outputMsix
@@ -85,6 +101,12 @@ if ($useSharedCertificate) {
     if ($signature.SignerCertificate.Thumbprint -ne $thumbprint -or $signature.Status -ne "Valid") {
         throw "The finished MSIX did not verify with the shared $publisher certificate: $($signature.StatusMessage)"
     }
+} elseif (-not $skipSigning) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $package.FullName
+    if (-not $signature.SignerCertificate) {
+        throw "The finished MSIX is not signed: $($signature.StatusMessage)"
+    }
+    Write-Output "Signer: $($signature.SignerCertificate.Subject) (Thumbprint: $($signature.SignerCertificate.Thumbprint), Status: $($signature.Status))"
 }
 
 Write-Output "Package: $($package.FullName)"

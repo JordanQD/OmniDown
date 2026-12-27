@@ -858,4 +858,55 @@
   <data name="TraySettingsMenuItemText" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="UpdateReleaseNotes" xml:space="preserve">
+    <value>Release notes</value>
+  </data>
+  <data name="UpdateCheckButton" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="UpdateChecking" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="UpdateUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="UpdateAvailableStatus" xml:space="preserve">
+    <value>Update {0} available</value>
+  </data>
+  <data name="UpdateDownloadButton" xml:space="preserve">
+    <value>Download update</value>
+  </data>
+  <data name="UpdateDownloadingProgress" xml:space="preserve">
+    <value>Downloading {0}%</value>
+  </data>
+  <data name="UpdateClickToCancel" xml:space="preserve">
+    <value>Click to cancel</value>
+  </data>
+  <data name="UpdateReadyStatus" xml:space="preserve">
+    <value>{0} ready to install</value>
+  </data>
+  <data name="UpdateInstallNow" xml:space="preserve">
+    <value>Install now</value>
+  </data>
+  <data name="UpdateCheckFailed" xml:space="preserve">
+    <value>Update check failed</value>
+  </data>
+  <data name="UpdateAutoDownloadTitle" xml:space="preserve">
+    <value>Download and install updates automatically</value>
+  </data>
+  <data name="UpdateAutoDownloadSubtitle" xml:space="preserve">
+    <value>Except on metered connections</value>
+  </data>
+  <data name="UpdateShowNotifications" xml:space="preserve">
+    <value>Show notifications for new updates</value>
+  </data>
+  <data name="UpdateToastAvailableMessage" xml:space="preserve">
+    <value>New version {0} is available</value>
+  </data>
+  <data name="UpdateToastReadyMessage" xml:space="preserve">
+    <value>Version {0} is ready to install</value>
+  </data>
+  <data name="UpdateViewDetails" xml:space="preserve">
+    <value>View</value>
+  </data>
 </root>

@@ -665,6 +665,7 @@ namespace OmniDown
             StatusToastInfoBar.Message = message;
             StatusToastInfoBar.Severity = severity;
             _statusToastActionRestartsAria = false;
+            _statusToastCustomAction = null;
             StatusToastActionIcon.Glyph = "\uE8C8";
             StatusToastActionText.Text = string.IsNullOrWhiteSpace(_lastStatusTechnicalDetails)
                 ? Strings.Get("StatusToastCopyButtonLabel.Text")
@@ -682,6 +683,38 @@ namespace OmniDown
                 InfoBarSeverity.Warning => TimeSpan.FromSeconds(6),
                 _ => TimeSpan.FromSeconds(3)
             };
+            _statusMessageTimer.Start();
+            AnimateInfoBarShow();
+        }
+
+        private void ShowActionableToast(string message, string actionLabel, Action onAction, string glyph = "\uE895")
+        {
+            if (_downloadsPage is null)
+            {
+                return;
+            }
+
+            _lastStatusMessage = message;
+            _lastStatusTechnicalDetails = string.Empty;
+            _statusMessages.Insert(0, new AppStatusMessage(
+                message,
+                FormatStatusMessageDetail(DateTimeOffset.Now),
+                GetSeverityText(InfoBarSeverity.Informational),
+                GetSeverityGlyph(InfoBarSeverity.Informational),
+                GetSeverityBrush(InfoBarSeverity.Informational)));
+            _downloadsPage.SetNotificationUnread(true);
+
+            StatusToastInfoBar.Title = GetSeverityText(InfoBarSeverity.Informational);
+            StatusToastInfoBar.Message = message;
+            StatusToastInfoBar.Severity = InfoBarSeverity.Informational;
+            _statusToastActionRestartsAria = false;
+            _statusToastCustomAction = onAction;
+            StatusToastActionIcon.Glyph = glyph;
+            StatusToastActionText.Text = actionLabel;
+            StatusToastActionButton.Visibility = Visibility.Visible;
+
+            _statusMessageTimer.Stop();
+            _statusMessageTimer.Interval = TimeSpan.FromSeconds(8);
             _statusMessageTimer.Start();
             AnimateInfoBarShow();
         }
@@ -799,6 +832,7 @@ namespace OmniDown
                     StatusToastInfoBar.Visibility = Visibility.Collapsed;
                     StatusToastActionButton.Visibility = Visibility.Collapsed;
                     _statusToastActionRestartsAria = false;
+                    _statusToastCustomAction = null;
                     _isHiding = false;
                 });
         }
@@ -815,10 +849,20 @@ namespace OmniDown
             StatusToastInfoBar.Visibility = Visibility.Collapsed;
             StatusToastActionButton.Visibility = Visibility.Collapsed;
             _statusToastActionRestartsAria = false;
+            _statusToastCustomAction = null;
         }
 
         private async void StatusToastActionButton_Click(object sender, RoutedEventArgs e)
         {
+            if (_statusToastCustomAction is Action customAction)
+            {
+                _statusToastCustomAction = null;
+                _statusMessageTimer.Stop();
+                AnimateInfoBarHide();
+                customAction();
+                return;
+            }
+
             if (_statusToastActionRestartsAria)
             {
                 _statusToastActionRestartsAria = false;

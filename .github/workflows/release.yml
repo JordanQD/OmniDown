@@ -10,6 +10,16 @@ on:
         description: 'aria2-next version to bundle (without leading v)'
         required: false
         default: '3.1.5'
+      create_draft_release:
+        description: 'Create a GitHub Draft Release with the built MSIX packages'
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: 'Mark the Draft Release as a pre-release'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -20,16 +30,22 @@ env:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: x64
+            file_arch: x64
             rid: win-x64
             engine_pattern: windows-x86_64
-          - arch: arm64
+          - arch: ARM64
+            file_arch: arm64
             rid: win-arm64
             engine_pattern: windows-arm64
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
       - name: Checkout repository
@@ -40,15 +56,24 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Verify manifest version on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
+          $manifestVersion = $manifest.Package.Identity.Version
+          $tagVersion = "${{ github.ref_name }}".TrimStart('v')
+          Write-Host "Tag: $tagVersion | Manifest: $manifestVersion"
+          if (-not ($manifestVersion -eq $tagVersion -or $manifestVersion -eq "$tagVersion.0")) {
+            throw "Tag version '$tagVersion' does not match Package.appxmanifest Version '$manifestVersion'."
+          }
+
       - name: Download aria2-next binary (${{ matrix.arch }})
-        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ver = $env:ARIA2_NEXT_VERSION
           $tag = "v$ver"
           $engineDir = "OmniDown/Engines/aria2/${{ matrix.rid }}"
-          $outDir = "artifacts/packages"
-          New-Item -ItemType Directory -Force -Path $engineDir, $outDir | Out-Null
+          New-Item -ItemType Directory -Force -Path $engineDir | Out-Null
 
           $release = Invoke-RestMethod -Uri "https://api.github.com/repos/AnInsomniacy/aria2-next/releases/tags/$tag" -Headers @{ 'User-Agent' = 'OmniDown-Release-CI' }
           $asset = $release.assets | Where-Object { $_.name -match '${{ matrix.engine_pattern }}' } | Select-Object -First 1
@@ -74,69 +99,76 @@ jobs:
           }
           Write-Host "Bundled engine (${{ matrix.arch }}): $((Get-Item $targetExe).Length) bytes"
 
-      - name: Import signing certificate into CurrentUser\My
-        shell: pwsh
+      - name: Build and sign MSIX (${{ matrix.arch }})
         env:
-          PFX_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
-          PFX_PASS: ${{ secrets.SIGNING_CERT_PASSWORD }}
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:PFX_B64)) {
-            throw "GitHub Secret SIGNING_CERT_PFX_BASE64 is required."
-          }
-          $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          $tmpCerPath = Join-Path $env:RUNNER_TEMP "signing.cer"
-          [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:PFX_B64.Trim()))
-
-          $pw = ConvertTo-SecureString -String $env:PFX_PASS -Force -AsPlainText
-          $imported = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation "Cert:\CurrentUser\My" -Password $pw
-          Write-Host "Imported cert: Subject=$($imported.Subject) Thumbprint=$($imported.Thumbprint) NotAfter=$($imported.NotAfter)"
-          "CERT_THUMBPRINT=$($imported.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-          Export-Certificate -Cert $imported -FilePath $tmpCerPath -Force | Out-Null
-          Import-Certificate -FilePath $tmpCerPath -CertStoreLocation "Cert:\CurrentUser\TrustedPeople" | Out-Null
-          Import-Certificate -FilePath $tmpCerPath -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
-
-      - name: Build and sign ${{ matrix.arch }} MSIX
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          pwsh -NoProfile -File scripts/package-msix.ps1 `
-            -Configuration Release `
-            -Architecture ${{ matrix.arch }} `
-            -BundleAria2Next
-
-      - name: Cleanup temporary signing certificate
-        if: always()
-        shell: pwsh
-        run: |
-          $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          $tmpCerPath = Join-Path $env:RUNNER_TEMP "signing.cer"
-          if (Test-Path -LiteralPath $pfxPath) { Remove-Item -LiteralPath $pfxPath -Force }
-          if (Test-Path -LiteralPath $tmpCerPath) { Remove-Item -LiteralPath $tmpCerPath -Force }
-          if ($env:CERT_THUMBPRINT) {
-            Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($env:CERT_THUMBPRINT)" -ErrorAction SilentlyContinue
+          $certFile = Join-Path $env:RUNNER_TEMP 'omnidown-signing.pfx'
+          $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/release'
+          try {
+            if (-not [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64)) {
+              [IO.File]::WriteAllBytes($certFile, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64.Trim()))
+              pwsh -NoProfile -File ./scripts/package-msix.ps1 `
+                -Configuration Release `
+                -Architecture ${{ matrix.arch }} `
+                -CertPath $certFile `
+                -CertPassword $env:SIGNING_CERT_PASSWORD `
+                -ReleaseFileName `
+                -BundleAria2Next `
+                -OutputDir $outDir
+            } else {
+              Write-Warning 'SIGNING_CERT_PFX_BASE64 secret is not configured; building unsigned MSIX.'
+              pwsh -NoProfile -File ./scripts/package-msix.ps1 `
+                -Configuration Release `
+                -Architecture ${{ matrix.arch }} `
+                -Unsigned `
+                -ReleaseFileName `
+                -BundleAria2Next `
+                -OutputDir $outDir
+            }
+            if ($LASTEXITCODE -ne 0) { throw "MSIX packaging failed for ${{ matrix.arch }}." }
+          } finally {
+            if (Test-Path -LiteralPath $certFile) {
+              Remove-Item -LiteralPath $certFile -Force
+            }
           }
 
-      - name: Upload ${{ matrix.arch }} package artifact
+      - name: Upload MSIX artifact (${{ matrix.arch }})
         uses: actions/upload-artifact@v4
         with:
-          name: msix-${{ matrix.arch }}
-          path: |
-            artifacts/packages/*.msix
+          name: omnidown-msix-${{ matrix.file_arch }}
+          path: artifacts/release/*.msix
+          if-no-files-found: error
+          retention-days: 14
 
   release:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_draft_release == true
     runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+
     steps:
-      - name: Download x64 and ARM64 artifacts
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download x64 MSIX
         uses: actions/download-artifact@v4
         with:
+          name: omnidown-msix-x64
           path: release-assets
-          merge-multiple: true
+
+      - name: Download ARM64 MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: omnidown-msix-arm64
+          path: release-assets
 
       - name: Download corresponding aria2-next GPLv2 source archive
-        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "v$($env:ARIA2_NEXT_VERSION)"
@@ -144,25 +176,42 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/AnInsomniacy/aria2-next/archive/refs/tags/$tag.tar.gz" -OutFile $srcArchive -UseBasicParsing
           Write-Host "Source archive: $((Get-Item $srcArchive).Length) bytes"
 
-      - name: Generate SHA256SUMS.txt
-        shell: pwsh
+      - name: Stage installer script and appinstaller manifests
         run: |
           $ErrorActionPreference = 'Stop'
-          $files = Get-ChildItem -Path "release-assets" -File | Where-Object { $_.Extension -in @('.msix', '.gz') } | Sort-Object Name
-          $lines = foreach ($f in $files) {
-            $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
-            "$hash  $($f.Name)"
-          }
-          $lines | Set-Content -LiteralPath "release-assets/SHA256SUMS.txt" -Encoding utf8
-          Get-Content -LiteralPath "release-assets/SHA256SUMS.txt"
+          Copy-Item -LiteralPath './scripts/Install-OmniDown.ps1' -Destination 'release-assets/Install-OmniDown.ps1' -Force
+          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
+          $ver = $manifest.Package.Identity.Version
+          $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref_name }}" } else { "v$($ver -replace '\.0$', '')" }
+          pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
+            -MsixPath "release-assets/OmniDown_${ver}_x64.msix" `
+            -Architecture x64 `
+            -Version $ver `
+            -Tag $tag `
+            -OutputPath 'release-assets/OmniDown_x64.appinstaller'
+          pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
+            -MsixPath "release-assets/OmniDown_${ver}_arm64.msix" `
+            -Architecture arm64 `
+            -Version $ver `
+            -Tag $tag `
+            -OutputPath 'release-assets/OmniDown_arm64.appinstaller'
 
       - name: Create Draft GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          generate_release_notes: true
-          files: |
-            release-assets/*.msix
-            release-assets/aria2-next-*-src.tar.gz
-            release-assets/SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
+          $ver = $manifest.Package.Identity.Version
+          $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref_name }}" } else { "v$($ver -replace '\.0$', '')" }
+          $files = (Get-ChildItem release-assets -File | ForEach-Object { $_.FullName })
+          $args = @('release', 'create', $tag) + $files + @(
+            '--draft',
+            '--generate-notes',
+            '--title', "OmniDown $tag"
+          )
+          if ("${{ inputs.prerelease }}" -eq 'true') {
+            $args += '--prerelease'
+          }
+          gh @args
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create draft release." }
