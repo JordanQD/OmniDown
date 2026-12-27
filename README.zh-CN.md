@@ -1,27 +1,24 @@
-<div align="right">
-  <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a>
-</div>
+<p align="center">
+  <img src="docs/assets/cover-zh.png" alt="OmniDown — 面向 Windows 的原生 WinUI 3 下载管理器" />
+</p>
 
-# OmniDown
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong>
+</p>
 
-**原生 WinUI 3 Windows 下载管理器。**
+<p align="center">
+  <a href="https://github.com/JordanQD/OmniDown/releases"><img src="https://img.shields.io/github/v/release/JordanQD/OmniDown?include_prereleases&label=Release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64%20%7C%20ARM64)-0078D6.svg" alt="Platform: Windows 10/11 x64 / ARM64" />
+  <img src="https://img.shields.io/badge/UI-WinUI%203-512BD4.svg" alt="WinUI 3" />
+  <a href="https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5"><img src="https://img.shields.io/badge/Engine-aria2--next%203.1.5-2ea44f.svg" alt="Engine: aria2-next 3.1.5" /></a>
+</p>
 
-**引擎兼容参考版本：** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 3.1.5](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5)
+---
 
-> [!NOTE]
-> 下文列出的 aria2-next 3.1.5 功能已在 Windows x64 上测试。应用仍支持选择引擎版本。
-
-OmniDown 是一款使用 Windows App SDK、WinUI 3、C# 与 XAML 构建的原生 Windows 桌面应用，通过本地 JSON-RPC 调用 aria2 或 aria2-next 完成下载。界面不是 Electron 或 WebView 套壳。
-
-> [!WARNING]
-> 项目仍处于早期开发阶段，界面和配置格式可能发生变化。目前暂无稳定发行版，请勿将其用于没有备份的重要下载任务。
-
-> [!NOTE]
-> **欢迎社区接手维护：** 本项目采用 MIT 许可证公开源代码。作者目前精力有限，无法保证持续维护、定期发布或及时处理 Issue 和 Pull Request。欢迎 Fork、改进代码，并通过 Pull Request 分享成果。
-
-## 原生 WinUI 3
-
-OmniDown 的桌面界面直接使用 WinUI 3 控件和 Windows App SDK API 实现，遵循 Windows 的 Fluent Design，并原生适配浅色、深色及系统主题。系统通知、任务栏进度、托盘运行、协议关联和 Windows 小组件等功能也直接集成 Windows 平台能力，不依赖跨平台 Web UI 运行时。
+> **OmniDown** 是一款基于 **WinUI 3**、**Windows App SDK**、**C#** 与 **.NET 10** 构建的原生 Windows 下载管理器，通过本地 JSON-RPC 驱动 `aria2-next` / `aria2` 内核完成传输——纯粹的原生 Fluent 体验，非 Electron 或 WebView 套壳。
+>
+> **欢迎社区共建**：本项目以 MIT 许可证开源，欢迎提交 Issue、Fork 或 Pull Request。
 
 ## 界面预览
 
@@ -39,136 +36,113 @@ OmniDown 的桌面界面直接使用 WinUI 3 控件和 Windows App SDK API 实�
 
 ![OmniDown 设置页](docs/images/settings.png)
 
-## 功能
+## 主要特性
 
-- 管理 HTTP、HTTPS、FTP、SFTP、磁力链接和 `.torrent` 下载任务
-- 新建、暂停、继续、删除、筛选、排序和搜索任务
-- 查看下载进度、上下行速度、剩余时间及任务详情
-- 设置全局或单任务限速、并发数、分段数和重试策略
-- 配置 BitTorrent Tracker、做种、加密、代理及监听端口
-- 支持断点续传、会话恢复和任务记录清理
-- 使用 aria2-next 3.1.5 时可在接管普通浏览器下载前校验来源（3.1.4+ 同时启用 `expected-length` 长度校验）、移动未完成的 HTTP(S) 或 BT 任务，以及为单文件 HTTP(S) 任务更换链接后续传
-- 支持从桌面或 OmniDown Connect 添加 HLS/DASH 点播，选轨后下载为 MP4 或 MKV
-- 支持系统通知、任务栏进度、托盘运行及下载时阻止休眠
-- 支持浅色、深色和跟随系统主题
-- 可选剪贴板链接检测、协议关联、本地浏览器扩展 API 和 Windows 小组件
-- 支持官方 aria2、aria2-next 以及用户指定的兼容可执行文件
+### 多协议下载与内核管理
+- **全协议支持**：HTTP、HTTPS、FTP、SFTP、磁力链接、`.torrent` 种子及 ED2K（基于 `aria2-next`）。
+- **完整任务控制**：新建、暂停、继续、删除、筛选、排序、搜索、任务详情面板、全局与单任务限速、断点续传与会话恢复。
+- **深度适配 `aria2-next 3.1.5`**：支持接管浏览器下载前的来源与 `expected-length` 长度校验、移动未完成的 HTTP(S)/BT 任务、为单文件 HTTP(S) 任务更换链接后续传。
+- **灵活内核切换**：官方 Release 已开箱内置 `aria2-next 3.1.5`，同时支持切换官方 `aria2`（`1.37.0`）或自定义 JSON-RPC 兼容内核。
 
-## 系统要求
+### 流媒体与浏览器联动
+- **HLS / DASH 点播与直播录制**：支持选轨下载点播流（MP4 / MKV）及直播流录制，可在桌面端直接添加或配合 **[OmniDown Connect](https://github.com/JordanQD/OmniDown-Extension)** 浏览器扩展一键嗅探推送。
+- **本地扩展 API**：监听 `127.0.0.1:16800`，支持下载接管、Cookie/请求头转发及 Windows 外观主题同步。
 
-- Windows 10 1809（版本 17763）或更高版本
-- x86、x64 或 ARM64 设备
-- aria2 兼容下载引擎，参见下一节
+### Windows 11 原生体验
+- **Fluent Design 细节**：Mica 材质、深浅色与系统主题自适应、原生 `ListView` 多选、面包屑设置导航及丝滑页面切换动画。
+- **轻量后台运行**：独立后台运行时宿主（`AppRuntimeHost`），支持**无窗口静默开机自启**与托盘自动内存回收（后台驻留约 16–33 MB）、原生 Fluent 托盘右键菜单、系统通知、任务栏进度、下载防休眠、协议关联与 Windows 小组件。
+- **双轨自动更新**：在 **设置 → 关于** 内置 GitHub Releases 更新器（24 小时静默检查、按流量计费网络避让、后台下载与一键覆盖安装），并同步提供 `.appinstaller` 托管更新。
+- **中英双语**：完整支持简体中文与英文界面。
 
-## 下载引擎
+---
 
-OmniDown 本身是下载管理界面，实际传输由独立的 aria2 兼容进程完成。支持以下选择（版本说明见文档开头）：
+## 下载与安装
 
-- [aria2](https://github.com/aria2/aria2)：成熟稳定，支持 HTTP(S)、FTP、SFTP、BitTorrent 和 Metalink
-- [aria2-next](https://github.com/AnInsomniacy/aria2-next)：与 aria2 RPC 兼容的维护分支，也是 OmniDown 当前的默认引擎类型
-- 自定义引擎：选择一个与 aria2 JSON-RPC 兼容的可执行文件
+### 系统要求
+- **操作系统**：Windows 10（1809 / Build 17763）或 Windows 11（`x64` 或 `ARM64`）
 
-发行包不附带下载引擎。请自行下载适合设备架构的 Windows 版本，然后在 OmniDown 中打开 `设置 → 高级 → aria2 引擎`，选择引擎类型并导入 `aria2c.exe` 或对应的 aria2-next Windows 可执行文件。OmniDown 会把所选文件复制到 MSIX 管理的 `%LOCALAPPDATA%\Packages\<包系列名>\LocalState\engines\aria2\win-<架构>`，之后不再依赖原始下载位置；正常卸载应用时，这份内核也会被删除。也可以把相应程序加入 `PATH`。
+### 安装步骤
+1. 前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 下载对应 CPU 架构的 `.msix` 安装包（`OmniDown_*_x64.msix` 或 `OmniDown_*_arm64.msix`）以及 `Install-OmniDown.ps1`。
+2. **一键脚本安装（推荐）**：将安装包与脚本放在同一个文件夹，在终端运行：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
+   ```
+   脚本会自动提取安装包内置的 `CN=Jordan_QD` 证书并在首次安装时请求管理员权限导入「本地计算机 → 受信任人」，然后为当前用户完成安装。
+3. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
+4. **后续更新**：在应用内 **设置 → 关于** 一键检查并安装更新，或直接双击新版 `.msix` 覆盖安装，无需重复信任证书。
 
-OmniDown 只连接由自身启动、监听于 `127.0.0.1` 的 RPC 服务。RPC 端口和密钥可在高级设置中修改。
+---
 
-### 开发调试内核
+## 配套浏览器扩展
 
-aria2 可执行文件不纳入 Git。开发者可以把本机调试用内核放在 `OmniDown/Engines/aria2/win-<架构>`；Debug 构建会把它复制到输出目录，Release 构建和发布包始终忽略这些文件。这样重新编译调试时可继续使用本机内核，同时不会误发到正式包。
+配合 **[OmniDown Connect](https://github.com/JordanQD/OmniDown-Extension)**（`connect-v2` 分支）可实现浏览器下载接管、站点规则与 HLS/DASH 媒体嗅探。在扩展设置中填写 **设置 → 高级** 里的扩展 API 端口（默认 `16800`）与密钥即可连接。
 
-使用 aria2-next 3.1.5 调试 x64 时，可以将 `aria2-next-3.1.5-windows-x86_64.exe` 导入应用，或将其放到 `OmniDown/Engines/aria2/win-x64/aria2-next.exe`。
-
-应用可以检查并更新已经导入的 aria2-next，但不会自动完成首次下载。配置、任务缓存和会话保存在稳定的 `%LOCALAPPDATA%\OmniDown`，不会因为重新生成或更换调试输出目录而被覆盖；导入的内核单独保存在 MSIX `LocalState`，同一包标识下重新编译/F5 会保留，正常卸载则会删除。升级后首次启动会把旧版 `%LOCALAPPDATA%\OmniDown\engines` 中的内核迁入 `LocalState`，成功后清除旧副本。
-
-### 浏览器扩展
-
-从 [OmniDown Connect 的 `connect-v2` 分支](https://github.com/JordanQD/OmniDown-Extension/tree/connect-v2) 本地构建扩展。在扩展设置中填写桌面高级设置里的扩展 API 端口和密钥，默认端口为 `16800`。在浏览器中播放 HLS/DASH 点播后，在扩展中探测来源并确认轨道，任务会出现在桌面列表。
+---
 
 ## 从源码构建
 
-### 准备环境
+### 环境要求
+- Windows 10/11（`x64` 或 `ARM64`）
+- [.NET 10 SDK](https://dotnet.microsoft.com/)
+- Windows App SDK `2.7.2`（通过 NuGet 自动还原）
+- Visual Studio 2022/2026（勾选 Windows 应用开发组件）或命令行构建工具
 
-- Visual Studio 2022，并安装“使用 C++ 的桌面开发”和“通用 Windows 平台开发”相关组件
-- .NET 8 SDK
-- Windows 10/11 SDK
-
-### 构建
-
-克隆仓库：
+### 构建命令
 
 ```powershell
 git clone https://github.com/JordanQD/OmniDown.git
 cd OmniDown
+
+# 构建 Release（x64 或 ARM64）
+dotnet build OmniDown/OmniDown.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64
+dotnet build OmniDown/OmniDown.csproj -c Release -p:Platform=ARM64 -p:RuntimeIdentifier=win-arm64
 ```
 
-还原依赖并构建解决方案：
+### 本地调试内核
+内核二进制文件不纳入 Git。本地 Debug 调试时可将 `aria2-next.exe` 放入 `OmniDown/Engines/aria2/win-x64/`（或 `win-arm64/`），也可在应用内 **设置 → 高级 → aria2 引擎** 直接导入。
+
+### 打包 MSIX
 
 ```powershell
-dotnet restore OmniDown.slnx
-dotnet build OmniDown.slnx
+# 打包已签名的 MSIX（-BundleAria2Next 将本地内核一并打入包中）
+pwsh -NoProfile -File ./scripts/package-msix.ps1 -Configuration Release -Architecture x64 -ReleaseFileName -BundleAria2Next
+pwsh -NoProfile -File ./scripts/package-msix.ps1 -Configuration Release -Architecture arm64 -ReleaseFileName -BundleAria2Next
 ```
 
-也可以使用 Visual Studio 打开 `OmniDown.slnx`，选择目标架构后运行或打包项目。
+脚本支持 `-CertPath` / `-CertPassword` 指定自定义证书，或使用 `-Unsigned` 生成未签名检查包。
 
-### 开发调试和功能测试
-
-在 VS 打开 `OmniDown.slnx`，选定 **OmniDown (Package)** 和目标架构。按 **F5** 构建、部署并附加调试器，按 **Ctrl+F5** 部署和运行开发包以手动测试。选择 `Release` 可测试发布优化效果。**Ctrl+Shift+B** 只执行生成。
-
-开发包 `OmniDown.Dev` 隐藏开始菜单入口。移动源码目录后，从新路径打开解决方案并重新部署开发包。需要测试下载时，按上方 [下载引擎](#下载引擎) 说明配置引擎。
-
-### 生成并安装 MSIX
-
-在 VS 选择 **Release**，右键 **OmniDown → 打包和发布 → 创建应用程序包 → 旁加载**，选择架构和 `CN=Jordan_QD` 签名证书。也可从仓库根目录运行脚本。
-
-```powershell
-.\scripts\package-msix.ps1 -Configuration Release -Architecture x64
-```
-
-脚本默认从当前用户证书库选用已有的 `CN=Jordan_QD` 证书。输出在 `artifacts/packages`，文件名结尾为 `_Jordan_QD.msix`。也可用 `-CertPath` 指定其他签名证书，或用 `-Unsigned` 生成供检查的未签名包。 支持 `x64`、`arm64` 和 `x86`。
-
-在已信任这张 `Jordan_QD` 证书的电脑上直接双击签名后的 `.msix` 或 `.msixbundle`。其他电脑首次安装时须信任对应的公钥证书 `.cer`。安装正式包后从开始菜单启动。
-
-## 项目结构
+### 项目结构
 
 ```text
 OmniDown/
-├─ Controls/        可复用 WinUI 控件
-├─ Dialogs/         新建下载等对话框
-├─ Engines/aria2/   引擎配置及可选的本机 Debug 内核（不纳入 Git）
-├─ Models/          下载任务和设置模型
-├─ Pages/           下载与设置页面
-├─ Services/        aria2 RPC、引擎、通知、托盘和小组件等服务
-├─ Strings/         简体中文和英文资源
-└─ ViewModels/      页面与控件视图模型
+├─ Controls/        可复用 WinUI 3 控件与设置分区
+├─ Dialogs/         新建下载与媒体选轨对话框
+├─ Engines/aria2/   默认引擎配置与 GPLv2 COPYING 声明
+├─ Models/          下载任务与设置数据模型
+├─ Pages/           下载页与按需加载的设置页
+├─ Services/        后台宿主、aria2 RPC、应用更新器、托盘、小组件与扩展 API
+├─ Strings/         英文（en-US）与简体中文（zh-Hans）本地化资源
+└─ ViewModels/      页面与面板视图模型
 ```
 
-## 参与开发
+---
 
-欢迎通过 [Issues](https://github.com/JordanQD/OmniDown/issues) 报告问题或提出建议。提交代码前，请确保解决方案可以成功构建，并尽量让每次改动只处理一个明确问题。
+## 文档与合规
 
-## 许可证
+- [安装教程](docs/INSTALL.md)
+- [第三方开源声明](THIRD_PARTY_NOTICES.md)
+- [开发约束](AGENTS.md)
+- [配套浏览器扩展](https://github.com/JordanQD/OmniDown-Extension)
 
-OmniDown 源代码采用宽松的 [MIT License](LICENSE) 开源，允许使用、复制、修改和再分发，但需要保留原始版权及许可声明。
+## 开源许可
 
-MIT License 仅适用于 OmniDown 自身代码。发行包不包含 aria2 或 aria2-next；用户自行导入的下载引擎是独立的第三方程序，采用 GNU GPL v2 授权，下载、使用或再分发时需要分别遵守对应项目的许可证及第三方依赖条款。
+- **OmniDown** 自身源代码采用 [MIT License](LICENSE) 开源。
+- 官方 GitHub Releases 发行包内置了独立子进程运行的 `aria2-next`（通过 JSON-RPC 通信）。`aria2-next` 遵循 **GNU General Public License v2.0 (GPL-2.0)**，每个安装包内均附带其许可证（`COPYING`），且对应版本的完整源码归档（`aria2-next-v*-src.tar.gz`）随每次 Release 同步提供。
 
-## 依赖与参考
+## 依赖与致谢
 
-OmniDown 的实现、界面设计和功能规划参考或使用了以下开源项目：
-
-- [files-community/Files](https://github.com/files-community/Files)
+- [aria2/aria2](https://github.com/aria2/aria2) 与 [AnInsomniacy/aria2-next](https://github.com/AnInsomniacy/aria2-next)
 - [AnInsomniacy/motrix-next](https://github.com/AnInsomniacy/motrix-next)
-- [aria2/aria2](https://github.com/aria2/aria2)
-- [AnInsomniacy/aria2-next](https://github.com/AnInsomniacy/aria2-next)
-- [Devolutions/UniGetUI](https://github.com/Devolutions/UniGetUI)
-- [microsoft/WinUI-Gallery](https://github.com/microsoft/WinUI-Gallery)
-- [microsoft/WindowsAppSDK](https://github.com/microsoft/WindowsAppSDK)
-- [microsoft/microsoft-ui-xaml](https://github.com/microsoft/microsoft-ui-xaml)
-- [CommunityToolkit/Windows](https://github.com/CommunityToolkit/Windows)
-
-## Tracker 来源
-
-内置 Tracker 来源选项由以下公开项目提供：
-
-- [XIU2/TrackersListCollection](https://github.com/XIU2/TrackersListCollection)
-- [ngosang/trackerslist](https://github.com/ngosang/trackerslist)
+- [files-community/Files](https://github.com/files-community/Files) 与 [Devolutions/UniGetUI](https://github.com/Devolutions/UniGetUI)
+- [microsoft/WindowsAppSDK](https://github.com/microsoft/WindowsAppSDK)、[microsoft/WinUI-Gallery](https://github.com/microsoft/WinUI-Gallery)、[CommunityToolkit/Windows](https://github.com/CommunityToolkit/Windows) 与 [dotMorten/WinUIEx](https://github.com/dotMorten/WinUIEx)
+- 内置 BitTorrent Tracker 列表：[XIU2/TrackersListCollection](https://github.com/XIU2/TrackersListCollection) 与 [ngosang/trackerslist](https://github.com/ngosang/trackerslist)

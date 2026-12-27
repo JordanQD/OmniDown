@@ -1,178 +1,148 @@
-<div align="right">
-  <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a>
-</div>
+<p align="center">
+  <img src="docs/assets/cover-en.png" alt="OmniDown — Native WinUI 3 Download Manager for Windows" />
+</p>
 
-# OmniDown
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-**A native WinUI 3 download manager for Windows.**
+<p align="center">
+  <a href="https://github.com/JordanQD/OmniDown/releases"><img src="https://img.shields.io/github/v/release/JordanQD/OmniDown?include_prereleases&label=Release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64%20%7C%20ARM64)-0078D6.svg" alt="Platform: Windows 10/11 x64 / ARM64" />
+  <img src="https://img.shields.io/badge/UI-WinUI%203-512BD4.svg" alt="WinUI 3" />
+  <a href="https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5"><img src="https://img.shields.io/badge/Engine-aria2--next%203.1.5-2ea44f.svg" alt="Engine: aria2-next 3.1.5" /></a>
+</p>
 
-**Engine compatibility reference versions:** [aria2 1.37.0](https://github.com/aria2/aria2/releases/tag/release-1.37.0) · [aria2-next 3.1.5](https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5)
+---
 
-> [!NOTE]
-> The aria2-next 3.1.5 workflows listed below were tested on Windows x64. Engine selection remains configurable.
-
-OmniDown is a native Windows desktop application built with Windows App SDK, WinUI 3, C#, and XAML. It uses local JSON-RPC to control an aria2 or aria2-next download engine. The UI is native—not an Electron or WebView wrapper.
-
-> [!WARNING]
-> This project is still in an early stage of development. The interface and configuration formats may change. There is no stable release at present; avoid relying on it for important downloads without backups.
-
-> [!NOTE]
-> **Community maintenance welcome.** OmniDown is open source under the MIT License. The original author has limited time for ongoing maintenance and cannot guarantee regular updates or prompt reviews of issues and pull requests. Forks, improvements, and community contributions are welcome.
-
-## Native WinUI 3
-
-OmniDown uses WinUI 3 controls and Windows App SDK APIs directly for its desktop interface. It follows Windows Fluent Design and supports light, dark, and system themes. System notifications, taskbar progress, tray operation, protocol associations, and Windows widgets also integrate with native Windows capabilities instead of a cross-platform web UI runtime.
+> **OmniDown** is a native Windows desktop download manager built with **WinUI 3**, **Windows App SDK**, **C#**, and **.NET 10**. It controls a local `aria2-next` / `aria2` engine over JSON-RPC — pure native Fluent UI, not an Electron or WebView wrapper.
+>
+> **Community maintenance welcome**: OmniDown is open source under the MIT License. Issues, forks, and pull requests are always welcome.
 
 ## Screenshots
 
 ### Home
 
-![OmniDown home screen](docs/images/home.png)
+![OmniDown Home](docs/images/home.png)
 
-### Add a download
+### Add a Download
 
-| Regular download | Torrent download |
+| Regular Download | Torrent Download |
 | --- | --- |
 | ![Add a regular download](docs/images/add-download-normal.png) | ![Add a torrent](docs/images/add-download-torrent.png) |
 
 ### Settings
 
-![OmniDown settings](docs/images/settings.png)
+![OmniDown Settings](docs/images/settings.png)
 
 ## Features
 
-- Manage HTTP, HTTPS, FTP, SFTP, magnet link, and `.torrent` download tasks
-- Add, pause, resume, remove, filter, sort, and search downloads
-- View progress, upload/download speeds, estimated time remaining, and task details
-- Configure global and per-task speed limits, concurrency, connections, and retry behavior
-- Configure BitTorrent trackers, seeding, encryption, proxies, and listening ports
-- Resume interrupted downloads, restore sessions, and clear task history
-- With aria2-next 3.1.5, validate ordinary browser downloads before takeover (with `expected-length` length verification on 3.1.4+), move unfinished HTTP(S) or BitTorrent downloads, and resume a single-file HTTP(S) download with a replacement URL
-- Add on-demand HLS or DASH streams from the desktop app or OmniDown Connect, choose tracks, and save as MP4 or MKV
-- Use system notifications, taskbar progress, tray operation, and sleep prevention during downloads
-- Switch between light, dark, and system themes
-- Optionally enable clipboard link detection, protocol associations, a local browser extension API, and Windows widgets
-- Select official aria2, aria2-next, or a custom compatible executable
+### Multi-Protocol Downloads & Engine Control
+- **Full Protocol Support**: HTTP, HTTPS, FTP, SFTP, Magnet links, `.torrent` files, and ED2K (`aria2-next`).
+- **Task Management**: Add, pause, resume, remove, filter, sort, search, inspect task details, set global or per-task speed limits, and recover interrupted sessions.
+- **`aria2-next 3.1.5` Capabilities**: Pre-takeover browser download verification (with `expected-length` validation), moving unfinished HTTP(S)/BitTorrent tasks, and replacing download URLs for single-file HTTP(S) tasks.
+- **Flexible Engine Selection**: Pre-bundled with `aria2-next 3.1.5` in official releases, while still supporting official `aria2` (`1.37.0`) or custom JSON-RPC-compatible executables.
 
-## System requirements
+### Streaming Media & Companion Extension
+- **HLS / DASH VOD & Live Recording**: Probe and select audio/video tracks for on-demand streams or record live streams to MP4/MKV directly from the desktop app or via **[OmniDown Connect](https://github.com/JordanQD/OmniDown-Extension)**.
+- **Browser Integration**: Local Extension API (`127.0.0.1:16800`) for seamless browser download handoff, cookie/header forwarding, and Windows appearance sync.
 
-- Windows 10 version 1809 (build 17763) or later
-- An x86, x64, or ARM64 device
-- An aria2-compatible download engine; see below
+### Native Windows 11 Experience
+- **Fluent Design Craft**: Mica backdrop, adaptive light/dark/system themes, native `ListView` selection, breadcrumb settings navigation, and smooth page transitions.
+- **Lightweight Background Runtime**: Decoupled background host (`AppRuntimeHost`) with **windowless silent autostart**, aggressive tray memory trimming (~16–33 MB in tray), native Fluent tray context menu, Windows toast notifications, taskbar progress, sleep prevention, protocol associations, and Windows Widgets.
+- **Dual-Track Auto-Updates**: Built-in GitHub Releases updater in **Settings → About** (24h silent check, metered-network awareness, background download, one-click install) alongside Windows `.appinstaller` support.
+- **Bilingual UI**: Full English and Simplified Chinese localization.
 
-## Download engines
+---
 
-OmniDown provides the download manager UI; transfers are handled by a separate aria2-compatible process. Available options:
+## Download & Installation
 
-- [aria2](https://github.com/aria2/aria2): a mature engine supporting HTTP(S), FTP, SFTP, BitTorrent, and Metalink
-- [aria2-next](https://github.com/AnInsomniacy/aria2-next): an aria2 JSON-RPC-compatible fork and the default engine type in OmniDown
-- Custom engine: a user-supplied executable compatible with aria2 JSON-RPC
+### Requirements
+- **OS**: Windows 10 (1809 / Build 17763) or Windows 11 (`x64` or `ARM64`)
 
-The compatibility reference versions are listed at the top of this README. Selecting an engine type does not lock it to that version.
+### Installation Steps
+1. Download the `.msix` package matching your CPU architecture (`OmniDown_*_x64.msix` or `OmniDown_*_arm64.msix`) and `Install-OmniDown.ps1` from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases).
+2. **One-click install (Recommended)**: Place both files in the same folder, open a terminal there, and run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
+   ```
+   The script automatically extracts and trusts the embedded `CN=Jordan_QD` certificate in **Local Machine → Trusted People** on first install, then installs OmniDown for the current user.
+3. For manual installation steps with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
+4. **Updating**: Check and install updates directly from **Settings → About**, or double-click a newer `.msix` to upgrade in place.
 
-**Download engines are not bundled with OmniDown releases.** Download a Windows executable for your architecture, then go to `Settings → Advanced → aria2 engine` in OmniDown. Select the engine type and import `aria2c.exe` or the appropriate aria2-next Windows executable. OmniDown copies the selected file into the MSIX-managed `%LOCALAPPDATA%\Packages\<package-family-name>\LocalState\engines\aria2\win-<architecture>` directory, so it no longer depends on the original download location. The imported engine is removed when the application is normally uninstalled. You may also make a compatible executable available through `PATH`.
+---
 
-OmniDown connects only to the RPC service it starts itself on `127.0.0.1`. You can change the RPC port and secret in advanced settings.
+## Companion Browser Extension
 
-### Engine setup for development
+Pair OmniDown with **[OmniDown Connect](https://github.com/JordanQD/OmniDown-Extension)** (`connect-v2` branch) for browser download interception, per-site rules, and HLS/DASH media sniffing. Enter the Extension API port (default `16800`) and secret from **Settings → Advanced** in the extension options.
 
-Engine executables are not checked into Git. For local development, place an executable under `OmniDown/Engines/aria2/win-<architecture>`. Debug builds copy it to the output directory; Release builds and published packages always exclude these binaries. This allows convenient local debugging without accidentally distributing the engine.
+---
 
-For x64 development with aria2-next 3.1.5, import `aria2-next-3.1.5-windows-x86_64.exe` in the app or place it at `OmniDown/Engines/aria2/win-x64/aria2-next.exe`.
-
-OmniDown can check for and install updates to an imported aria2-next engine, but it does not automatically perform the initial engine download. App settings, task cache, and sessions are stored in `%LOCALAPPDATA%\OmniDown`, independently of build output directories. Imported engines live in MSIX `LocalState` and persist across F5/rebuilds under the same package identity, but are removed on normal uninstall. On first launch after an upgrade, engines from the older `%LOCALAPPDATA%\OmniDown\engines` location are migrated into `LocalState`, and the old copies are removed after a successful migration.
-
-### Browser extension
-
-Build the extension locally from the [OmniDown Connect `connect-v2` branch](https://github.com/JordanQD/OmniDown-Extension/tree/connect-v2). In the extension settings, enter the API port and secret from the app's advanced settings. The default port is `16800`. Play an on-demand HLS or DASH stream in your browser, then probe the source and confirm tracks in the extension to add it to the desktop task list.
-
-## Build from source
+## Building from Source
 
 ### Prerequisites
-
-- Visual Studio 2022 with the relevant **Desktop development with C++** and **Universal Windows Platform development** components
-- .NET 8 SDK
-- Windows 10/11 SDK
+- Windows 10/11 (`x64` or `ARM64`)
+- [.NET 10 SDK](https://dotnet.microsoft.com/)
+- Windows App SDK `2.7.2` (restored via NuGet)
+- Visual Studio 2022/2026 (with Windows App SDK / Desktop workloads) or CLI build tools
 
 ### Build
-
-Clone the repository:
 
 ```powershell
 git clone https://github.com/JordanQD/OmniDown.git
 cd OmniDown
+
+# Build Release (x64 or ARM64)
+dotnet build OmniDown/OmniDown.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64
+dotnet build OmniDown/OmniDown.csproj -c Release -p:Platform=ARM64 -p:RuntimeIdentifier=win-arm64
 ```
 
-Restore dependencies and build the solution (x64 example):
+### Engine Setup for Local Debugging
+Engine binaries are not committed to Git. Place `aria2-next.exe` under `OmniDown/Engines/aria2/win-x64/` (or `win-arm64/`) for Debug builds, or import an executable in **Settings → Advanced → aria2 engine**.
+
+### Package MSIX
 
 ```powershell
-dotnet restore OmniDown.slnx
-dotnet build OmniDown.slnx -p:Platform=x64
+# Package signed MSIX (optionally bundling local aria2-next binary)
+pwsh -NoProfile -File ./scripts/package-msix.ps1 -Configuration Release -Architecture x64 -ReleaseFileName -BundleAria2Next
+pwsh -NoProfile -File ./scripts/package-msix.ps1 -Configuration Release -Architecture arm64 -ReleaseFileName -BundleAria2Next
 ```
 
-Alternatively, open `OmniDown.slnx` in Visual Studio, choose your target architecture, and run or package the project.
+The script supports `-CertPath` / `-CertPassword` for custom certificates and `-Unsigned` for inspection builds.
 
-### Debug and test locally
-
-Open `OmniDown.slnx` in Visual Studio and select **OmniDown (Package)** and the target architecture. **F5** builds, deploys, and attaches the debugger. **Ctrl+F5** deploys and starts the development package for manual testing. Choose `Release` to test with release optimizations. **Ctrl+Shift+B** builds the solution.
-
-The `OmniDown.Dev` development package hides its Start menu entry. After moving the checkout, open the solution from the new location and redeploy. To test actual downloads, follow the [download engine setup](#download-engines) above.
-
-### Build and install an MSIX
-
-In Visual Studio, select **Release**, then right-click **OmniDown → Package and Publish → Create App Packages**. Choose **Sideloading**, select the architecture, and select the `CN=Jordan_QD` signing certificate. Alternatively, run the script from the repository root.
-
-```powershell
-.\scripts\package-msix.ps1 -Configuration Release -Architecture x64
-```
-
-The script uses the existing `CN=Jordan_QD` certificate from the current user’s certificate store. The signed package ends in `_Jordan_QD.msix` and goes to `artifacts/packages`. Supported architectures are `x64`, `arm64`, and `x86`. Use `-CertPath` to choose a different signing certificate or `-Unsigned` to build an unsigned package for inspection.
-
-Double-click the signed `.msix` or `.msixbundle` on a computer that already trusts the certificate. Trust the public `.cer` certificate once on any other test computer. After installation, launch the release version from Start.
-
-## Project structure
+### Project Structure
 
 ```text
 OmniDown/
-├─ Controls/        Reusable WinUI controls
-├─ Dialogs/         Dialogs, including Add Download
-├─ Engines/aria2/   Engine configs and optional local Debug binaries (not committed)
-├─ Models/          Download-task and settings models
-├─ Pages/           Download and settings pages
-├─ Services/        aria2 RPC, engine, notification, tray, and widget services
-├─ Strings/         Simplified Chinese and English resources
-└─ ViewModels/      Page and control view models
+├─ Controls/        Reusable WinUI 3 controls & settings sections
+├─ Dialogs/         New download & media selection dialogs
+├─ Engines/aria2/   Default engine configs & GPLv2 COPYING notice
+├─ Models/          Download task & settings data models
+├─ Pages/           Downloads & lazy-loaded settings pages
+├─ Services/        Background runtime host, aria2 RPC, updater, tray, widgets & extension API
+├─ Strings/         English (en-US) & Simplified Chinese (zh-Hans) resources
+└─ ViewModels/      Page & pane view models
 ```
 
-## Contributing
+---
 
-Contributions, forks, and continued development by the community are welcome. Please use [Issues](https://github.com/JordanQD/OmniDown/issues) for bug reports and suggestions or submit a pull request for a focused change. Before submitting code, make sure the solution builds successfully and keep each change scoped to a clear purpose.
+## Documentation & Compliance
 
-The project is provided as-is. The original author may not be available to respond promptly or provide ongoing support.
+- [Installation Guide (中文)](docs/INSTALL.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Development Guidelines](AGENTS.md)
+- [Companion Browser Extension](https://github.com/JordanQD/OmniDown-Extension)
 
 ## License
 
-OmniDown's own source code is licensed under the permissive [MIT License](LICENSE). You may use, copy, modify, and redistribute it provided the original copyright and license notices are retained.
+- **OmniDown** source code is licensed under the [MIT License](LICENSE).
+- Official GitHub Release packages bundle `aria2-next` as a separate child process communicated over JSON-RPC. `aria2-next` is licensed under the **GNU General Public License v2.0 (GPL-2.0)**; its license notice (`COPYING`) is included inside each package and the exact matching source archive (`aria2-next-v*-src.tar.gz`) is published alongside every release.
 
-The MIT License applies to OmniDown's code only. Neither aria2 nor aria2-next is included in the distribution. Download engines imported by users are separate third-party programs licensed under GNU GPL v2; follow their respective licenses and any applicable third-party dependency terms when downloading, using, or redistributing them.
+## Acknowledgments
 
-## Dependencies and acknowledgments
-
-OmniDown's implementation, UI design, and feature planning draw on or use the following open-source projects:
-
-- [files-community/Files](https://github.com/files-community/Files)
+- [aria2/aria2](https://github.com/aria2/aria2) & [AnInsomniacy/aria2-next](https://github.com/AnInsomniacy/aria2-next)
 - [AnInsomniacy/motrix-next](https://github.com/AnInsomniacy/motrix-next)
-- [aria2/aria2](https://github.com/aria2/aria2)
-- [AnInsomniacy/aria2-next](https://github.com/AnInsomniacy/aria2-next)
-- [Devolutions/UniGetUI](https://github.com/Devolutions/UniGetUI)
-- [microsoft/WinUI-Gallery](https://github.com/microsoft/WinUI-Gallery)
-- [microsoft/WindowsAppSDK](https://github.com/microsoft/WindowsAppSDK)
-- [microsoft/microsoft-ui-xaml](https://github.com/microsoft/microsoft-ui-xaml)
-- [CommunityToolkit/Windows](https://github.com/CommunityToolkit/Windows)
-
-## Tracker sources
-
-Built-in tracker source options use these public projects:
-
-- [XIU2/TrackersListCollection](https://github.com/XIU2/TrackersListCollection)
-- [ngosang/trackerslist](https://github.com/ngosang/trackerslist)
+- [files-community/Files](https://github.com/files-community/Files) & [Devolutions/UniGetUI](https://github.com/Devolutions/UniGetUI)
+- [microsoft/WindowsAppSDK](https://github.com/microsoft/WindowsAppSDK), [microsoft/WinUI-Gallery](https://github.com/microsoft/WinUI-Gallery), [CommunityToolkit/Windows](https://github.com/CommunityToolkit/Windows) & [dotMorten/WinUIEx](https://github.com/dotMorten/WinUIEx)
+- Built-in BitTorrent tracker lists: [XIU2/TrackersListCollection](https://github.com/XIU2/TrackersListCollection) & [ngosang/trackerslist](https://github.com/ngosang/trackerslist)
