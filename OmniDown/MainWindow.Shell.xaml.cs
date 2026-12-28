@@ -801,6 +801,7 @@ namespace OmniDown
         private async void MainWindow_Closed(object sender, WindowEventArgs args)
         {
             AppLogger.Info("App", "MainWindow closing");
+            DisposeBenchmarkServer();
             CancelTrayMemoryTrim();
             ReleaseSettingsPage();
             RemoveMinimumWindowSizeHook();

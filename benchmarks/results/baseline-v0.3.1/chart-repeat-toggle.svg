@@ -1,0 +1,25 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='330' viewBox='0 0 820 330' font-family='Segoe UI, sans-serif'>
+<rect width='820' height='330' fill='#ffffff' rx='8'/>
+<text x='20' y='28' font-size='15' font-weight='600' fill='#1b1b1b'>20x Hide/Show Stability (Solid: Private WS | Dashed: Private Commit, MB)</text>
+<line x1='65' y1='265' x2='790' y2='265' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='269' font-size='11' text-anchor='end' fill='#555'>0</text>
+<line x1='65' y1='211.8' x2='790' y2='211.8' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='215.8' font-size='11' text-anchor='end' fill='#555'>40</text>
+<line x1='65' y1='158.5' x2='790' y2='158.5' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='162.5' font-size='11' text-anchor='end' fill='#555'>80</text>
+<line x1='65' y1='105.2' x2='790' y2='105.2' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='109.2' font-size='11' text-anchor='end' fill='#555'>120</text>
+<line x1='65' y1='52' x2='790' y2='52' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='56' font-size='11' text-anchor='end' fill='#555'>160</text>
+<polyline fill='none' stroke='#0078D4' stroke-width='2.2' points='65,232.9 103.2,233.4 141.3,227.3 179.5,234.3 217.6,228.1 255.8,227.3 293.9,228.6 332.1,237.1 370.3,233.9 408.4,230.3 446.6,237.8 484.7,236.3 522.9,236 561.1,231.4 599.2,236.7 637.4,235.8 675.5,234.5 713.7,238.4 751.8,234.3 790,230.5'/>
+<polyline fill='none' stroke='#0078D4' stroke-width='1.5' stroke-dasharray='4,4' opacity='0.75' points='65,84.8 103.2,91.8 141.3,86.6 179.5,86.6 217.6,86.6 255.8,85.5 293.9,85.5 332.1,85.5 370.3,89.7 408.4,89.1 446.6,87.9 484.7,90.6 522.9,90.5 561.1,88.1 599.2,88 637.4,88.5 675.5,88.4 713.7,88.5 751.8,91.2 790,87.7'/>
+<polyline fill='none' stroke='#D83B01' stroke-width='2.2' points='65,128.6 103.2,128 141.3,129.9 179.5,129.5 217.6,128.7 255.8,128.1 293.9,127.7 332.1,127.5 370.3,132.4 408.4,130 446.6,129.8 484.7,133.3 522.9,132.5 561.1,130.2 599.2,129.8 637.4,129.9 675.5,129.7 713.7,129.5 751.8,129.4 790,127.8'/>
+<polyline fill='none' stroke='#D83B01' stroke-width='1.5' stroke-dasharray='4,4' opacity='0.75' points='65,83.7 103.2,83 141.3,84.1 179.5,81.6 217.6,83.1 255.8,80.8 293.9,80.5 332.1,80.4 370.3,85.3 408.4,83 446.6,82.8 484.7,87.6 522.9,85.7 561.1,83.3 599.2,83.2 637.4,83.5 675.5,83.3 713.7,83.2 751.8,83.3 790,82.2'/>
+<polyline fill='none' stroke='#107C10' stroke-width='2.2' points='65,130 103.2,137.2 141.3,133 179.5,132.8 217.6,132.2 255.8,132.1 293.9,132.1 332.1,132.1 370.3,135.6 408.4,134.3 446.6,134.2 484.7,138.1 522.9,138 561.1,135.5 599.2,135.3 637.4,138.7 675.5,138.4 713.7,138.3 751.8,136.7 790,134.8'/>
+<polyline fill='none' stroke='#107C10' stroke-width='1.5' stroke-dasharray='4,4' opacity='0.75' points='65,84.6 103.2,91.8 141.3,88.5 179.5,88.5 217.6,87.2 255.8,87.4 293.9,87.4 332.1,87.4 370.3,89.3 408.4,88.1 446.6,88.1 484.7,93.2 522.9,92 561.1,89.8 599.2,89.8 637.4,94.3 675.5,94 713.7,93.8 751.8,91.2 790,89.7'/>
+<text x='427.5' y='287' font-size='11' text-anchor='middle' fill='#555'>Cycle 1 → Cycle 20</text>
+<rect x='24' y='306' width='14' height='4' fill='#0078D4'/><text x='44' y='311' font-size='11' fill='#333'>default (GC+LOH+Trim)</text>
+<rect x='230' y='306' width='14' height='4' fill='#107C10'/><text x='250' y='311' font-size='11' fill='#333'>gc-only (GC+LOH)</text>
+<rect x='420' y='306' width='14' height='4' fill='#D83B01'/><text x='440' y='311' font-size='11' fill='#333'>no-trim (Normal GC)</text>
+</svg>
+

@@ -341,6 +341,12 @@ namespace OmniDown
         private void ScheduleTrayMemoryTrim()
         {
             CancelTrayMemoryTrim();
+            string policy = ResolveBenchmarkMemoryPolicy();
+            if (string.Equals(policy, "no-trim", StringComparison.Ordinal))
+            {
+                return;
+            }
+
             CancellationTokenSource cts = new();
             _trayMemoryTrimCts = cts;
             CancellationToken token = cts.Token;
@@ -359,7 +365,10 @@ namespace OmniDown
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
                     GC.WaitForPendingFinalizers();
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                    WindowVisibilityService.TrimWorkingSet();
+                    if (!string.Equals(policy, "gc-only", StringComparison.Ordinal))
+                    {
+                        WindowVisibilityService.TrimWorkingSet();
+                    }
                 }
                 catch (OperationCanceledException)
                 {

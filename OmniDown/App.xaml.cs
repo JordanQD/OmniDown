@@ -17,9 +17,16 @@ namespace OmniDown
 {
     public partial class App : Application
     {
-        private const string SingleInstanceMutexName = @"Local\OmniDown.SingleInstance";
-        private const string ActivationEventName = @"Local\OmniDown.ActivateExistingInstance";
+        private static readonly string InstanceSuffix = ResolveInstanceSuffix();
+        private static readonly string SingleInstanceMutexName = $@"Local\OmniDown.SingleInstance{InstanceSuffix}";
+        private static readonly string ActivationEventName = $@"Local\OmniDown.ActivateExistingInstance{InstanceSuffix}";
         private static readonly string PendingActivationPath = System.IO.Path.Combine(AppPaths.LocalDataDirectory, "pending-activation.txt");
+
+        private static string ResolveInstanceSuffix()
+        {
+            string? id = Environment.GetEnvironmentVariable("OMNIDOWN_INSTANCE_ID");
+            return string.IsNullOrWhiteSpace(id) ? string.Empty : "." + id.Trim();
+        }
 
         private MainWindow? _window;
         private DispatcherQueue? _dispatcherQueue;

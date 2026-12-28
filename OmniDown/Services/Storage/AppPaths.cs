@@ -47,6 +47,14 @@ public static class AppPaths
 
     private static string CreateStableLocalDataDirectory()
     {
+        string? overrideDirectory = Environment.GetEnvironmentVariable("OMNIDOWN_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(overrideDirectory))
+        {
+            string fullOverride = Path.GetFullPath(overrideDirectory.Trim());
+            Directory.CreateDirectory(fullOverride);
+            return fullOverride;
+        }
+
         string stableDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "OmniDown");

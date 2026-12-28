@@ -2,15 +2,19 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using OmniDown.Services.Widgets;
 using System;
+using System.Diagnostics;
 using System.Threading;
 
 namespace OmniDown;
 
 public static class Program
 {
+    internal static long ProcessStartTimestamp { get; private set; }
+
     [STAThread]
     public static void Main(string[] args)
     {
+        ProcessStartTimestamp = Stopwatch.GetTimestamp();
         // If launched by COM for widget activation, run as COM server (no UI)
         string cmdLine = Environment.CommandLine;
         if (cmdLine.Contains("-widgetserver", StringComparison.OrdinalIgnoreCase))

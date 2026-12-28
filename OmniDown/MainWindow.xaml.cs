@@ -191,6 +191,7 @@ namespace OmniDown
             UpdateTaskDetailsPane();
             ApplyToolbarTooltips();
             AppLogger.Info("App", "MainWindow initialized");
+            InitializeBenchmarkServerIfEnabled();
             _ = CheckEngineUpdateAsync();
             AppUpdateCoordinator.StartBackgroundUpdateCheck(
                 DispatcherQueue,
