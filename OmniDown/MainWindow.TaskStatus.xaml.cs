@@ -248,11 +248,11 @@ namespace OmniDown
                 _downloadLimitBytesPerSecond,
                 _isUploadSpeedLimitEnabled,
                 _uploadLimitBytesPerSecond,
-                _aria2EngineHost.IsRunning,
-                _aria2EngineHost.EngineVariant,
-                _aria2EngineHost.ProcessId,
-                _aria2RpcClient.Endpoint,
-                _aria2EngineHost.DiagnosticText);
+                IsPreviewMode || _aria2EngineHost.IsRunning,
+                IsPreviewMode ? "aria2-next 3.1.5 (Preview)" : _aria2EngineHost.EngineVariant,
+                IsPreviewMode ? Environment.ProcessId : _aria2EngineHost.ProcessId,
+                IsPreviewMode ? "http://127.0.0.1:16801/jsonrpc" : _aria2RpcClient.Endpoint,
+                IsPreviewMode ? "Preview simulation active" : _aria2EngineHost.DiagnosticText);
         }
 
         private void UpdateDashboard()

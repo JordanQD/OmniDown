@@ -5,6 +5,14 @@
     },
     "OmniDown (Unpackaged)": {
       "commandName": "Project"
+    },
+    "OmniDown Preview (Package)": {
+      "commandName": "MsixPackage",
+      "commandLineArgs": "--preview"
+    },
+    "OmniDown Preview (Unpackaged)": {
+      "commandName": "Project",
+      "commandLineArgs": "--preview"
     }
   }
 }

@@ -9,6 +9,7 @@ using OmniDown.Services.Storage;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.Activation;
@@ -25,7 +26,31 @@ namespace OmniDown
         private static string ResolveInstanceSuffix()
         {
             string? id = Environment.GetEnvironmentVariable("OMNIDOWN_INSTANCE_ID");
-            return string.IsNullOrWhiteSpace(id) ? string.Empty : "." + id.Trim();
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                return "." + id.Trim();
+            }
+
+            if (HasPreviewArgument(string.Empty))
+            {
+                return ".preview";
+            }
+
+            return string.Empty;
+        }
+
+        private static bool HasPreviewArgument(string launchArguments)
+        {
+            if (!string.IsNullOrWhiteSpace(launchArguments) &&
+                launchArguments.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                    .Contains("--preview", StringComparer.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return Environment.GetCommandLineArgs()
+                .Skip(1)
+                .Contains("--preview", StringComparer.OrdinalIgnoreCase);
         }
 
         private MainWindow? _window;
@@ -44,7 +69,8 @@ namespace OmniDown
             string? DownloadText,
             TaskNotificationInvokedEventArgs? Notification,
             bool IsStartupTaskLaunch,
-            bool IsSilentFlagLaunch);
+            bool IsSilentFlagLaunch,
+            bool IsPreviewLaunch = false);
 
         public App()
         {
@@ -54,7 +80,7 @@ namespace OmniDown
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             PendingActivation activation = GetActivation(args.Arguments);
-            if (!TryAcquireSingleInstance())
+            if (!TryAcquireSingleInstance(activation.IsPreviewLaunch))
             {
                 SignalExistingInstance(activation);
                 Exit();
@@ -67,6 +93,12 @@ namespace OmniDown
         private static PendingActivation GetActivation(string launchArguments)
         {
             string cmdLine = Environment.CommandLine ?? string.Empty;
+            bool isPreviewFlag = HasPreviewArgument(launchArguments);
+            if (isPreviewFlag)
+            {
+                return new PendingActivation(null, null, false, false, IsPreviewLaunch: true);
+            }
+
             bool isSilentFlag = cmdLine.Contains("--silent", StringComparison.OrdinalIgnoreCase);
             bool isAutoStartFlag = cmdLine.Contains("--autostart", StringComparison.OrdinalIgnoreCase);
             bool isStartupTask = isAutoStartFlag;
@@ -125,7 +157,7 @@ namespace OmniDown
             _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
             StartActivationListener();
 
-            _runtimeHost = new AppRuntimeHost(_dispatcherQueue, Notifications);
+            _runtimeHost = new AppRuntimeHost(_dispatcherQueue, Notifications, activation.IsPreviewLaunch);
             _runtimeHost.TrayShowRequested += (_, _) => EnsureMainWindowCreatedAndShown();
             _runtimeHost.TrayOpenSettingsRequested += (_, _) => EnsureMainWindowCreatedAndOpenSettings();
             _runtimeHost.TrayExitRequested += (_, _) => _ = ExitApplicationAsync();
@@ -256,9 +288,15 @@ namespace OmniDown
             Exit();
         }
 
-        private bool TryAcquireSingleInstance()
+        private bool TryAcquireSingleInstance(bool isPreviewLaunch = false)
         {
-            _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
+            string mutexName = isPreviewLaunch && !SingleInstanceMutexName.EndsWith(".preview", StringComparison.Ordinal)
+                ? SingleInstanceMutexName + ".preview"
+                : SingleInstanceMutexName;
+            string eventName = isPreviewLaunch && !ActivationEventName.EndsWith(".preview", StringComparison.Ordinal)
+                ? ActivationEventName + ".preview"
+                : ActivationEventName;
+            _singleInstanceMutex = new Mutex(true, mutexName, out bool createdNew);
             if (!createdNew)
             {
                 _singleInstanceMutex.Dispose();
@@ -266,7 +304,7 @@ namespace OmniDown
                 return false;
             }
 
-            _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
+            _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, eventName);
             return true;
         }
 

@@ -110,7 +110,7 @@ namespace OmniDown
         {
             await RunTaskOperationSetAsync(
                 GetSelectedTasks().Where(task => IsPausedTask(task) && !task.MediaSelectionPending).ToArray(),
-                tasks => _downloadCoordinator.ResumeAsync(tasks),
+                tasks => IsPreviewMode ? HandlePreviewResumeAsync(tasks) : _downloadCoordinator.ResumeAsync(tasks),
                 Strings.Get("TasksResumedMessage"));
         }
 
@@ -118,7 +118,7 @@ namespace OmniDown
         {
             await RunTaskOperationSetAsync(
                 GetSelectedTasks().Where(IsActiveTransferTask).ToArray(),
-                tasks => _downloadCoordinator.PauseAsync(tasks),
+                tasks => IsPreviewMode ? HandlePreviewPauseAsync(tasks) : _downloadCoordinator.PauseAsync(tasks),
                 Strings.Get("TasksPausedMessage"));
         }
 
@@ -126,7 +126,7 @@ namespace OmniDown
         {
             await RunTaskOperationSetAsync(
                 GetSelectedTasks().Where(IsRecoverableTask).ToArray(),
-                tasks => _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
+                tasks => IsPreviewMode ? HandlePreviewRecoverAsync(tasks) : _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
                 Strings.Get("TasksRecoveredMessage"));
         }
 
@@ -134,7 +134,7 @@ namespace OmniDown
         {
             await RunTaskOperationSetAsync(
                 GetSelectedTasks().Where(task => task.CanFinishMedia).ToArray(),
-                tasks => _downloadCoordinator.FinishMediaAsync(tasks),
+                tasks => IsPreviewMode ? HandlePreviewFinishMediaAsync(tasks) : _downloadCoordinator.FinishMediaAsync(tasks),
                 Strings.Get("MediaFinishingMessage"));
         }
 
@@ -176,7 +176,7 @@ namespace OmniDown
             }
 
             await RunSelectedTaskOperationAsync(
-                tasks => _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
+                tasks => IsPreviewMode ? HandlePreviewDeleteAsync(tasks) : _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
                 Strings.Get("TasksDeletedMessage"));
         }
 
@@ -188,7 +188,9 @@ namespace OmniDown
                 return;
             }
 
-            int clearedCount = await _downloadCoordinator.ClearCompletedAsync(deleteFiles.Value);
+            int clearedCount = IsPreviewMode
+                ? HandlePreviewClearCompleted()
+                : await _downloadCoordinator.ClearCompletedAsync(deleteFiles.Value);
             ApplyTaskFilter(_currentTaskFilter);
             UpdateDashboard();
             UpdateSelectionCommands();
@@ -224,28 +226,28 @@ namespace OmniDown
             {
                 await RunTaskOperationAsync(
                     task,
-                    tasks => _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
+                    tasks => IsPreviewMode ? HandlePreviewRecoverAsync(tasks) : _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
                     Strings.Get("TasksRecoveredMessage"));
             }
             else if (task.IsSharing)
             {
                 await RunTaskOperationAsync(
                     task,
-                    tasks => _downloadCoordinator.StopEd2kSharingAsync(tasks),
+                    tasks => IsPreviewMode ? HandlePreviewStopSharingAsync(tasks) : _downloadCoordinator.StopEd2kSharingAsync(tasks),
                     Strings.Get("Ed2kSharingStoppedMessage"));
             }
             else if (task.IsPaused)
             {
                 await RunTaskOperationAsync(
                     task,
-                    tasks => _downloadCoordinator.ResumeAsync(tasks),
+                    tasks => IsPreviewMode ? HandlePreviewResumeAsync(tasks) : _downloadCoordinator.ResumeAsync(tasks),
                     Strings.Get("TasksResumedMessage"));
             }
             else
             {
                 await RunTaskOperationAsync(
                     task,
-                    tasks => _downloadCoordinator.PauseAsync(tasks),
+                    tasks => IsPreviewMode ? HandlePreviewPauseAsync(tasks) : _downloadCoordinator.PauseAsync(tasks),
                     Strings.Get("TasksPausedMessage"));
             }
         }
@@ -342,7 +344,7 @@ namespace OmniDown
 
             await RunTaskOperationAsync(
                 task,
-                tasks => _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
+                tasks => IsPreviewMode ? HandlePreviewDeleteAsync(tasks) : _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
                 Strings.Get("TaskEntryDeletedMessage"));
         }
 
@@ -501,7 +503,7 @@ namespace OmniDown
                     "\uE71A",
                     async () => await RunTaskOperationSetAsync(
                         finishableMediaTasks,
-                        tasks => _downloadCoordinator.FinishMediaAsync(tasks),
+                        tasks => IsPreviewMode ? HandlePreviewFinishMediaAsync(tasks) : _downloadCoordinator.FinishMediaAsync(tasks),
                         Strings.Get("MediaFinishingMessage"))));
             }
 
@@ -512,7 +514,7 @@ namespace OmniDown
                     "\uE71A",
                     async () => await RunTaskOperationSetAsync(
                         sharingTasks,
-                        tasks => _downloadCoordinator.StopEd2kSharingAsync(tasks),
+                        tasks => IsPreviewMode ? HandlePreviewStopSharingAsync(tasks) : _downloadCoordinator.StopEd2kSharingAsync(tasks),
                         Strings.Get("Ed2kSharingStoppedMessage"))));
             }
 
@@ -523,7 +525,7 @@ namespace OmniDown
                     "\uE769",
                     async () => await RunTaskOperationSetAsync(
                         activeTasks,
-                        tasks => _downloadCoordinator.PauseAsync(tasks),
+                        tasks => IsPreviewMode ? HandlePreviewPauseAsync(tasks) : _downloadCoordinator.PauseAsync(tasks),
                         Strings.Get("TasksPausedMessage"))));
             }
 
@@ -534,7 +536,7 @@ namespace OmniDown
                     "\uE768",
                     async () => await RunTaskOperationSetAsync(
                         pausedTasks,
-                        tasks => _downloadCoordinator.ResumeAsync(tasks),
+                        tasks => IsPreviewMode ? HandlePreviewResumeAsync(tasks) : _downloadCoordinator.ResumeAsync(tasks),
                         Strings.Get("TasksResumedMessage"))));
             }
 
@@ -545,7 +547,7 @@ namespace OmniDown
                     "\uE72C",
                     async () => await RunTaskOperationSetAsync(
                         recoverableTasks,
-                        tasks => _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
+                        tasks => IsPreviewMode ? HandlePreviewRecoverAsync(tasks) : _downloadCoordinator.RecoverAsync(tasks, GetDefaultRecoverySplitCount()),
                         Strings.Get("TasksRecoveredMessage"))));
             }
 
@@ -595,7 +597,7 @@ namespace OmniDown
 
                     await RunTaskOperationSetAsync(
                         selectedTasks,
-                        tasks => _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
+                        tasks => IsPreviewMode ? HandlePreviewDeleteAsync(tasks) : _downloadCoordinator.DeleteAsync(tasks, deleteFiles.Value),
                         Strings.Get("TasksDeletedMessage"));
                 }));
 

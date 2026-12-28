@@ -117,7 +117,8 @@ namespace OmniDown
                     initialTaskName,
                     _downloadCoordinator,
                     async () => _aria2EngineHost.IsRunning || (await EnsureAria2StartedAsync()).Started,
-                    requestOptions is null ? null : verifiedSource)
+                    requestOptions is null ? null : verifiedSource,
+                    isPreviewMode: IsPreviewMode)
                 {
                     XamlRoot = Content.XamlRoot
                 };
@@ -138,6 +139,12 @@ namespace OmniDown
                 }
 
                 NewDownloadDialogResult request = dialog.Result;
+                if (IsPreviewMode)
+                {
+                    HandlePreviewAddFromDialog(dialog, request);
+                    return;
+                }
+
                 if (dialog.SubmittedMediaGid is null)
                 {
                     Aria2EngineStartResult startResult = await EnsureAria2StartedAsync();

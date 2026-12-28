@@ -639,6 +639,12 @@ namespace OmniDown
             _hasStartedInitialLoad = true;
             SetTaskListLoading(true);
             await WaitForNextRenderAsync();
+            if (IsPreviewMode)
+            {
+                await StartPreviewOnLaunchAsync();
+                return;
+            }
+
             await StartAriaOnLaunchAsync();
         }
 
@@ -801,6 +807,7 @@ namespace OmniDown
         private async void MainWindow_Closed(object sender, WindowEventArgs args)
         {
             AppLogger.Info("App", "MainWindow closing");
+            StopPreviewMode();
             DisposeBenchmarkServer();
             CancelTrayMemoryTrim();
             ReleaseSettingsPage();
@@ -811,11 +818,17 @@ namespace OmniDown
             _host.StatusMessageRaised -= Host_StatusMessageRaised;
             _host.IsMainWindowVisible = false;
             _ed2kSearchCancellation?.Cancel();
-            Clipboard.ContentChanged -= Clipboard_ContentChanged;
-            SaveWindowPlacementSettings();
+            if (!IsPreviewMode)
+            {
+                Clipboard.ContentChanged -= Clipboard_ContentChanged;
+                SaveWindowPlacementSettings();
+            }
             _taskbarProgress.Clear();
-            SaveCloseBehaviorSettings();
-            SaveGeneralSettings();
+            if (!IsPreviewMode)
+            {
+                SaveCloseBehaviorSettings();
+                SaveGeneralSettings();
+            }
             await _host.ShutdownAsync();
             _host.Dispose();
             AppLogger.Info("App", "MainWindow closed");
@@ -823,7 +836,7 @@ namespace OmniDown
 
         private async void MainWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
         {
-            if (_isExitRequested || _host.HasTriggeredAutoShutdown)
+            if (IsPreviewMode || _isExitRequested || _host.HasTriggeredAutoShutdown)
             {
                 return;
             }

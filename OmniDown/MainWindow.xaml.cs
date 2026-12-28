@@ -174,9 +174,12 @@ namespace OmniDown
             LoadEd2kSettings();
             LoadNetworkSettings();
             LoadAdvancedSettings();
-            Clipboard.ContentChanged += Clipboard_ContentChanged;
-            _ = AutoSyncBitTorrentTrackersIfNeededAsync();
-            _ = AutoSyncEd2kBootstrapIfNeededAsync();
+            if (!IsPreviewMode)
+            {
+                Clipboard.ContentChanged += Clipboard_ContentChanged;
+                _ = AutoSyncBitTorrentTrackersIfNeededAsync();
+                _ = AutoSyncEd2kBootstrapIfNeededAsync();
+            }
             LoadSpeedLimitSettings();
             LoadCloseBehaviorSettings();
             UpdateSearchPlaceholder();
@@ -189,14 +192,17 @@ namespace OmniDown
             UpdateDebugStatus();
             UpdateTaskDetailsPane();
             ApplyToolbarTooltips();
-            AppLogger.Info("App", "MainWindow initialized");
+            AppLogger.Info("App", IsPreviewMode ? "MainWindow initialized (Preview)" : "MainWindow initialized");
             InitializeBenchmarkServerIfEnabled();
-            _ = CheckEngineUpdateAsync();
-            AppUpdateCoordinator.StartBackgroundUpdateCheck(
-                DispatcherQueue,
-                Strings.Get,
-                (msg, actionLabel, onAction) => ShowActionableToast(msg, actionLabel, onAction),
-                NavigateToAboutSettings);
+            if (!IsPreviewMode)
+            {
+                _ = CheckEngineUpdateAsync();
+                AppUpdateCoordinator.StartBackgroundUpdateCheck(
+                    DispatcherQueue,
+                    Strings.Get,
+                    (msg, actionLabel, onAction) => ShowActionableToast(msg, actionLabel, onAction),
+                    NavigateToAboutSettings);
+            }
         }
 
         private async Task CheckEngineUpdateAsync(bool isManual = false)

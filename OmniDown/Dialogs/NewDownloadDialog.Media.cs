@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml.Controls;
 using OmniDown.Controls;
 using OmniDown.Services.Downloads;
 using OmniDown.Services.Localization;
+using OmniDown.Services.Preview;
+using OmniDown.Services.Rpc;
 using OmniDown.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -26,6 +28,8 @@ public sealed partial class NewDownloadDialog
     private bool _isMediaSubmitting;
 
     internal string? SubmittedMediaGid { get; private set; }
+    internal Aria2MediaStatus? PreviewSubmittedMedia { get; private set; }
+    internal string? PreviewSubmittedMediaFormat { get; private set; }
 
     private bool CanSubmitMediaInput =>
         !_batchIncludesMedia && (_mediaSource is null || _mediaPicker?.HasSelection == true);
@@ -84,13 +88,22 @@ public sealed partial class NewDownloadDialog
         try
         {
             await Task.Delay(350, token);
-            if (!await _ensureEngine())
+            if (_isPreviewMode)
             {
-                throw new InvalidOperationException(Strings.Get("MediaEngineRequired"));
+                await Task.Delay(250, token);
+                Aria2MediaStatus previewMedia = PreviewDataProvider.CreatePreviewMediaStatus(source, protocol);
+                inspection = new MediaInspection($"prev{Guid.NewGuid():N}"[..16], previewMedia);
             }
-            token.ThrowIfCancellationRequested();
-            NewDownloadDialogResult defaults = ViewModel.CreateResult(new[] { source });
-            inspection = await _downloads.InspectMediaAsync(source, protocol, defaults.SaveDirectory, defaults.SplitCount, token);
+            else
+            {
+                if (!await _ensureEngine())
+                {
+                    throw new InvalidOperationException(Strings.Get("MediaEngineRequired"));
+                }
+                token.ThrowIfCancellationRequested();
+                NewDownloadDialogResult defaults = ViewModel.CreateResult(new[] { source });
+                inspection = await _downloads.InspectMediaAsync(source, protocol, defaults.SaveDirectory, defaults.SplitCount, token);
+            }
             token.ThrowIfCancellationRequested();
 
             MediaTrackPicker picker = new(inspection.Media, inline: true);
@@ -108,7 +121,7 @@ public sealed partial class NewDownloadDialog
         }
         catch (Exception ex)
         {
-            if (inspection is not null)
+            if (inspection is not null && !_isPreviewMode)
             {
                 await _downloads.DiscardMediaInspectionAsync(inspection.Gid);
             }
@@ -131,7 +144,7 @@ public sealed partial class NewDownloadDialog
     {
         MediaInspection? inspection = await previous;
         cancellation?.Dispose();
-        if (inspection is not null && inspection.Gid != SubmittedMediaGid)
+        if (inspection is not null && inspection.Gid != SubmittedMediaGid && !_isPreviewMode)
         {
             await _downloads.DiscardMediaInspectionAsync(inspection.Gid);
         }
@@ -157,6 +170,14 @@ public sealed partial class NewDownloadDialog
         IsEnabled = false;
         try
         {
+            if (_isPreviewMode)
+            {
+                PreviewSubmittedMedia = inspection.Media;
+                PreviewSubmittedMediaFormat = picker.Format;
+                SubmittedMediaGid = inspection.Gid;
+                return;
+            }
+
             await _downloads.SubmitMediaInspectionAsync(inspection.Gid,
                 request.RequestedName, request.SaveDirectory, request.SplitCount,
                 picker.Video, picker.Audio, picker.Subtitles, picker.Format, picker.RecordTimeSeconds);

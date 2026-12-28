@@ -809,6 +809,18 @@ namespace OmniDown
 
             UpdateGlobalSpeedLimitStateFromToolbar();
 
+            if (IsPreviewMode)
+            {
+                UpdateGlobalSpeedLimitText();
+                if (hideFlyout)
+                {
+                    SpeedLimitButton.Flyout?.Hide();
+                }
+
+                ShowMessage(Strings.Get("SpeedLimitAppliedMessage"), InfoBarSeverity.Success);
+                return;
+            }
+
             Aria2EngineStartResult startResult = await EnsureAria2StartedAsync();
             if (!startResult.Started)
             {

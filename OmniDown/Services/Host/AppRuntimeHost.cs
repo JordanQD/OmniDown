@@ -60,6 +60,7 @@ internal sealed class AppRuntimeHost : IDisposable
     private bool _isMainWindowVisible;
     private bool _isDisposed;
 
+    public bool IsPreviewMode { get; }
     public AppSettingsStore SettingsStore { get; } = new();
     public SettingsPageViewModel SettingsViewModel { get; }
     public AutoStartService AutoStartService { get; } = new();
@@ -72,7 +73,7 @@ internal sealed class AppRuntimeHost : IDisposable
     public BrowserMediaService BrowserMediaService { get; }
     public BrowserExtensionApiServer BrowserExtensionApiServer { get; }
     public SystemNotificationService Notifications { get; }
-    public TrayIconService TrayIcon { get; }
+    public TrayIconService? TrayIcon { get; }
     public BackgroundDownloadPump Pump { get; }
 
     public int RunningAriaRpcPort { get; set; }
@@ -108,21 +109,26 @@ internal sealed class AppRuntimeHost : IDisposable
     public event EventHandler<HostStatusMessageEventArgs>? StatusMessageRaised;
     public event Func<BrowserExtensionAddRequest, string, string?, string?, Dictionary<string, object>?, Task<BrowserExtensionAddResponse>>? InteractiveExtensionAddRequested;
 
-    public AppRuntimeHost(DispatcherQueue dispatcherQueue, SystemNotificationService notifications)
+    public AppRuntimeHost(DispatcherQueue dispatcherQueue, SystemNotificationService notifications, bool isPreviewMode = false)
     {
+        IsPreviewMode = isPreviewMode;
         _dispatcherQueue = dispatcherQueue;
         Notifications = notifications;
         SettingsViewModel = new SettingsPageViewModel(SettingsStore);
 
-        AppLogger.PrepareLogFile(AppPaths.AppLogPath);
+        if (!IsPreviewMode)
+        {
+            AppLogger.PrepareLogFile(AppPaths.AppLogPath);
+        }
+
         LoadAllSettingsData();
 
-        if (SettingsViewModel.GeneralSettings.AutoClearCompletedOnExit)
+        if (!IsPreviewMode && SettingsViewModel.GeneralSettings.AutoClearCompletedOnExit)
         {
             PurgeCompletedTasksFromCacheFile();
         }
 
-        DownloadCoordinator = new DownloadCoordinator(RpcClient, Tasks)
+        DownloadCoordinator = new DownloadCoordinator(RpcClient, Tasks, enablePersistence: !IsPreviewMode)
         {
             DeleteTorrentAfterComplete = SettingsViewModel.DownloadSettings.DeleteTorrentAfterComplete
         };
@@ -142,13 +148,16 @@ internal sealed class AppRuntimeHost : IDisposable
             HandleBrowserExtensionTaskActionAsync,
             HandleBrowserMediaAsync);
 
-        TrayIcon = new TrayIconService(ResolveAssetPath("Assets", "OmniDown.ico"), () => EngineHost.IsRunning);
-        UpdateTrayLabels();
-        TrayIcon.ShowRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayShowRequested?.Invoke(this, EventArgs.Empty));
-        TrayIcon.ResumeAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = ResumeAllFromTrayAsync());
-        TrayIcon.PauseAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = PauseAllFromTrayAsync());
-        TrayIcon.OpenSettingsRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayOpenSettingsRequested?.Invoke(this, EventArgs.Empty));
-        TrayIcon.ExitRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayExitRequested?.Invoke(this, EventArgs.Empty));
+        if (!IsPreviewMode)
+        {
+            TrayIcon = new TrayIconService(ResolveAssetPath("Assets", "OmniDown.ico"), () => EngineHost.IsRunning);
+            UpdateTrayLabels();
+            TrayIcon.ShowRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayShowRequested?.Invoke(this, EventArgs.Empty));
+            TrayIcon.ResumeAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = ResumeAllFromTrayAsync());
+            TrayIcon.PauseAllRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = PauseAllFromTrayAsync());
+            TrayIcon.OpenSettingsRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayOpenSettingsRequested?.Invoke(this, EventArgs.Empty));
+            TrayIcon.ExitRequested += (_, _) => _dispatcherQueue.TryEnqueue(() => TrayExitRequested?.Invoke(this, EventArgs.Empty));
+        }
 
         Pump = new BackgroundDownloadPump(
             _dispatcherQueue,
@@ -160,7 +169,7 @@ internal sealed class AppRuntimeHost : IDisposable
 
     public void UpdateTrayLabels()
     {
-        TrayIcon.UpdateLabels(
+        TrayIcon?.UpdateLabels(
             Strings.Get("TrayTooltipText"),
             Strings.Get("TrayResumeAllMenuItemText"),
             Strings.Get("TrayPauseAllMenuItemText"),
@@ -212,6 +221,11 @@ internal sealed class AppRuntimeHost : IDisposable
         }
 
         _isInitialized = true;
+        if (IsPreviewMode)
+        {
+            return;
+        }
+
         Notifications.Register();
         StartBrowserExtensionApiServer();
         AppLogger.Info("Host", "AppRuntimeHost initialized");
@@ -229,6 +243,11 @@ internal sealed class AppRuntimeHost : IDisposable
         SettingsViewModel.LoadSpeedLimitSettings();
 
         AdvancedSettings adv = SettingsViewModel.AdvancedSettings;
+        if (IsPreviewMode)
+        {
+            return;
+        }
+
         AppLogger.Configure(adv.LogLevel);
         bool magnet = adv.ProtocolMagnetEnabled;
         bool ed2k = adv.ProtocolEd2kEnabled;
@@ -262,6 +281,12 @@ internal sealed class AppRuntimeHost : IDisposable
 
     public async Task<Aria2EngineStartResult> StartEngineOnLaunchAsync()
     {
+        if (IsPreviewMode)
+        {
+            _hasStartedEngineOnLaunch = true;
+            return Aria2EngineStartResult.Success("Preview mode", string.Empty, Environment.ProcessId);
+        }
+
         if (_hasStartedEngineOnLaunch)
         {
             return EngineHost.IsRunning
@@ -281,6 +306,11 @@ internal sealed class AppRuntimeHost : IDisposable
 
     public async Task<Aria2EngineStartResult> EnsureAria2StartedAsync()
     {
+        if (IsPreviewMode)
+        {
+            return Aria2EngineStartResult.Success("Preview mode", string.Empty, Environment.ProcessId);
+        }
+
         AdvancedSettings advancedSettings = SettingsViewModel.AdvancedSettings;
         int rpcPort = advancedSettings.RpcPort;
         string rpcSecret = advancedSettings.RpcSecret;
@@ -435,6 +465,11 @@ internal sealed class AppRuntimeHost : IDisposable
 
     public async Task RefreshDownloadsAsync()
     {
+        if (IsPreviewMode)
+        {
+            return;
+        }
+
         if (_isRefreshing || !EngineHost.IsRunning)
         {
             if (!EngineHost.IsRunning)
@@ -580,6 +615,17 @@ internal sealed class AppRuntimeHost : IDisposable
         }
 
         _isShuttingDown = true;
+        if (IsPreviewMode)
+        {
+            Pump.Stop();
+            TrayIcon?.Dispose();
+            BrowserExtensionApiServer.Dispose();
+            RpcClient.Dispose();
+            Ed2kBootstrapService.Dispose();
+            EngineHost.Dispose();
+            return;
+        }
+
         AppLogger.Info("Host", "AppRuntimeHost shutting down");
         Pump.Stop();
         SystemSleepOverrideService.Release();
@@ -587,7 +633,7 @@ internal sealed class AppRuntimeHost : IDisposable
         DownloadCoordinator.FlushTaskCache();
         await SaveAriaSessionIfRunningAsync();
         Notifications.Unregister();
-        TrayIcon.Dispose();
+        TrayIcon?.Dispose();
         BrowserExtensionApiServer.Dispose();
         await EngineHost.ShutdownAsync(RpcClient);
         RpcClient.Dispose();
@@ -605,7 +651,7 @@ internal sealed class AppRuntimeHost : IDisposable
 
         _isDisposed = true;
         Pump.Dispose();
-        TrayIcon.Dispose();
+        TrayIcon?.Dispose();
         BrowserExtensionApiServer.Dispose();
         RpcClient.Dispose();
         Ed2kBootstrapService.Dispose();

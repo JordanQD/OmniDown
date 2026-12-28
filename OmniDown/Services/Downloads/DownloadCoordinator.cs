@@ -24,6 +24,7 @@ public sealed partial class DownloadCoordinator
     private readonly Aria2RpcClient _rpcClient;
     private readonly ObservableCollection<DownloadTask> _tasks;
     private readonly string _taskCachePath;
+    private readonly bool _enablePersistence;
     private readonly HashSet<string> _pendingReplacementGids = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _taskCacheWriteLock = new();
     private CancellationTokenSource? _taskCacheDebounceCts;
@@ -31,12 +32,16 @@ public sealed partial class DownloadCoordinator
 
     public bool DeleteTorrentAfterComplete { get; set; }
 
-    public DownloadCoordinator(Aria2RpcClient rpcClient, ObservableCollection<DownloadTask> tasks)
+    public DownloadCoordinator(Aria2RpcClient rpcClient, ObservableCollection<DownloadTask> tasks, bool enablePersistence = true)
     {
         _rpcClient = rpcClient;
         _tasks = tasks;
+        _enablePersistence = enablePersistence;
         _taskCachePath = Path.Combine(AppPaths.LocalDataDirectory, "tasks.json");
-        LoadTaskCache();
+        if (_enablePersistence)
+        {
+            LoadTaskCache();
+        }
     }
 
     internal static bool IsHttpSource(string? source) =>
@@ -1524,6 +1529,11 @@ public sealed partial class DownloadCoordinator
 
     private void SaveTaskCache()
     {
+        if (!_enablePersistence)
+        {
+            return;
+        }
+
         try
         {
             List<CachedDownloadTask> snapshot = CaptureCachedTaskSnapshot();
@@ -1567,6 +1577,11 @@ public sealed partial class DownloadCoordinator
 
     public void FlushTaskCache()
     {
+        if (!_enablePersistence)
+        {
+            return;
+        }
+
         try
         {
             lock (_taskCacheWriteLock)

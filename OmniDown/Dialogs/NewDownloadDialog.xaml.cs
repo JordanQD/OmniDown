@@ -8,6 +8,7 @@ using OmniDown.Models;
 using OmniDown.Services.Downloads;
 using OmniDown.Services.Localization;
 using OmniDown.Services.Logging;
+using OmniDown.Services.Preview;
 using OmniDown.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -24,6 +25,7 @@ using static OmniDown.Dialogs.NewDownloadDialogHelpers;
 public sealed partial class NewDownloadDialog : ContentDialog
 {
     private readonly nint _windowHandle;
+    private readonly bool _isPreviewMode;
     private bool _isSubmitValidationRunning;
 
     internal NewDownloadDialogViewModel ViewModel { get; }
@@ -38,9 +40,11 @@ public sealed partial class NewDownloadDialog : ContentDialog
         string? initialTaskName,
         DownloadCoordinator downloads,
         Func<Task<bool>> ensureEngine,
-        string? verifiedFileSource)
+        string? verifiedFileSource,
+        bool isPreviewMode = false)
     {
         _windowHandle = windowHandle;
+        _isPreviewMode = isPreviewMode;
         _downloads = downloads;
         _ensureEngine = ensureEngine;
         _verifiedFileSource = verifiedFileSource;
@@ -132,6 +136,11 @@ public sealed partial class NewDownloadDialog : ContentDialog
         ViewModel.TaskType = ReferenceEquals(item, TorrentTaskTypeItem)
             ? NewDownloadTaskType.Torrent
             : NewDownloadTaskType.Link;
+
+        if (_isPreviewMode && ViewModel.TaskType == NewDownloadTaskType.Torrent && !ViewModel.HasTorrent)
+        {
+            SetTorrentSelection(PreviewDataProvider.CreatePreviewTorrentSelection());
+        }
     }
 
     private async void PasteUriButton_Click(object sender, RoutedEventArgs e)
