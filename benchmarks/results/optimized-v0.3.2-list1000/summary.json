@@ -1,0 +1,91 @@
+{
+  "environment": {
+    "timestampUtc": "2026-12-28T03:00:01.8815474Z",
+    "machineName": "QTHINK",
+    "osCaption": "Microsoft Windows 11 专业版",
+    "osVersion": "10.0.26300",
+    "osBuild": "26300",
+    "osArchitecture": "64 位",
+    "cpuName": "Intel(R) Core(TM) Ultra X7 358H",
+    "physicalCores": 16,
+    "logicalProcessors": 16,
+    "totalRamGB": 31.52,
+    "displayResolution": "3072x1920",
+    "displayRefreshHz": 60,
+    "displayDpi": 96,
+    "windowTargetSize": "1280x800",
+    "buildConfiguration": "Release-x64",
+    "appExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\bin\\x64\\Release\\net10.0-windows10.0.19041.0\\win-x64\\OmniDown.exe",
+    "engineExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\Engines\\aria2\\win-x64\\aria2-next.exe",
+    "iterations": 3,
+    "memoryPolicies": [
+      "default"
+    ]
+  },
+  "coldStart": null,
+  "foregroundIdle": null,
+  "trayPolicies": {},
+  "downloadSingle": null,
+  "downloadMulti": null,
+  "largeList100": null,
+  "largeList1000": {
+    "afterScrollPrivWsMB": {
+      "count": 3,
+      "min": 162.92,
+      "median": 163.13,
+      "mean": 163.08,
+      "p95": 163.19,
+      "max": 163.19
+    },
+    "afterScrollCommitMB": {
+      "count": 3,
+      "min": 199.53,
+      "median": 199.98,
+      "mean": 199.88,
+      "p95": 200.12,
+      "max": 200.12
+    },
+    "memDeltaMB": {
+      "count": 3,
+      "min": 56.61,
+      "median": 56.78,
+      "mean": 56.81,
+      "p95": 57.05,
+      "max": 57.05
+    },
+    "scrollP50FrameMs": {
+      "count": 3,
+      "min": 22.64,
+      "median": 22.97,
+      "mean": 24.56,
+      "p95": 28.08,
+      "max": 28.08
+    },
+    "scrollP95FrameMs": {
+      "count": 3,
+      "min": 31.28,
+      "median": 33.03,
+      "mean": 39.01,
+      "p95": 52.73,
+      "max": 52.73
+    },
+    "scrollMaxFrameMs": {
+      "count": 3,
+      "min": 48.94,
+      "median": 53.66,
+      "mean": 53.64,
+      "p95": 58.33,
+      "max": 58.33
+    },
+    "refreshCpuPct": {
+      "count": 3,
+      "min": 0.19,
+      "median": 0.29,
+      "mean": 0.27,
+      "p95": 0.34,
+      "max": 0.34
+    }
+  },
+  "repeatToggle": [],
+  "longIdleExecuted": false
+}

@@ -1,4 +1,6 @@
 using Microsoft.Windows.ApplicationModel.Resources;
+using System;
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
 namespace OmniDown.Services.Localization;
@@ -6,16 +8,20 @@ namespace OmniDown.Services.Localization;
 public static class Strings
 {
     private static readonly ResourceLoader ResourceLoader = new();
+    private static readonly ConcurrentDictionary<string, string> Cache = new(StringComparer.Ordinal);
 
     public static string Get(string key)
     {
-        string value = GetStringOrEmpty(key);
-        if (string.IsNullOrEmpty(value) && key.Contains('.'))
+        return Cache.GetOrAdd(key, static k =>
         {
-            value = GetStringOrEmpty(key.Replace('.', '/'));
-        }
+            string value = GetStringOrEmpty(k);
+            if (string.IsNullOrEmpty(value) && k.Contains('.'))
+            {
+                value = GetStringOrEmpty(k.Replace('.', '/'));
+            }
 
-        return string.IsNullOrEmpty(value) ? key : value;
+            return string.IsNullOrEmpty(value) ? k : value;
+        });
     }
 
     public static string Format(string key, params object[] args)

@@ -1,0 +1,85 @@
+{
+  "coldStart": [],
+  "foregroundIdle": [],
+  "trayResidency": [],
+  "trayRestore": [],
+  "downloadSingle": [],
+  "downloadMulti": [],
+  "largeList100": [],
+  "largeList1000": [
+    {
+      "iteration": 1,
+      "taskCount": 1000,
+      "beforePrivWsMB": 106.316,
+      "afterSeedPrivWsMB": 135.086,
+      "afterScrollPrivWsMB": 162.922,
+      "afterScrollCommitMB": 200.117,
+      "memDeltaMB": 56.61,
+      "scrollP50FrameMs": 28.08,
+      "scrollP95FrameMs": 52.73,
+      "scrollP99FrameMs": 57.65,
+      "scrollMaxFrameMs": 58.33,
+      "framesRecorded": 60,
+      "framesOver16Ms": 60,
+      "framesOver33Ms": 25,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.05,
+        "median": 0.29,
+        "mean": 0.31,
+        "p95": 0.77,
+        "max": 0.77
+      }
+    },
+    {
+      "iteration": 2,
+      "taskCount": 1000,
+      "beforePrivWsMB": 106.348,
+      "afterSeedPrivWsMB": 135.215,
+      "afterScrollPrivWsMB": 163.126,
+      "afterScrollCommitMB": 199.984,
+      "memDeltaMB": 56.78,
+      "scrollP50FrameMs": 22.64,
+      "scrollP95FrameMs": 33.03,
+      "scrollP99FrameMs": 47.96,
+      "scrollMaxFrameMs": 48.94,
+      "framesRecorded": 60,
+      "framesOver16Ms": 59,
+      "framesOver33Ms": 3,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.05,
+        "median": 0.19,
+        "mean": 0.25,
+        "p95": 0.58,
+        "max": 0.58
+      }
+    },
+    {
+      "iteration": 3,
+      "taskCount": 1000,
+      "beforePrivWsMB": 106.141,
+      "afterSeedPrivWsMB": 134.422,
+      "afterScrollPrivWsMB": 163.192,
+      "afterScrollCommitMB": 199.535,
+      "memDeltaMB": 57.05,
+      "scrollP50FrameMs": 22.97,
+      "scrollP95FrameMs": 31.28,
+      "scrollP99FrameMs": 42.1,
+      "scrollMaxFrameMs": 53.66,
+      "framesRecorded": 60,
+      "framesOver16Ms": 59,
+      "framesOver33Ms": 2,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.0,
+        "median": 0.34,
+        "mean": 0.35,
+        "p95": 0.82,
+        "max": 0.82
+      }
+    }
+  ],
+  "repeatToggle": [],
+  "longIdle": []
+}

@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='330' viewBox='0 0 820 330' font-family='Segoe UI, sans-serif'>
+<rect width='820' height='330' fill='#ffffff' rx='8'/>
+<text x='20' y='28' font-size='15' font-weight='600' fill='#1b1b1b'>20x Hide/Show Stability (Solid: Private WS | Dashed: Private Commit, MB)</text>
+<line x1='65' y1='265' x2='790' y2='265' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='269' font-size='11' text-anchor='end' fill='#555'>0</text>
+<line x1='65' y1='211.8' x2='790' y2='211.8' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='215.8' font-size='11' text-anchor='end' fill='#555'>40</text>
+<line x1='65' y1='158.5' x2='790' y2='158.5' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='162.5' font-size='11' text-anchor='end' fill='#555'>80</text>
+<line x1='65' y1='105.2' x2='790' y2='105.2' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='109.2' font-size='11' text-anchor='end' fill='#555'>120</text>
+<line x1='65' y1='52' x2='790' y2='52' stroke='#e5e7eb' stroke-width='1'/>
+<text x='57' y='56' font-size='11' text-anchor='end' fill='#555'>160</text>
+<polyline fill='none' stroke='#0078D4' stroke-width='2.2' points='65,121.7 103.2,135.2 141.3,128.7 179.5,128.4 217.6,128.2 255.8,127.9 293.9,131.6 332.1,131.6 370.3,135.1 408.4,132.6 446.6,129.8 484.7,129.6 522.9,133.3 561.1,126.5 599.2,126.2 637.4,126.4 675.5,134.9 713.7,134.6 751.8,133.3 790,130.8'/>
+<polyline fill='none' stroke='#0078D4' stroke-width='1.5' stroke-dasharray='4,4' opacity='0.75' points='65,76.1 103.2,89.4 141.3,84 179.5,82.7 217.6,82.6 255.8,81.3 293.9,86.1 332.1,86.1 370.3,90.2 408.4,87.9 446.6,81.8 484.7,80.7 522.9,85.5 561.1,80.5 599.2,80.3 637.4,80.6 675.5,90.2 713.7,88.8 751.8,87.2 790,84.6'/>
+<text x='427.5' y='287' font-size='11' text-anchor='middle' fill='#555'>Cycle 1 → Cycle 20</text>
+<rect x='24' y='306' width='14' height='4' fill='#0078D4'/><text x='44' y='311' font-size='11' fill='#333'>default (GC+LOH+Trim)</text>
+<rect x='230' y='306' width='14' height='4' fill='#107C10'/><text x='250' y='311' font-size='11' fill='#333'>gc-only (GC+LOH)</text>
+<rect x='420' y='306' width='14' height='4' fill='#D83B01'/><text x='440' y='311' font-size='11' fill='#333'>no-trim (Normal GC)</text>
+</svg>
+

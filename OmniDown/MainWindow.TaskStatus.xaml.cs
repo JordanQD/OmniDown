@@ -33,10 +33,6 @@ namespace OmniDown
         private void ApplyTaskFilter(string tag)
         {
             string query = GetSearchQuery();
-            HashSet<string> selectedGids = GetSelectedTasks()
-                .Select(task => task.Gid)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
             IEnumerable<DownloadTask> statusFilteredTasks = tag switch
             {
                 "Downloading" => Tasks.Where(IsRunningDownloadTask),
@@ -52,8 +48,16 @@ namespace OmniDown
                 .Where(task => IsTaskSearchMatch(task, query))
                 .ToList();
 
-            SyncVisibleTasks(SortTasks(filteredTasks).ToList());
-            RestoreSelection(selectedGids);
+            List<DownloadTask> sortedTasks = SortTasks(filteredTasks).ToList();
+            bool visibleListChanged = SyncVisibleTasks(sortedTasks);
+            if (visibleListChanged)
+            {
+                HashSet<string> selectedGids = GetSelectedTasks()
+                    .Select(task => task.Gid)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                RestoreSelection(selectedGids);
+            }
+
             UpdateSelectionCommands();
             UpdateTaskDetailsPane();
             UpdateStatusBar();
@@ -254,17 +258,42 @@ namespace OmniDown
         private void UpdateDashboard()
         {
             bool isTransferPage = _currentTaskFilter == "Downloading";
-            TotalMetricLabelText.Text = isTransferPage ? Strings.Get("DownloadingPageTitle") : Strings.Get("TotalMetricLabel.Text");
-            ActiveMetricLabelText.Text = Strings.Get("ActiveMetricLabel.Text");
-            PausedMetricLabelText.Text = Strings.Get("PausedMetricLabel");
-            CompletedMetricLabelText.Text = Strings.Get("DownloadSpeedMetricLabel.Text");
-            IssueMetricLabelText.Text = Strings.Get("Aria2MetricLabel.Text");
+            string totalLabel = isTransferPage ? Strings.Get("DownloadingPageTitle") : Strings.Get("TotalMetricLabel.Text");
+            if (TotalMetricLabelText.Text != totalLabel) TotalMetricLabelText.Text = totalLabel;
+            string activeLabel = Strings.Get("ActiveMetricLabel.Text");
+            if (ActiveMetricLabelText.Text != activeLabel) ActiveMetricLabelText.Text = activeLabel;
+            string pausedLabel = Strings.Get("PausedMetricLabel");
+            if (PausedMetricLabelText.Text != pausedLabel) PausedMetricLabelText.Text = pausedLabel;
+            string completedLabel = Strings.Get("DownloadSpeedMetricLabel.Text");
+            if (CompletedMetricLabelText.Text != completedLabel) CompletedMetricLabelText.Text = completedLabel;
+            string issueLabel = Strings.Get("Aria2MetricLabel.Text");
+            if (IssueMetricLabelText.Text != issueLabel) IssueMetricLabelText.Text = issueLabel;
 
-            TotalTasksText.Text = (isTransferPage ? Tasks.Count(IsRunningDownloadTask) : Tasks.Count).ToString();
-            ActiveTasksText.Text = Tasks.Count(IsActiveTransferTask).ToString();
-            PausedTasksText.Text = Tasks.Count(IsPausedTask).ToString();
-            CompletedTasksText.Text = Tasks.Count(IsCompletedTask).ToString();
-            IssueTasksText.Text = Tasks.Count(IsIssueTask).ToString();
+            int runningCount = 0;
+            int activeCount = 0;
+            int pausedCount = 0;
+            int completedCount = 0;
+            int issueCount = 0;
+            foreach (DownloadTask task in Tasks)
+            {
+                if (isTransferPage && IsRunningDownloadTask(task)) runningCount++;
+                if (IsActiveTransferTask(task)) activeCount++;
+                if (IsPausedTask(task)) pausedCount++;
+                if (IsCompletedTask(task)) completedCount++;
+                if (IsIssueTask(task)) issueCount++;
+            }
+
+            string totalStr = (isTransferPage ? runningCount : Tasks.Count).ToString(CultureInfo.InvariantCulture);
+            string activeStr = activeCount.ToString(CultureInfo.InvariantCulture);
+            string pausedStr = pausedCount.ToString(CultureInfo.InvariantCulture);
+            string completedStr = completedCount.ToString(CultureInfo.InvariantCulture);
+            string issueStr = issueCount.ToString(CultureInfo.InvariantCulture);
+
+            if (TotalTasksText.Text != totalStr) TotalTasksText.Text = totalStr;
+            if (ActiveTasksText.Text != activeStr) ActiveTasksText.Text = activeStr;
+            if (PausedTasksText.Text != pausedStr) PausedTasksText.Text = pausedStr;
+            if (CompletedTasksText.Text != completedStr) CompletedTasksText.Text = completedStr;
+            if (IssueTasksText.Text != issueStr) IssueTasksText.Text = issueStr;
         }
 
         private void UpdateGlobalSpeeds(long downloadSpeed, long uploadSpeed)
@@ -361,14 +390,26 @@ namespace OmniDown
                         return;
                     }
 
-                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                    GC.WaitForPendingFinalizers();
-                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                    if (!string.Equals(policy, "gc-only", StringComparison.Ordinal))
+                    if (string.Equals(policy, "gc-only", StringComparison.Ordinal))
                     {
-                        WindowVisibilityService.TrimWorkingSet();
+                        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                        GC.WaitForPendingFinalizers();
+                        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                        return;
                     }
+
+                    // Default Policy (Plan 1): gentle non-blocking GC after 2.5s;
+                    // defer Working Set Trim until the app has remained hidden in tray for 30s total.
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+
+                    await Task.Delay(TimeSpan.FromSeconds(27.5), token);
+                    if (token.IsCancellationRequested || !_isHiddenToTray)
+                    {
+                        return;
+                    }
+
+                    WindowVisibilityService.TrimWorkingSet();
                 }
                 catch (OperationCanceledException)
                 {

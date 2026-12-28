@@ -108,7 +108,6 @@ namespace OmniDown
         private bool _isSavingAriaSettings;
         private bool _isConfirmingUnsavedSettings;
         private bool _isRevertingNavigationSelection;
-        private readonly HashSet<string> _hoveredTaskGids = new(StringComparer.OrdinalIgnoreCase);
         private bool _isUpdatingDownloadFilterTokens;
         private bool _statusToastActionRestartsAria;
         private Action? _statusToastCustomAction;
@@ -350,7 +349,6 @@ namespace OmniDown
             _downloadsPage.SelectAllTasksCheckBoxUnchecked += SelectAllTasksCheckBox_Unchecked;
             _downloadsPage.SelectAllTasksCheckBoxIndeterminate += SelectAllTasksCheckBox_Indeterminate;
             _downloadsPage.TaskCheckBoxChanged += TaskCheckBox_Changed;
-            _downloadsPage.TaskItemLoaded += TaskItem_Loaded;
             _downloadsPage.TasksListViewPointerPressed += TasksListView_PointerPressed;
             _downloadsPage.TaskIconSelectionBoxPointerEntered += TaskIconSelectionBox_PointerEntered;
             _downloadsPage.TaskIconSelectionBoxPointerExited += TaskIconSelectionBox_PointerExited;

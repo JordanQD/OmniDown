@@ -7,6 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:OmniDown.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:OmniDown.Models"
     xmlns:toolkit="using:CommunityToolkit.Labs.WinUI"
     mc:Ignorable="d">
 
@@ -777,145 +778,136 @@
                 <ListView.ItemContainerTransitions>
                     <TransitionCollection />
                 </ListView.ItemContainerTransitions>
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel CacheLength="1.0" />
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
                 <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <UserControl Loaded="TaskItem_Loaded">
-                            <Grid MinHeight="48" RowDefinitions="45,3">
-                                    <Grid
-                                        Grid.Row="0"
-                                        Padding="0,0,16,0"
-                                        ColumnDefinitions="48,2*,0.75*,1*,0.8*,1.1*"
-                                        ColumnSpacing="16">
-                                        <Grid
-                                            Width="40"
-                                            Height="40"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Background="Transparent"
-                                            PointerCanceled="TaskIconSelectionBox_PointerExited"
-                                            PointerEntered="TaskIconSelectionBox_PointerEntered"
-                                            PointerExited="TaskIconSelectionBox_PointerExited">
-                                            <FontIcon
-                                                x:Name="TaskIcon"
-                                                Width="18"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                FontSize="16"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Glyph="&#xE7C3;"
-                                                Opacity="{Binding TaskIconOpacity}" />
-                                            <CheckBox
-                                                x:Name="SelectionCheckbox"
-                                                Width="20"
-                                                Height="20"
-                                                MinWidth="0"
-                                                Padding="0"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Checked="TaskCheckBox_Changed"
-                                                Content=""
-                                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                Opacity="{Binding SelectionCheckboxOpacity}"
-                                                Unchecked="TaskCheckBox_Changed" />
-                                        </Grid>
-                                        <TextBlock 
-                                            Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            FontWeight="SemiBold"
-                                            Foreground="{Binding NameBrush}"
-                                            Text="{Binding Name}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock 
-                                            Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Foreground="{Binding StatusBrush}"
-                                            Text="{Binding StatusText}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <StackPanel
-                                            Grid.Column="3"
-                                            VerticalAlignment="Center"
-                                            Spacing="1">
-                                            <TextBlock 
-                                                FontWeight="SemiBold"
-                                                Foreground="{Binding ProgressBrush}"
-                                                Text="{Binding ProgressText}"
-                                                TextAlignment="Left" />
-                                            <TextBlock 
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                Text="{Binding TransferredSizeText}"
-                                                TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock 
-                                            Grid.Column="4"
-                                            VerticalAlignment="Center"
+                    <DataTemplate x:DataType="models:DownloadTask">
+                        <Grid MinHeight="48" RowDefinitions="45,3">
+                            <Grid
+                                Grid.Row="0"
+                                Padding="0,0,16,0"
+                                ColumnDefinitions="48,2*,0.75*,1*,0.8*,1.1*"
+                                ColumnSpacing="16">
+                                <Grid
+                                    Width="40"
+                                    Height="40"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    PointerCanceled="TaskIconSelectionBox_PointerExited"
+                                    PointerEntered="TaskIconSelectionBox_PointerEntered"
+                                    PointerExited="TaskIconSelectionBox_PointerExited">
+                                    <FontIcon
+                                        x:Name="TaskIcon"
+                                        Width="18"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="16"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Glyph="&#xE7C3;"
+                                        Opacity="{x:Bind TaskIconOpacity, Mode=OneWay}" />
+                                    <CheckBox
+                                        x:Name="SelectionCheckbox"
+                                        Width="20"
+                                        Height="20"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Checked="TaskCheckBox_Changed"
+                                        Content=""
+                                        IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                        Opacity="{x:Bind SelectionCheckboxOpacity, Mode=OneWay}"
+                                        Unchecked="TaskCheckBox_Changed" />
+                                </Grid>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Foreground="{x:Bind NameBrush, Mode=OneWay}"
+                                    Text="{x:Bind Name, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Foreground="{x:Bind StatusBrush, Mode=OneWay}"
+                                    Text="{x:Bind StatusText, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <StackPanel
+                                    Grid.Column="3"
+                                    VerticalAlignment="Center"
+                                    Spacing="1">
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Foreground="{x:Bind ProgressBrush, Mode=OneWay}"
+                                        Text="{x:Bind ProgressText, Mode=OneWay}"
+                                        TextAlignment="Left" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                        Text="{x:Bind TransferredSizeText, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="4"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind RemainingTimeText, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="5"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DownloadSpeedText, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    Visibility="{x:Bind NormalSpeedVisibility, Mode=OneWay}" />
+                                <StackPanel
+                                    Grid.Column="5"
+                                    VerticalAlignment="Center"
+                                    Spacing="2"
+                                    Visibility="{x:Bind PeerSpeedVisibility, Mode=OneWay}">
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <FontIcon
+                                            Width="14"
+                                            FontSize="12"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding RemainingTimeText}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock 
-                                            Grid.Column="5"
-                                            VerticalAlignment="Center"
+                                            Glyph="&#xE74A;" />
+                                        <TextBlock
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding DownloadSpeedText}"
-                                            TextTrimming="CharacterEllipsis"
-                                            Visibility="{Binding NormalSpeedVisibility}" />
-                                        <StackPanel
-                                            Grid.Column="5"
-                                            VerticalAlignment="Center"
-                                            Spacing="2"
-                                            Visibility="{Binding PeerSpeedVisibility}">
-                                            <StackPanel
-                                                Orientation="Horizontal"
-                                                Spacing="6">
-                                                <FontIcon
-                                                    Width="14"
-                                                    FontSize="12"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Glyph="&#xE74A;" />
-                                                <TextBlock 
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Text="{Binding UploadSpeedText}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <StackPanel
-                                                Orientation="Horizontal"
-                                                Spacing="6">
-                                                <FontIcon
-                                                    Width="14"
-                                                    FontSize="12"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Glyph="&#xE74B;" />
-                                                <TextBlock 
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Text="{Binding DownloadSpeedText}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Grid>
-                                    <ProgressBar
-                                        Grid.Row="1"
-                                        Height="3"
-                                        Margin="4,0,4,0"
-                                        VerticalAlignment="Bottom"
-                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                        Foreground="{Binding ProgressBrush}"
-                                        IsIndeterminate="{Binding IsOperationPending}"
-                                        Maximum="100"
-                                        Value="{Binding Progress}" />
-
-                                    <VisualStateManager.VisualStateGroups>
-                                        <VisualStateGroup x:Name="CheckboxVisibilityStates">
-                                            <VisualState x:Name="HideCheckbox" />
-                                            <VisualState x:Name="ShowCheckbox">
-                                                <VisualState.Setters>
-                                                    <Setter Target="SelectionCheckbox.Opacity" Value="1" />
-                                                    <Setter Target="TaskIcon.Opacity" Value="0" />
-                                                </VisualState.Setters>
-                                            </VisualState>
-                                        </VisualStateGroup>
-                                    </VisualStateManager.VisualStateGroups>
+                                            Text="{x:Bind UploadSpeedText, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <FontIcon
+                                            Width="14"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Glyph="&#xE74B;" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind DownloadSpeedText, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
                             </Grid>
-                        </UserControl>
+                            <ProgressBar
+                                Grid.Row="1"
+                                Height="3"
+                                Margin="4,0,4,0"
+                                VerticalAlignment="Bottom"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                Foreground="{x:Bind ProgressBrush, Mode=OneWay}"
+                                IsIndeterminate="{x:Bind IsOperationPending, Mode=OneWay}"
+                                Maximum="100"
+                                Value="{x:Bind Progress, Mode=OneWay}" />
+                        </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>

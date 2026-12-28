@@ -1,0 +1,23 @@
+{
+  "timestampUtc": "2026-12-28T02:43:32.7242027Z",
+  "machineName": "QTHINK",
+  "osCaption": "Microsoft Windows 11 专业版",
+  "osVersion": "10.0.26300",
+  "osBuild": "26300",
+  "osArchitecture": "64 位",
+  "cpuName": "Intel(R) Core(TM) Ultra X7 358H",
+  "physicalCores": 16,
+  "logicalProcessors": 16,
+  "totalRamGB": 31.52,
+  "displayResolution": "3072x1920",
+  "displayRefreshHz": 60,
+  "displayDpi": 96,
+  "windowTargetSize": "1280x800",
+  "buildConfiguration": "Release-x64",
+  "appExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\bin\\x64\\Release\\net10.0-windows10.0.19041.0\\win-x64\\OmniDown.exe",
+  "engineExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\Engines\\aria2\\win-x64\\aria2-next.exe",
+  "iterations": 3,
+  "memoryPolicies": [
+    "default"
+  ]
+}

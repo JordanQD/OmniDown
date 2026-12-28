@@ -230,11 +230,20 @@ internal sealed class AppRuntimeHost : IDisposable
 
         AdvancedSettings adv = SettingsViewModel.AdvancedSettings;
         AppLogger.Configure(adv.LogLevel);
-        ProtocolAssociationService.Synchronize(
-            adv.ProtocolMagnetEnabled,
-            adv.ProtocolEd2kEnabled,
-            adv.ProtocolThunderEnabled,
-            adv.ProtocolOmniDownEnabled);
+        bool magnet = adv.ProtocolMagnetEnabled;
+        bool ed2k = adv.ProtocolEd2kEnabled;
+        bool thunder = adv.ProtocolThunderEnabled;
+        bool omnidown = adv.ProtocolOmniDownEnabled;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                ProtocolAssociationService.Synchronize(magnet, ed2k, thunder, omnidown);
+            }
+            catch
+            {
+            }
+        });
     }
 
     public void StartBrowserExtensionApiServer()
@@ -575,6 +584,7 @@ internal sealed class AppRuntimeHost : IDisposable
         Pump.Stop();
         SystemSleepOverrideService.Release();
         await PrepareDownloadsForShutdownAsync();
+        DownloadCoordinator.FlushTaskCache();
         await SaveAriaSessionIfRunningAsync();
         Notifications.Unregister();
         TrayIcon.Dispose();

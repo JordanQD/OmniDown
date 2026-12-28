@@ -1,0 +1,726 @@
+{
+  "environment": {
+    "timestampUtc": "2026-12-28T02:43:32.7242027Z",
+    "machineName": "QTHINK",
+    "osCaption": "Microsoft Windows 11 专业版",
+    "osVersion": "10.0.26300",
+    "osBuild": "26300",
+    "osArchitecture": "64 位",
+    "cpuName": "Intel(R) Core(TM) Ultra X7 358H",
+    "physicalCores": 16,
+    "logicalProcessors": 16,
+    "totalRamGB": 31.52,
+    "displayResolution": "3072x1920",
+    "displayRefreshHz": 60,
+    "displayDpi": 96,
+    "windowTargetSize": "1280x800",
+    "buildConfiguration": "Release-x64",
+    "appExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\bin\\x64\\Release\\net10.0-windows10.0.19041.0\\win-x64\\OmniDown.exe",
+    "engineExePath": "D:\\Projects\\OmniDown\\OmniDown-APP\\OmniDown\\Engines\\aria2\\win-x64\\aria2-next.exe",
+    "iterations": 3,
+    "memoryPolicies": [
+      "default"
+    ]
+  },
+  "coldStart": {
+    "startupReadyMs": {
+      "count": 3,
+      "min": 1151.67,
+      "median": 1178.8,
+      "mean": 1179.1,
+      "p95": 1206.84,
+      "max": 1206.84
+    },
+    "totalPrivWsMB": {
+      "count": 3,
+      "min": 105.6,
+      "median": 106.43,
+      "mean": 106.52,
+      "p95": 107.54,
+      "max": 107.54
+    },
+    "totalPrivBytesMB": {
+      "count": 3,
+      "min": 138.44,
+      "median": 139.48,
+      "mean": 139.92,
+      "p95": 141.83,
+      "max": 141.83
+    },
+    "uiPrivWsMB": {
+      "count": 3,
+      "min": 101.09,
+      "median": 101.29,
+      "mean": 101.39,
+      "p95": 101.8,
+      "max": 101.8
+    },
+    "enginePrivWsMB": {
+      "count": 3,
+      "min": 3.09,
+      "median": 3.13,
+      "mean": 3.12,
+      "p95": 3.16,
+      "max": 3.16
+    }
+  },
+  "foregroundIdle": {
+    "totalPrivWsMB": {
+      "count": 3,
+      "min": 101.58,
+      "median": 101.6,
+      "mean": 101.6,
+      "p95": 101.61,
+      "max": 101.61
+    },
+    "totalCommitMB": {
+      "count": 3,
+      "min": 134.71,
+      "median": 136.11,
+      "mean": 135.89,
+      "p95": 136.84,
+      "max": 136.84
+    },
+    "totalCpuPct": {
+      "count": 3,
+      "min": 0.07,
+      "median": 0.1,
+      "mean": 0.09,
+      "p95": 0.1,
+      "max": 0.1
+    },
+    "uiPrivWsMB": {
+      "count": 3,
+      "min": 95.56,
+      "median": 95.86,
+      "mean": 95.76,
+      "p95": 95.86,
+      "max": 95.86
+    },
+    "enginePrivWsMB": {
+      "count": 3,
+      "min": 3.06,
+      "median": 3.06,
+      "mean": 3.06,
+      "p95": 3.07,
+      "max": 3.07
+    }
+  },
+  "trayPolicies": {
+    "default": {
+      "checkpoints": {
+        "t0s": {
+          "totalPrivWsMB": {
+            "count": 3,
+            "min": 106.97,
+            "median": 107.08,
+            "mean": 107.17,
+            "p95": 107.47,
+            "max": 107.47
+          },
+          "totalCommitMB": {
+            "count": 3,
+            "min": 141.49,
+            "median": 141.65,
+            "mean": 141.67,
+            "p95": 141.88,
+            "max": 141.88
+          },
+          "uiPrivWsMB": {
+            "count": 3,
+            "min": 101.05,
+            "median": 101.17,
+            "mean": 101.27,
+            "p95": 101.6,
+            "max": 101.6
+          },
+          "enginePrivWsMB": {
+            "count": 3,
+            "min": 3.08,
+            "median": 3.09,
+            "mean": 3.09,
+            "p95": 3.09,
+            "max": 3.09
+          }
+        },
+        "t3s": {
+          "totalPrivWsMB": {
+            "count": 3,
+            "min": 95.12,
+            "median": 95.5,
+            "mean": 95.88,
+            "p95": 97.03,
+            "max": 97.03
+          },
+          "totalCommitMB": {
+            "count": 3,
+            "min": 129.56,
+            "median": 131.62,
+            "mean": 131.16,
+            "p95": 132.31,
+            "max": 132.31
+          },
+          "uiPrivWsMB": {
+            "count": 3,
+            "min": 89.26,
+            "median": 89.58,
+            "mean": 89.98,
+            "p95": 91.11,
+            "max": 91.11
+          },
+          "enginePrivWsMB": {
+            "count": 3,
+            "min": 3.08,
+            "median": 3.09,
+            "mean": 3.09,
+            "p95": 3.09,
+            "max": 3.09
+          }
+        },
+        "t10s": {
+          "totalPrivWsMB": {
+            "count": 3,
+            "min": 95.31,
+            "median": 95.43,
+            "mean": 95.47,
+            "p95": 95.66,
+            "max": 95.66
+          },
+          "totalCommitMB": {
+            "count": 3,
+            "min": 130.57,
+            "median": 130.75,
+            "mean": 130.8,
+            "p95": 131.08,
+            "max": 131.08
+          },
+          "uiPrivWsMB": {
+            "count": 3,
+            "min": 89.43,
+            "median": 89.52,
+            "mean": 89.56,
+            "p95": 89.74,
+            "max": 89.74
+          },
+          "enginePrivWsMB": {
+            "count": 3,
+            "min": 3.09,
+            "median": 3.09,
+            "mean": 3.09,
+            "p95": 3.09,
+            "max": 3.09
+          }
+        },
+        "t30s": {
+          "totalPrivWsMB": {
+            "count": 3,
+            "min": 95.74,
+            "median": 96.0,
+            "mean": 95.93,
+            "p95": 96.06,
+            "max": 96.06
+          },
+          "totalCommitMB": {
+            "count": 3,
+            "min": 130.84,
+            "median": 131.16,
+            "mean": 131.13,
+            "p95": 131.38,
+            "max": 131.38
+          },
+          "uiPrivWsMB": {
+            "count": 3,
+            "min": 89.87,
+            "median": 90.12,
+            "mean": 90.04,
+            "p95": 90.13,
+            "max": 90.13
+          },
+          "enginePrivWsMB": {
+            "count": 3,
+            "min": 3.06,
+            "median": 3.09,
+            "mean": 3.08,
+            "p95": 3.09,
+            "max": 3.09
+          }
+        },
+        "t60s": {
+          "totalPrivWsMB": {
+            "count": 3,
+            "min": 94.16,
+            "median": 94.4,
+            "mean": 96.51,
+            "p95": 100.97,
+            "max": 100.97
+          },
+          "totalCommitMB": {
+            "count": 3,
+            "min": 128.87,
+            "median": 128.87,
+            "mean": 131.04,
+            "p95": 135.4,
+            "max": 135.4
+          },
+          "uiPrivWsMB": {
+            "count": 3,
+            "min": 88.36,
+            "median": 88.65,
+            "mean": 90.72,
+            "p95": 95.16,
+            "max": 95.16
+          },
+          "enginePrivWsMB": {
+            "count": 3,
+            "min": 3.04,
+            "median": 3.04,
+            "mean": 3.04,
+            "p95": 3.04,
+            "max": 3.04
+          }
+        }
+      },
+      "restore": {
+        "restoreMs": {
+          "count": 3,
+          "min": 40.51,
+          "median": 49.58,
+          "mean": 46.82,
+          "p95": 50.37,
+          "max": 50.37
+        },
+        "wsReboundMB": {
+          "count": 3,
+          "min": 0.22,
+          "median": 2.14,
+          "mean": 1.53,
+          "p95": 2.22,
+          "max": 2.22
+        },
+        "uiPageFaultDelta": {
+          "count": 3,
+          "min": 2737.0,
+          "median": 3229.0,
+          "mean": 3067.67,
+          "p95": 3237.0,
+          "max": 3237.0
+        }
+      }
+    }
+  },
+  "downloadSingle": {
+    "durationSec": {
+      "count": 3,
+      "min": 0.57,
+      "median": 0.58,
+      "mean": 0.58,
+      "p95": 0.59,
+      "max": 0.59
+    },
+    "totalPrivWsPeakMB": {
+      "count": 3,
+      "min": 109.87,
+      "median": 109.88,
+      "mean": 110.19,
+      "p95": 110.82,
+      "max": 110.82
+    },
+    "uiPrivWsPeakMB": {
+      "count": 3,
+      "min": 102.81,
+      "median": 102.99,
+      "mean": 103.22,
+      "p95": 103.87,
+      "max": 103.87
+    },
+    "enginePrivWsPeakMB": {
+      "count": 3,
+      "min": 4.09,
+      "median": 4.14,
+      "mean": 4.13,
+      "p95": 4.16,
+      "max": 4.16
+    },
+    "totalCpuPeakPct": {
+      "count": 3,
+      "min": 5.05,
+      "median": 5.4,
+      "mean": 5.55,
+      "p95": 6.21,
+      "max": 6.21
+    },
+    "uiCpuPeakPct": {
+      "count": 3,
+      "min": 2.69,
+      "median": 3.04,
+      "mean": 3.12,
+      "p95": 3.62,
+      "max": 3.62
+    },
+    "engineCpuPeakPct": {
+      "count": 3,
+      "min": 2.36,
+      "median": 2.36,
+      "mean": 2.44,
+      "p95": 2.59,
+      "max": 2.59
+    }
+  },
+  "downloadMulti": {
+    "durationSec": {
+      "count": 3,
+      "min": 0.66,
+      "median": 0.67,
+      "mean": 0.67,
+      "p95": 0.68,
+      "max": 0.68
+    },
+    "totalPrivWsPeakMB": {
+      "count": 3,
+      "min": 113.01,
+      "median": 113.31,
+      "mean": 115.55,
+      "p95": 120.33,
+      "max": 120.33
+    },
+    "uiPrivWsPeakMB": {
+      "count": 3,
+      "min": 105.66,
+      "median": 105.69,
+      "mean": 105.79,
+      "p95": 106.03,
+      "max": 106.03
+    },
+    "enginePrivWsPeakMB": {
+      "count": 3,
+      "min": 4.5,
+      "median": 4.56,
+      "mean": 6.93,
+      "p95": 11.74,
+      "max": 11.74
+    },
+    "totalCpuPeakPct": {
+      "count": 3,
+      "min": 9.78,
+      "median": 10.93,
+      "mean": 11.06,
+      "p95": 12.47,
+      "max": 12.47
+    },
+    "uiCpuPeakPct": {
+      "count": 3,
+      "min": 2.67,
+      "median": 3.64,
+      "mean": 3.36,
+      "p95": 3.77,
+      "max": 3.77
+    },
+    "engineCpuPeakPct": {
+      "count": 3,
+      "min": 7.12,
+      "median": 7.29,
+      "mean": 7.7,
+      "p95": 8.7,
+      "max": 8.7
+    }
+  },
+  "largeList100": {
+    "afterScrollPrivWsMB": {
+      "count": 3,
+      "min": 180.76,
+      "median": 182.21,
+      "mean": 185.19,
+      "p95": 192.6,
+      "max": 192.6
+    },
+    "afterScrollCommitMB": {
+      "count": 3,
+      "min": 220.55,
+      "median": 222.24,
+      "mean": 225.38,
+      "p95": 233.35,
+      "max": 233.35
+    },
+    "memDeltaMB": {
+      "count": 3,
+      "min": 74.51,
+      "median": 75.61,
+      "mean": 78.99,
+      "p95": 86.84,
+      "max": 86.84
+    },
+    "scrollP50FrameMs": {
+      "count": 3,
+      "min": 18.78,
+      "median": 18.97,
+      "mean": 18.98,
+      "p95": 19.19,
+      "max": 19.19
+    },
+    "scrollP95FrameMs": {
+      "count": 3,
+      "min": 25.26,
+      "median": 25.34,
+      "mean": 25.56,
+      "p95": 26.07,
+      "max": 26.07
+    },
+    "scrollMaxFrameMs": {
+      "count": 3,
+      "min": 54.82,
+      "median": 55.4,
+      "mean": 59.0,
+      "p95": 66.77,
+      "max": 66.77
+    },
+    "refreshCpuPct": {
+      "count": 3,
+      "min": 0.39,
+      "median": 0.48,
+      "mean": 0.47,
+      "p95": 0.53,
+      "max": 0.53
+    }
+  },
+  "largeList1000": {
+    "afterScrollPrivWsMB": {
+      "count": 3,
+      "min": 233.18,
+      "median": 236.16,
+      "mean": 235.43,
+      "p95": 236.95,
+      "max": 236.95
+    },
+    "afterScrollCommitMB": {
+      "count": 3,
+      "min": 274.3,
+      "median": 276.5,
+      "mean": 276.25,
+      "p95": 277.96,
+      "max": 277.96
+    },
+    "memDeltaMB": {
+      "count": 3,
+      "min": 125.76,
+      "median": 129.39,
+      "mean": 128.55,
+      "p95": 130.51,
+      "max": 130.51
+    },
+    "scrollP50FrameMs": {
+      "count": 3,
+      "min": 138.97,
+      "median": 139.48,
+      "mean": 142.78,
+      "p95": 149.9,
+      "max": 149.9
+    },
+    "scrollP95FrameMs": {
+      "count": 3,
+      "min": 162.09,
+      "median": 168.05,
+      "mean": 176.05,
+      "p95": 198.02,
+      "max": 198.02
+    },
+    "scrollMaxFrameMs": {
+      "count": 3,
+      "min": 195.79,
+      "median": 197.06,
+      "mean": 223.33,
+      "p95": 277.13,
+      "max": 277.13
+    },
+    "refreshCpuPct": {
+      "count": 3,
+      "min": 0.1,
+      "median": 0.14,
+      "mean": 0.16,
+      "p95": 0.24,
+      "max": 0.24
+    }
+  },
+  "repeatToggle": [
+    {
+      "policy": "default",
+      "baselinePrivWsMB": 107.316,
+      "cycle1PrivWsMB": 107.672,
+      "cycle20PrivWsMB": 100.813,
+      "privWsDriftMB": -6.86,
+      "commitDriftMB": -6.45,
+      "handleDrift": -4,
+      "threadDrift": -6,
+      "restoreMsStats": {
+        "count": 20,
+        "min": 28.65,
+        "median": 39.4,
+        "mean": 40.47,
+        "p95": 49.69,
+        "max": 52.76
+      },
+      "cycles": [
+        {
+          "cycle": 1,
+          "restoreMs": 35.96,
+          "totalPrivWsMB": 107.672,
+          "totalCommitMB": 141.93,
+          "uiHandles": 1332,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 2,
+          "restoreMs": 48.24,
+          "totalPrivWsMB": 97.496,
+          "totalCommitMB": 131.914,
+          "uiHandles": 1333,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 3,
+          "restoreMs": 39.05,
+          "totalPrivWsMB": 102.406,
+          "totalCommitMB": 135.981,
+          "uiHandles": 1334,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 4,
+          "restoreMs": 49.69,
+          "totalPrivWsMB": 102.621,
+          "totalCommitMB": 136.949,
+          "uiHandles": 1334,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 5,
+          "restoreMs": 38.12,
+          "totalPrivWsMB": 102.742,
+          "totalCommitMB": 137.012,
+          "uiHandles": 1336,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 6,
+          "restoreMs": 52.76,
+          "totalPrivWsMB": 102.98,
+          "totalCommitMB": 137.977,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 7,
+          "restoreMs": 48.95,
+          "totalPrivWsMB": 100.176,
+          "totalCommitMB": 134.36,
+          "uiHandles": 1338,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 8,
+          "restoreMs": 42.21,
+          "totalPrivWsMB": 100.226,
+          "totalCommitMB": 134.419,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 9,
+          "restoreMs": 49.37,
+          "totalPrivWsMB": 97.581,
+          "totalCommitMB": 131.305,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 10,
+          "restoreMs": 41.13,
+          "totalPrivWsMB": 99.472,
+          "totalCommitMB": 133.055,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 11,
+          "restoreMs": 36.8,
+          "totalPrivWsMB": 101.565,
+          "totalCommitMB": 137.626,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 12,
+          "restoreMs": 38.63,
+          "totalPrivWsMB": 101.741,
+          "totalCommitMB": 138.438,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 13,
+          "restoreMs": 41.16,
+          "totalPrivWsMB": 98.921,
+          "totalCommitMB": 134.852,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 14,
+          "restoreMs": 41.05,
+          "totalPrivWsMB": 104.026,
+          "totalCommitMB": 138.602,
+          "uiHandles": 1338,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 15,
+          "restoreMs": 33.76,
+          "totalPrivWsMB": 104.245,
+          "totalCommitMB": 138.762,
+          "uiHandles": 1337,
+          "uiThreads": 59
+        },
+        {
+          "cycle": 16,
+          "restoreMs": 28.65,
+          "totalPrivWsMB": 104.149,
+          "totalCommitMB": 138.515,
+          "uiHandles": 1331,
+          "uiThreads": 55
+        },
+        {
+          "cycle": 17,
+          "restoreMs": 31.81,
+          "totalPrivWsMB": 97.699,
+          "totalCommitMB": 131.32,
+          "uiHandles": 1333,
+          "uiThreads": 55
+        },
+        {
+          "cycle": 18,
+          "restoreMs": 35.55,
+          "totalPrivWsMB": 97.926,
+          "totalCommitMB": 132.339,
+          "uiHandles": 1331,
+          "uiThreads": 54
+        },
+        {
+          "cycle": 19,
+          "restoreMs": 39.75,
+          "totalPrivWsMB": 98.946,
+          "totalCommitMB": 133.539,
+          "uiHandles": 1328,
+          "uiThreads": 53
+        },
+        {
+          "cycle": 20,
+          "restoreMs": 36.83,
+          "totalPrivWsMB": 100.813,
+          "totalCommitMB": 135.48,
+          "uiHandles": 1328,
+          "uiThreads": 53
+        }
+      ]
+    }
+  ],
+  "longIdleExecuted": false
+}

@@ -375,7 +375,6 @@ namespace OmniDown
                 _isUpdatingTaskSelection = false;
             }
 
-            UpdateTaskSelectionGlyphVisibility(task);
             UpdateSelectionCommands();
             UpdateTaskDetailsPane();
         }
@@ -393,13 +392,11 @@ namespace OmniDown
                 foreach (DownloadTask task in e.AddedItems.OfType<DownloadTask>())
                 {
                     task.IsSelected = true;
-                    UpdateTaskSelectionGlyphVisibility(task);
                 }
 
                 foreach (DownloadTask task in e.RemovedItems.OfType<DownloadTask>())
                 {
                     task.IsSelected = false;
-                    UpdateTaskSelectionGlyphVisibility(task);
                 }
             }
             finally
@@ -424,7 +421,6 @@ namespace OmniDown
             foreach (DownloadTask task in _visibleTasks)
             {
                 task.IsSelected = false;
-                UpdateTaskSelectionGlyphVisibility(task);
             }
 
             UpdateSelectionCommands();
@@ -465,8 +461,6 @@ namespace OmniDown
                         {
                             TasksListView.SelectedItems.Add(task);
                         }
-
-                        UpdateTaskSelectionGlyphVisibility(task);
                     }
                 }
                 finally
@@ -718,8 +712,6 @@ namespace OmniDown
                     {
                         TasksListView.SelectedItems.Add(task);
                     }
-
-                    UpdateTaskSelectionGlyphVisibility(task);
                 }
             }
             finally
@@ -732,39 +724,17 @@ namespace OmniDown
 
         private void TaskIconSelectionBox_PointerEntered(object sender, PointerRoutedEventArgs e)
         {
-            if (sender is FrameworkElement element)
+            if (sender is FrameworkElement element && element.DataContext is DownloadTask task)
             {
-                if (FindAncestor<UserControl>(element)?.DataContext is DownloadTask task &&
-                    !string.IsNullOrWhiteSpace(task.Gid))
-                {
-                    _hoveredTaskGids.Add(task.Gid);
-                }
-
-                UpdateTaskSelectionGlyphVisibility(element, true);
+                task.IsHovered = true;
             }
         }
 
         private void TaskIconSelectionBox_PointerExited(object sender, PointerRoutedEventArgs e)
         {
-            if (sender is FrameworkElement element)
+            if (sender is FrameworkElement element && element.DataContext is DownloadTask task)
             {
-                if (FindAncestor<UserControl>(element)?.DataContext is DownloadTask task &&
-                    !string.IsNullOrWhiteSpace(task.Gid))
-                {
-                    _hoveredTaskGids.Remove(task.Gid);
-                }
-
-                UpdateTaskSelectionGlyphVisibility(element, false);
-            }
-        }
-
-        private void TaskItem_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is UserControl userControl &&
-                userControl.DataContext is DownloadTask task)
-            {
-                bool showCheckbox = task.IsSelected || _hoveredTaskGids.Contains(task.Gid);
-                VisualStateManager.GoToState(userControl, showCheckbox ? "ShowCheckbox" : "HideCheckbox", false);
+                task.IsHovered = false;
             }
         }
 

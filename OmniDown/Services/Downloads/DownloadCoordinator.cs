@@ -16,10 +16,18 @@ namespace OmniDown.Services.Downloads;
 
 public sealed partial class DownloadCoordinator
 {
+    private static readonly JsonSerializerOptions TaskCacheJsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
     private readonly Aria2RpcClient _rpcClient;
     private readonly ObservableCollection<DownloadTask> _tasks;
     private readonly string _taskCachePath;
     private readonly HashSet<string> _pendingReplacementGids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _taskCacheWriteLock = new();
+    private CancellationTokenSource? _taskCacheDebounceCts;
+    private List<CachedDownloadTask>? _pendingCachedSnapshot;
 
     public bool DeleteTorrentAfterComplete { get; set; }
 
@@ -279,10 +287,11 @@ public sealed partial class DownloadCoordinator
     {
         RemoveRemovedTasks();
 
-        List<Aria2TaskStatus> remoteTasks = [];
-        remoteTasks.AddRange(await _rpcClient.TellActiveAsync(cancellationToken));
-        remoteTasks.AddRange(await _rpcClient.TellWaitingAsync(cancellationToken));
-        remoteTasks.AddRange(await _rpcClient.TellStoppedAsync(cancellationToken));
+        Aria2RpcClient.Aria2RefreshBatch batch = await _rpcClient.GetRefreshBatchAsync(cancellationToken);
+        List<Aria2TaskStatus> remoteTasks = new(batch.Active.Count + batch.Waiting.Count + batch.Stopped.Count);
+        remoteTasks.AddRange(batch.Active);
+        remoteTasks.AddRange(batch.Waiting);
+        remoteTasks.AddRange(batch.Stopped);
         remoteTasks.RemoveAll(task => IsEd2kSearchTask(task) || _pendingReplacementGids.Contains(task.Gid) ||
             _mediaProbeGids.Contains(task.Gid));
         HashSet<string> remoteGids = remoteTasks
@@ -301,7 +310,7 @@ public sealed partial class DownloadCoordinator
 
         ReconcileDetachedTasks(remoteGids);
 
-        Aria2GlobalStat stat = await _rpcClient.GetGlobalStatAsync(cancellationToken);
+        Aria2GlobalStat stat = batch.Stat;
         return new DownloadSnapshot(
             ActiveCount: ParseLong(stat.NumActive),
             DownloadSpeed: _tasks.Sum(task => task.DownloadSpeed),
@@ -1517,45 +1526,115 @@ public sealed partial class DownloadCoordinator
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_taskCachePath)!);
-            List<CachedDownloadTask> cachedTasks = _tasks
-                .Where(task =>
-                    !string.IsNullOrWhiteSpace(task.Gid) &&
-                    !task.Status.Contains("removed", StringComparison.OrdinalIgnoreCase))
-                .Select(task => new CachedDownloadTask(
-                    task.Gid,
-                    task.Name,
-                    task.SourceUri,
-                    task.SaveDirectory,
-                    task.LocalFilePath,
-                    task.Status,
-                    task.Progress,
-                    task.CompletedLength,
-                    task.TotalLength,
-                    task.IsPeerTransfer,
-                    task.IsMetadataTransfer,
-                    task.Ed2kInfo,
-                    task.CreatedAt,
-                    task.MediaState,
-                    task.MediaError,
-                    task.MediaSelectionPending,
-                    task.ArchivedFiles,
-                    task.MediaDetails,
-                    task.MediaIsLive,
-                    task.MediaCompletedDurationMs))
-                .GroupBy(GetCachedIdentity, StringComparer.OrdinalIgnoreCase)
-                .Select(group => group.First())
-                .ToList();
-
-            File.WriteAllText(_taskCachePath, JsonSerializer.Serialize(cachedTasks, new JsonSerializerOptions
+            List<CachedDownloadTask> snapshot = CaptureCachedTaskSnapshot();
+            CancellationTokenSource cts;
+            lock (_taskCacheWriteLock)
             {
-                WriteIndented = true
-            }));
+                _pendingCachedSnapshot = snapshot;
+                _taskCacheDebounceCts?.Cancel();
+                _taskCacheDebounceCts?.Dispose();
+                cts = new CancellationTokenSource();
+                _taskCacheDebounceCts = cts;
+            }
+
+            CancellationToken token = cts.Token;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(300, token).ConfigureAwait(false);
+                    if (token.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    FlushPendingSnapshotToDisk();
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warning("TaskCache", $"SaveTaskCache failed: {ex.Message}");
+                }
+            }, token);
         }
         catch (Exception ex)
         {
             AppLogger.Warning("TaskCache", $"SaveTaskCache failed: {ex.Message}");
         }
+    }
+
+    public void FlushTaskCache()
+    {
+        try
+        {
+            lock (_taskCacheWriteLock)
+            {
+                _taskCacheDebounceCts?.Cancel();
+                _taskCacheDebounceCts?.Dispose();
+                _taskCacheDebounceCts = null;
+                _pendingCachedSnapshot ??= CaptureCachedTaskSnapshot();
+            }
+
+            FlushPendingSnapshotToDisk();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warning("TaskCache", $"FlushTaskCache failed: {ex.Message}");
+        }
+    }
+
+    private List<CachedDownloadTask> CaptureCachedTaskSnapshot()
+    {
+        return _tasks
+            .Where(task =>
+                !string.IsNullOrWhiteSpace(task.Gid) &&
+                !task.Status.Contains("removed", StringComparison.OrdinalIgnoreCase))
+            .Select(task => new CachedDownloadTask(
+                task.Gid,
+                task.Name,
+                task.SourceUri,
+                task.SaveDirectory,
+                task.LocalFilePath,
+                task.Status,
+                task.Progress,
+                task.CompletedLength,
+                task.TotalLength,
+                task.IsPeerTransfer,
+                task.IsMetadataTransfer,
+                task.Ed2kInfo,
+                task.CreatedAt,
+                task.MediaState,
+                task.MediaError,
+                task.MediaSelectionPending,
+                task.ArchivedFiles,
+                task.MediaDetails,
+                task.MediaIsLive,
+                task.MediaCompletedDurationMs))
+            .GroupBy(GetCachedIdentity, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
+    }
+
+    private void FlushPendingSnapshotToDisk()
+    {
+        List<CachedDownloadTask>? snapshot;
+        lock (_taskCacheWriteLock)
+        {
+            snapshot = _pendingCachedSnapshot;
+            _pendingCachedSnapshot = null;
+        }
+
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_taskCachePath)!);
+        string tempPath = _taskCachePath + ".tmp";
+        File.WriteAllText(tempPath, JsonSerializer.Serialize(snapshot, TaskCacheJsonOptions));
+        File.Move(tempPath, _taskCachePath, overwrite: true);
     }
 
     /// <summary>

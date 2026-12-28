@@ -1,0 +1,25 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='310' viewBox='0 0 820 310' font-family='Segoe UI, sans-serif'>
+<rect width='820' height='310' fill='#ffffff' rx='8'/>
+<text x='20' y='28' font-size='15' font-weight='600' fill='#1b1b1b'>Task List Scroll Frame Times: 100 vs 1,000 Tasks (ms, lower is better)</text>
+<line x1='55' y1='227.1' x2='790' y2='227.1' stroke='#107C10' stroke-width='1.5' stroke-dasharray='5,4'/>
+<text x='786' y='223.1' font-size='10' text-anchor='end' fill='#107C10'>16.67 ms (60 FPS budget)</text>
+<rect x='75' y='225.4' width='64' height='14.6' fill='#0078D4' rx='4'/>
+<text x='107' y='219.4' font-size='11' text-anchor='middle' fill='#111'>18.97 ms</text>
+<text x='107' y='258' font-size='11' text-anchor='middle' fill='#444'>100 Tasks P50</text>
+<rect x='193' y='220.4' width='64' height='19.6' fill='#2B88D8' rx='4'/>
+<text x='225' y='214.4' font-size='11' text-anchor='middle' fill='#111'>25.34 ms</text>
+<text x='225' y='258' font-size='11' text-anchor='middle' fill='#444'>100 Tasks P95</text>
+<rect x='311' y='197.2' width='64' height='42.8' fill='#71AFE5' rx='4'/>
+<text x='343' y='191.2' font-size='11' text-anchor='middle' fill='#111'>55.4 ms</text>
+<text x='343' y='258' font-size='11' text-anchor='middle' fill='#444'>100 Tasks Max</text>
+<rect x='429' y='132.3' width='64' height='107.7' fill='#D83B01' rx='4'/>
+<text x='461' y='126.3' font-size='11' text-anchor='middle' fill='#111'>139.48 ms</text>
+<text x='461' y='258' font-size='11' text-anchor='middle' fill='#444'>1000 Tasks P50</text>
+<rect x='547' y='110.2' width='64' height='129.8' fill='#EA4300' rx='4'/>
+<text x='579' y='104.2' font-size='11' text-anchor='middle' fill='#111'>168.05 ms</text>
+<text x='579' y='258' font-size='11' text-anchor='middle' fill='#444'>1000 Tasks P95</text>
+<rect x='665' y='87.8' width='64' height='152.2' fill='#F1707B' rx='4'/>
+<text x='697' y='81.8' font-size='11' text-anchor='middle' fill='#111'>197.06 ms</text>
+<text x='697' y='258' font-size='11' text-anchor='middle' fill='#444'>1000 Tasks Max</text>
+</svg>
+

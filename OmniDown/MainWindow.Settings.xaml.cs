@@ -1151,6 +1151,7 @@ namespace OmniDown
                 "dark" => ElementTheme.Dark,
                 _ => ElementTheme.Default
             };
+            DownloadTask.InvalidateCachedThemeBrushes(root.RequestedTheme);
         }
 
         private void SyncAutoStartToggle()

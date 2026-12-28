@@ -189,7 +189,6 @@ public sealed partial class DownloadsPage : Page
     public event RoutedEventHandler? SelectAllTasksCheckBoxUnchecked;
     public event RoutedEventHandler? SelectAllTasksCheckBoxIndeterminate;
     public event RoutedEventHandler? TaskCheckBoxChanged;
-    public event RoutedEventHandler? TaskItemLoaded;
     public event PointerEventHandler? TasksListViewPointerPressed;
     public event PointerEventHandler? TaskIconSelectionBoxPointerEntered;
     public event PointerEventHandler? TaskIconSelectionBoxPointerExited;
@@ -228,7 +227,6 @@ public sealed partial class DownloadsPage : Page
     private void SelectAllTasksCheckBox_Unchecked(object sender, RoutedEventArgs e) => SelectAllTasksCheckBoxUnchecked?.Invoke(sender, e);
     private void SelectAllTasksCheckBox_Indeterminate(object sender, RoutedEventArgs e) => SelectAllTasksCheckBoxIndeterminate?.Invoke(sender, e);
     private void TaskCheckBox_Changed(object sender, RoutedEventArgs e) => TaskCheckBoxChanged?.Invoke(sender, e);
-    private void TaskItem_Loaded(object sender, RoutedEventArgs e) => TaskItemLoaded?.Invoke(sender, e);
     private void TasksListView_PointerPressed(object sender, PointerRoutedEventArgs e) => TasksListViewPointerPressed?.Invoke(sender, e);
     private void TaskIconSelectionBox_PointerEntered(object sender, PointerRoutedEventArgs e) => TaskIconSelectionBoxPointerEntered?.Invoke(sender, e);
     private void TaskIconSelectionBox_PointerExited(object sender, PointerRoutedEventArgs e) => TaskIconSelectionBoxPointerExited?.Invoke(sender, e);

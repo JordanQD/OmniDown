@@ -1,0 +1,27 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='320' viewBox='0 0 820 320' font-family='Segoe UI, sans-serif'>
+<rect width='820' height='320' fill='#ffffff' rx='8'/>
+<text x='20' y='28' font-size='15' font-weight='600' fill='#1b1b1b'>Private Working Set Breakdown: OmniDown UI vs aria2-next Engine (MB)</text>
+<rect x='75' y='99.5' width='64' height='145.5' fill='#0078D4' rx='3'/>
+<rect x='75' y='95' width='64' height='4.5' fill='#107C10' rx='3'/>
+<text x='107' y='89' font-size='11' text-anchor='middle' fill='#111'>104.4 MB</text>
+<text x='107' y='263' font-size='11' text-anchor='middle' fill='#444'>Cold Start</text>
+<rect x='221' y='107.3' width='64' height='137.7' fill='#0078D4' rx='3'/>
+<rect x='221' y='102.9' width='64' height='4.4' fill='#107C10' rx='3'/>
+<text x='253' y='96.9' font-size='11' text-anchor='middle' fill='#111'>98.9 MB</text>
+<text x='253' y='263' font-size='11' text-anchor='middle' fill='#444'>FG Idle</text>
+<rect x='367' y='117.7' width='64' height='127.3' fill='#0078D4' rx='3'/>
+<rect x='367' y='113.3' width='64' height='4.4' fill='#107C10' rx='3'/>
+<text x='399' y='107.3' font-size='11' text-anchor='middle' fill='#111'>91.7 MB</text>
+<text x='399' y='263' font-size='11' text-anchor='middle' fill='#444'>Tray (Default)</text>
+<rect x='513' y='97.1' width='64' height='147.9' fill='#0078D4' rx='3'/>
+<rect x='513' y='91.2' width='64' height='5.9' fill='#107C10' rx='3'/>
+<text x='545' y='85.2' font-size='11' text-anchor='middle' fill='#111'>107.1 MB</text>
+<text x='545' y='263' font-size='11' text-anchor='middle' fill='#444'>DL 1x (Peak)</text>
+<rect x='659' y='93.2' width='64' height='151.8' fill='#0078D4' rx='3'/>
+<rect x='659' y='86.7' width='64' height='6.5' fill='#107C10' rx='3'/>
+<text x='691' y='80.7' font-size='11' text-anchor='middle' fill='#111'>110.2 MB</text>
+<text x='691' y='263' font-size='11' text-anchor='middle' fill='#444'>DL 4x (Peak)</text>
+<rect x='24' y='288' width='14' height='10' fill='#0078D4'/><text x='44' y='297' font-size='11' fill='#333'>OmniDown UI (WinUI 3 / .NET 10)</text>
+<rect x='260' y='288' width='14' height='10' fill='#107C10'/><text x='280' y='297' font-size='11' fill='#333'>aria2-next Engine</text>
+</svg>
+

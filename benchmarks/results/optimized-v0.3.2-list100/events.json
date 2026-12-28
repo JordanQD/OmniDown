@@ -1,0 +1,85 @@
+{
+  "coldStart": [],
+  "foregroundIdle": [],
+  "trayResidency": [],
+  "trayRestore": [],
+  "downloadSingle": [],
+  "downloadMulti": [],
+  "largeList100": [
+    {
+      "iteration": 1,
+      "taskCount": 100,
+      "beforePrivWsMB": 105.797,
+      "afterSeedPrivWsMB": 127.418,
+      "afterScrollPrivWsMB": 152.55,
+      "afterScrollCommitMB": 190.023,
+      "memDeltaMB": 46.75,
+      "scrollP50FrameMs": 20.32,
+      "scrollP95FrameMs": 26.54,
+      "scrollP99FrameMs": 44.23,
+      "scrollMaxFrameMs": 56.82,
+      "framesRecorded": 60,
+      "framesOver16Ms": 55,
+      "framesOver33Ms": 2,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.14,
+        "median": 0.53,
+        "mean": 0.68,
+        "p95": 1.4,
+        "max": 1.4
+      }
+    },
+    {
+      "iteration": 2,
+      "taskCount": 100,
+      "beforePrivWsMB": 106.148,
+      "afterSeedPrivWsMB": 128.25,
+      "afterScrollPrivWsMB": 154.168,
+      "afterScrollCommitMB": 191.012,
+      "memDeltaMB": 48.02,
+      "scrollP50FrameMs": 19.63,
+      "scrollP95FrameMs": 29.27,
+      "scrollP99FrameMs": 40.23,
+      "scrollMaxFrameMs": 51.59,
+      "framesRecorded": 60,
+      "framesOver16Ms": 54,
+      "framesOver33Ms": 1,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.14,
+        "median": 0.34,
+        "mean": 0.54,
+        "p95": 1.21,
+        "max": 1.21
+      }
+    },
+    {
+      "iteration": 3,
+      "taskCount": 100,
+      "beforePrivWsMB": 106.566,
+      "afterSeedPrivWsMB": 128.269,
+      "afterScrollPrivWsMB": 153.035,
+      "afterScrollCommitMB": 189.855,
+      "memDeltaMB": 46.47,
+      "scrollP50FrameMs": 20.03,
+      "scrollP95FrameMs": 25.93,
+      "scrollP99FrameMs": 39.89,
+      "scrollMaxFrameMs": 51.14,
+      "framesRecorded": 60,
+      "framesOver16Ms": 53,
+      "framesOver33Ms": 1,
+      "refreshCpuPct": {
+        "count": 5,
+        "min": 0.14,
+        "median": 0.39,
+        "mean": 0.46,
+        "p95": 1.21,
+        "max": 1.21
+      }
+    }
+  ],
+  "largeList1000": [],
+  "repeatToggle": [],
+  "longIdle": []
+}

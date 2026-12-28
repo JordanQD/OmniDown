@@ -1,0 +1,13 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='300' viewBox='0 0 820 300' font-family='Segoe UI, sans-serif'>
+<rect width='820' height='300' fill='#ffffff' rx='8'/>
+<text x='20' y='28' font-size='15' font-weight='600' fill='#1b1b1b'>Tray Restore Cost: Latency (ms) &amp; UI Page Fault Delta</text>
+<text x='200' y='54' font-size='12' font-weight='600' text-anchor='middle' fill='#444'>Restore Latency (Median ms)</text>
+<text x='610' y='54' font-size='12' font-weight='600' text-anchor='middle' fill='#444'>UI Page Fault Delta on Restore (Median)</text>
+<rect x='75' y='109' width='56' height='136' fill='#0078D4' rx='4'/>
+<text x='103' y='103' font-size='11' text-anchor='middle' fill='#111'>49.58 ms</text>
+<text x='103' y='265' font-size='11' text-anchor='middle' fill='#555'>default</text>
+<rect x='485' y='109' width='56' height='136' fill='#0078D4' rx='4'/>
+<text x='513' y='103' font-size='11' text-anchor='middle' fill='#111'>3229</text>
+<text x='513' y='265' font-size='11' text-anchor='middle' fill='#555'>default</text>
+</svg>
+

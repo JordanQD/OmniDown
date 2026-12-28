@@ -30,6 +30,7 @@ public sealed class Aria2RpcClient : IDisposable
     private string _secret = string.Empty;
     private int _nextRequestId;
     private bool? _supportsEd2k;
+    private bool _supportsMulticall = true;
 
     public string Endpoint => _endpoint.ToString();
 
@@ -191,6 +192,157 @@ public sealed class Aria2RpcClient : IDisposable
 
         string torrent = Convert.ToBase64String(torrentBytes);
         return await SendAsync<string>("aria2.addTorrent", [torrent, Array.Empty<string>(), options], cancellationToken);
+    }
+
+    public sealed record Aria2RefreshBatch(
+        IReadOnlyList<Aria2TaskStatus> Active,
+        IReadOnlyList<Aria2TaskStatus> Waiting,
+        IReadOnlyList<Aria2TaskStatus> Stopped,
+        Aria2GlobalStat Stat);
+
+    public async Task<Aria2RefreshBatch> GetRefreshBatchAsync(CancellationToken cancellationToken = default)
+    {
+        if (_supportsMulticall)
+        {
+            try
+            {
+                return await SendRefreshMulticallAsync(cancellationToken);
+            }
+            catch (Aria2RpcException ex) when (ex.FailureKind == Aria2RpcFailureKind.RpcRejected)
+            {
+                _supportsMulticall = false;
+                AppLogger.Info("Aria2Rpc", "system.multicall unsupported by active engine; falling back to sequential RPC calls.");
+            }
+        }
+
+        IReadOnlyList<Aria2TaskStatus> active = await TellActiveAsync(cancellationToken);
+        IReadOnlyList<Aria2TaskStatus> waiting = await TellWaitingAsync(cancellationToken);
+        IReadOnlyList<Aria2TaskStatus> stopped = await TellStoppedAsync(cancellationToken);
+        Aria2GlobalStat stat = await GetGlobalStatAsync(cancellationToken);
+        return new Aria2RefreshBatch(active, waiting, stopped, stat);
+    }
+
+    private async Task<Aria2RefreshBatch> SendRefreshMulticallAsync(CancellationToken cancellationToken)
+    {
+        string id = Interlocked.Increment(ref _nextRequestId).ToString();
+        using MemoryStream stream = new();
+        using (Utf8JsonWriter writer = new(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("jsonrpc", "2.0");
+            writer.WriteString("id", id);
+            writer.WriteString("method", "system.multicall");
+            writer.WritePropertyName("params");
+            writer.WriteStartArray();
+            writer.WriteStartArray();
+
+            WriteMulticallItem(writer, "aria2.tellActive", [TaskKeys]);
+            WriteMulticallItem(writer, "aria2.tellWaiting", [0, 200, TaskKeys]);
+            WriteMulticallItem(writer, "aria2.tellStopped", [0, 200, TaskKeys]);
+            WriteMulticallItem(writer, "aria2.getGlobalStat", []);
+
+            writer.WriteEndArray();
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        string payload = Encoding.UTF8.GetString(stream.ToArray());
+        using StringContent content = new(payload, Encoding.UTF8, "application/json");
+        HttpResponseMessage response;
+        try
+        {
+            response = await _httpClient.PostAsync(_endpoint, content, cancellationToken);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new Aria2RpcException(
+                Aria2RpcFailureKind.Timeout,
+                $"aria2 RPC method system.multicall timed out after {_httpClient.Timeout.TotalSeconds:0} seconds.",
+                ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new Aria2RpcException(
+                Aria2RpcFailureKind.Unavailable,
+                $"aria2 RPC method system.multicall could not reach {_endpoint}: {FormatRequestError(ex)}",
+                ex);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                throw new Aria2RpcException(
+                    Aria2RpcFailureKind.HttpError,
+                    $"aria2 RPC method system.multicall returned HTTP {(int)response.StatusCode}: {TruncateResponseBody(responseBody)}",
+                    httpStatusCode: response.StatusCode);
+            }
+
+            await using Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using JsonDocument rpcResponse = await JsonDocument.ParseAsync(responseStream, cancellationToken: cancellationToken);
+            JsonElement root = rpcResponse.RootElement;
+            if (root.TryGetProperty("error", out JsonElement error) && error.ValueKind == JsonValueKind.Object)
+            {
+                throw new Aria2RpcException(
+                    Aria2RpcFailureKind.RpcRejected,
+                    $"aria2 RPC error {TryGetInt32(error, "code")}: {TryGetString(error, "message")}",
+                    rpcCode: TryGetInt32(error, "code"));
+            }
+
+            if (!root.TryGetProperty("result", out JsonElement result) ||
+                result.ValueKind != JsonValueKind.Array ||
+                result.GetArrayLength() < 4)
+            {
+                throw new Aria2RpcException(
+                    Aria2RpcFailureKind.InvalidResponse,
+                    "aria2 system.multicall response did not include 4 result items.");
+            }
+
+            IReadOnlyList<Aria2TaskStatus> active = ReadResult<IReadOnlyList<Aria2TaskStatus>>(UnwrapMulticallItem(result[0]));
+            IReadOnlyList<Aria2TaskStatus> waiting = ReadResult<IReadOnlyList<Aria2TaskStatus>>(UnwrapMulticallItem(result[1]));
+            IReadOnlyList<Aria2TaskStatus> stopped = ReadResult<IReadOnlyList<Aria2TaskStatus>>(UnwrapMulticallItem(result[2]));
+            Aria2GlobalStat stat = ReadResult<Aria2GlobalStat>(UnwrapMulticallItem(result[3]));
+            return new Aria2RefreshBatch(active, waiting, stopped, stat);
+        }
+    }
+
+    private void WriteMulticallItem(Utf8JsonWriter writer, string method, object[] methodParameters)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("methodName", method);
+        writer.WritePropertyName("params");
+        writer.WriteStartArray();
+        if (!string.IsNullOrWhiteSpace(_secret))
+        {
+            writer.WriteStringValue($"token:{_secret}");
+        }
+
+        foreach (object p in methodParameters)
+        {
+            WriteParameter(writer, p);
+        }
+
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
+
+    private static JsonElement UnwrapMulticallItem(JsonElement item)
+    {
+        if (item.ValueKind == JsonValueKind.Array && item.GetArrayLength() > 0)
+        {
+            return item[0];
+        }
+
+        if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("code", out _))
+        {
+            throw new Aria2RpcException(
+                Aria2RpcFailureKind.RpcRejected,
+                $"aria2 multicall item error {TryGetInt32(item, "code")}: {TryGetString(item, "message")}",
+                rpcCode: TryGetInt32(item, "code"));
+        }
+
+        throw new Aria2RpcException(Aria2RpcFailureKind.InvalidResponse, "Unexpected multicall item payload.");
     }
 
     public Task<IReadOnlyList<Aria2TaskStatus>> TellActiveAsync(CancellationToken cancellationToken = default)

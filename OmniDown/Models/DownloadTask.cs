@@ -39,6 +39,9 @@ public sealed class DownloadTask : INotifyPropertyChanged
     private static readonly SolidColorBrush SuccessBrush = new(Colors.ForestGreen);
     private static readonly SolidColorBrush CautionBrush = new(Colors.Goldenrod);
     private static readonly SolidColorBrush CriticalBrush = new(Colors.Firebrick);
+    private static readonly SolidColorBrush TransparentBrush = new(Colors.Transparent);
+    private static readonly string[] SpeedUnits = ["B/s", "KB/s", "MB/s", "GB/s"];
+    private static readonly string[] SizeUnits = ["B", "KB", "MB", "GB", "TB"];
 
     private string _gid = string.Empty;
     private string _name = string.Empty;
@@ -64,6 +67,7 @@ public sealed class DownloadTask : INotifyPropertyChanged
     private Ed2kTaskInfo? _ed2kInfo;
     private DateTimeOffset _createdAt = DateTimeOffset.Now;
     private bool _isSelected;
+    private bool _isHovered;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -371,19 +375,32 @@ public sealed class DownloadTask : INotifyPropertyChanged
         }
     }
 
+    public bool IsHovered
+    {
+        get => _isHovered;
+        set
+        {
+            if (SetProperty(ref _isHovered, value))
+            {
+                OnPropertyChanged(nameof(SelectionCheckboxOpacity));
+                OnPropertyChanged(nameof(TaskIconOpacity));
+            }
+        }
+    }
+
     public Brush TaskItemBackground => IsSelected
         ? GetResourceBrush("ControlFillColorDefaultBrush", DefaultProgressBrush)
-        : new SolidColorBrush(Colors.Transparent);
+        : TransparentBrush;
 
     public Brush TaskItemBorderBrush => IsSelected
         ? GetResourceBrush("CardStrokeColorDefaultBrush", DefaultProgressBrush)
-        : new SolidColorBrush(Colors.Transparent);
+        : TransparentBrush;
 
     public double SelectionIndicatorOpacity => IsSelected ? 1 : 0;
 
-    public double SelectionCheckboxOpacity => IsSelected ? 1 : 0;
+    public double SelectionCheckboxOpacity => (IsSelected || IsHovered) ? 1 : 0;
 
-    public double TaskIconOpacity => IsSelected ? 0 : 1;
+    public double TaskIconOpacity => (IsSelected || IsHovered) ? 0 : 1;
 
     public long DownloadSpeed
     {
@@ -528,30 +545,28 @@ public sealed class DownloadTask : INotifyPropertyChanged
 
     private static string FormatSpeed(long bytesPerSecond)
     {
-        string[] units = ["B/s", "KB/s", "MB/s", "GB/s"];
         double speed = bytesPerSecond;
         int unitIndex = 0;
-        while (speed >= 1024 && unitIndex < units.Length - 1)
+        while (speed >= 1024 && unitIndex < SpeedUnits.Length - 1)
         {
             speed /= 1024;
             unitIndex++;
         }
 
-        return $"{speed:0.#} {units[unitIndex]}";
+        return $"{speed:0.#} {SpeedUnits[unitIndex]}";
     }
 
     private static string FormatBytes(long bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
         double size = bytes;
         int unitIndex = 0;
-        while (size >= 1024 && unitIndex < units.Length - 1)
+        while (size >= 1024 && unitIndex < SizeUnits.Length - 1)
         {
             size /= 1024;
             unitIndex++;
         }
 
-        return $"{size:0.#} {units[unitIndex]}";
+        return $"{size:0.#} {SizeUnits[unitIndex]}";
     }
 
     private string FormatRemainingTime()
@@ -590,10 +605,31 @@ public sealed class DownloadTask : INotifyPropertyChanged
         return $"{remaining.Seconds} {Strings.Get("RemainingTimeSecondsUnit")}";
     }
 
+    private static readonly Dictionary<string, Brush> CachedThemeBrushes = new(StringComparer.Ordinal);
+    private static ElementTheme _cachedBrushTheme = ElementTheme.Default;
+
+    internal static void InvalidateCachedThemeBrushes(ElementTheme theme)
+    {
+        if (_cachedBrushTheme != theme)
+        {
+            _cachedBrushTheme = theme;
+            CachedThemeBrushes.Clear();
+        }
+    }
+
     private static Brush GetResourceBrush(string key, Brush fallback)
     {
-        return Application.Current.Resources.TryGetValue(key, out object value) && value is Brush brush
-            ? brush
-            : fallback;
+        if (CachedThemeBrushes.TryGetValue(key, out Brush? cached))
+        {
+            return cached;
+        }
+
+        if (Application.Current.Resources.TryGetValue(key, out object value) && value is Brush brush)
+        {
+            CachedThemeBrushes[key] = brush;
+            return brush;
+        }
+
+        return fallback;
     }
 }

@@ -602,7 +602,6 @@ namespace OmniDown
                     {
                         TasksListView.SelectedItems.Add(task);
                     }
-                    UpdateTaskSelectionGlyphVisibility(task);
                 }
             }
             finally
@@ -611,41 +610,80 @@ namespace OmniDown
             }
         }
 
-        private void SyncVisibleTasks(IReadOnlyList<DownloadTask> desiredTasks)
+        private bool SyncVisibleTasks(IReadOnlyList<DownloadTask> desiredTasks)
         {
+            if (_visibleTasks.Count == desiredTasks.Count)
+            {
+                bool identical = true;
+                for (int i = 0; i < desiredTasks.Count; i++)
+                {
+                    if (!ReferenceEquals(_visibleTasks[i], desiredTasks[i]))
+                    {
+                        identical = false;
+                        break;
+                    }
+                }
+
+                if (identical)
+                {
+                    _downloadsViewModel.CurrentFilter = _currentTaskFilter;
+                    _downloadsViewModel.SortColumn = _sortColumn;
+                    _downloadsViewModel.SortAscending = _sortAscending;
+                    return false;
+                }
+            }
+
+            bool changed = false;
+            HashSet<DownloadTask> desiredSet = new(desiredTasks);
             for (int index = _visibleTasks.Count - 1; index >= 0; index--)
             {
-                if (!desiredTasks.Contains(_visibleTasks[index]))
+                if (!desiredSet.Contains(_visibleTasks[index]))
                 {
                     _visibleTasks.RemoveAt(index);
+                    changed = true;
                 }
+            }
+
+            Dictionary<DownloadTask, int> indexMap = new(_visibleTasks.Count);
+            for (int i = 0; i < _visibleTasks.Count; i++)
+            {
+                indexMap[_visibleTasks[i]] = i;
             }
 
             for (int desiredIndex = 0; desiredIndex < desiredTasks.Count; desiredIndex++)
             {
                 DownloadTask desiredTask = desiredTasks[desiredIndex];
-                int currentIndex = _visibleTasks.IndexOf(desiredTask);
-                if (currentIndex == desiredIndex)
+                if (desiredIndex < _visibleTasks.Count && ReferenceEquals(_visibleTasks[desiredIndex], desiredTask))
                 {
                     continue;
                 }
 
-                if (currentIndex >= 0)
+                if (indexMap.TryGetValue(desiredTask, out int currentIndex))
                 {
                     _visibleTasks.Move(currentIndex, desiredIndex);
+                    int start = Math.Min(currentIndex, desiredIndex);
+                    int end = Math.Max(currentIndex, desiredIndex);
+                    for (int k = start; k <= end; k++)
+                    {
+                        indexMap[_visibleTasks[k]] = k;
+                    }
                 }
                 else
                 {
                     _visibleTasks.Insert(desiredIndex, desiredTask);
+                    for (int k = desiredIndex; k < _visibleTasks.Count; k++)
+                    {
+                        indexMap[_visibleTasks[k]] = k;
+                    }
                 }
+
+                changed = true;
             }
 
-            // 同步 ViewModel 数据
-            _downloadsViewModel.AllTasks.Clear();
-            foreach (var task in Tasks) _downloadsViewModel.AllTasks.Add(task);
             _downloadsViewModel.CurrentFilter = _currentTaskFilter;
             _downloadsViewModel.SortColumn = _sortColumn;
             _downloadsViewModel.SortAscending = _sortAscending;
+            return changed;
         }
 
         private void UpdateSelectAllCheckBox()
@@ -674,23 +712,7 @@ namespace OmniDown
             }
         }
 
-        private void UpdateTaskSelectionGlyphVisibility(DownloadTask task)
-        {
-            if (TasksListView.ContainerFromItem(task) is ListViewItem itemContainer &&
-                FindDescendant<UserControl>(itemContainer) is UserControl userControl)
-            {
-                VisualStateManager.GoToState(userControl, task.IsSelected || _hoveredTaskGids.Contains(task.Gid) ? "ShowCheckbox" : "HideCheckbox", true);
-            }
-        }
 
-        private static void UpdateTaskSelectionGlyphVisibility(FrameworkElement element, bool isPointerOver)
-        {
-            UserControl? userControl = FindAncestor<UserControl>(element);
-            if (userControl?.DataContext is DownloadTask task)
-            {
-                VisualStateManager.GoToState(userControl, task.IsSelected || isPointerOver ? "ShowCheckbox" : "HideCheckbox", true);
-            }
-        }
 
         private static T? FindAncestor<T>(DependencyObject? start) where T : DependencyObject
         {
