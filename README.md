@@ -62,14 +62,19 @@
 - **OS**: Windows 10 (1809 / Build 17763) or Windows 11 (`x64` or `ARM64`)
 
 ### Installation Steps
-1. Download the `.msix` package matching your CPU architecture (`OmniDown_*_x64.msix` or `OmniDown_*_arm64.msix`) and `Install-OmniDown.ps1` from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases).
-2. **One-click install (Recommended)**: Place both files in the same folder, open a terminal there, and run:
+1. Download `Install-OmniDown.ps1` and either the matching `.msix` (offline installation) or `.appinstaller` (online installation with Windows automatic updates) from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases). Put both files in the same folder.
+2. Open a terminal in that folder and run:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
    ```
-   The script automatically extracts and trusts the embedded `CN=Jordan_QD` certificate in **Local Machine → Trusted People** on first install, then installs OmniDown for the current user.
-3. For manual installation steps with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
-4. **Updating**: Check and install updates directly from **Settings → About**, or double-click a newer `.msix` to upgrade in place.
+   The script detects the native architecture, trusts only the embedded public `CN=Jordan_QD` signing certificate in **Local Machine → Trusted People** on first install, then installs OmniDown for the current user. If both file types are present, it prefers the local MSIX.
+3. To install online without downloading a package or manifest first, download only the installation script and run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1 -Online
+   ```
+   It retrieves the official architecture-specific AppInstaller manifest, which downloads the MSIX and configures automatic updates.
+4. For manual installation with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
+5. **Updating**: Use Windows automatic updates after installing via AppInstaller, check **Settings → About**, or double-click a newer `.msix` to upgrade in place.
 
 ---
 
