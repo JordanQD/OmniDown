@@ -62,14 +62,19 @@
 - **操作系统**：Windows 10（1809 / Build 17763）或 Windows 11（`x64` 或 `ARM64`）
 
 ### 安装步骤
-1. 前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 下载对应 CPU 架构的 `.msix` 安装包（`OmniDown_*_x64.msix` 或 `OmniDown_*_arm64.msix`）以及 `Install-OmniDown.ps1`。
-2. **一键脚本安装（推荐）**：将安装包与脚本放在同一个文件夹，在终端运行：
+1. 前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 下载 `Install-OmniDown.ps1`，以及对应 CPU 架构的 `.msix`（离线安装）或 `.appinstaller`（联网安装并启用 Windows 自动更新），将两个文件放在同一个文件夹。
+2. 在该文件夹内打开终端运行：
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
    ```
-   脚本会自动提取安装包内置的 `CN=Jordan_QD` 证书并在首次安装时请求管理员权限导入「本地计算机 → 受信任人」，然后为当前用户完成安装。
-3. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
-4. **后续更新**：在应用内 **设置 → 关于** 一键检查并安装更新，或直接双击新版 `.msix` 覆盖安装，无需重复信任证书。
+   脚本会自动识别本机架构，在首次安装时仅信任内置并经过指纹核验的 `CN=Jordan_QD` 公开签名证书（导入「本地计算机 → 受信任人」），随后为当前用户完成安装。若目录中同时存在两种文件，默认优先使用本地 `.msix`。
+3. **纯在线安装**：也可以只下载 `Install-OmniDown.ps1`，直接运行：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1 -Online
+   ```
+   脚本会自动获取对应架构的官方 `.appinstaller` 发布清单，下载安装包并配置系统自动更新。
+4. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
+5. **后续更新**：通过 `.appinstaller` 安装后可由 Windows 自动检查更新；也可在应用内 **设置 → 关于** 一键更新，或直接双击新版 `.msix` 覆盖安装。
 
 ---
 
