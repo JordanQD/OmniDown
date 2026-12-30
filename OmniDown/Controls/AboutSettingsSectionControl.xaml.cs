@@ -15,14 +15,20 @@ public sealed partial class AboutSettingsSectionControl : UserControl
     public AboutSettingsSectionControl()
     {
         InitializeComponent();
+#if OMNIDOWN_STORE_BUILD
+        UpdateExpander.Visibility = Visibility.Collapsed;
+#else
         ApplyUpdateStaticLabels();
+#endif
         Loaded += AboutSettingsSectionControl_Loaded;
         Unloaded += AboutSettingsSectionControl_Unloaded;
     }
 
     internal SettingSearchEntry[] SearchEntries =>
     [
+#if !OMNIDOWN_STORE_BUILD
         new(UpdateExpander, "update", "upgrade", "release", "notes", "version", "更新", "升级", "版本", "发行说明"),
+#endif
         new(AboutAppCard, "about", "version", "omnidown", "关于", "版本"),
         new(AboutCloneCard, "clone", "repository", "github", "克隆", "仓库"),
         new(AboutIssueCard, "bug", "issue", "feature", "github", "问题", "建议"),
@@ -40,12 +46,16 @@ public sealed partial class AboutSettingsSectionControl : UserControl
 
     private void AboutSettingsSectionControl_Loaded(object sender, RoutedEventArgs e)
     {
+#if OMNIDOWN_STORE_BUILD
+        UpdateExpander.Visibility = Visibility.Collapsed;
+#else
         AppUpdateService.Shared.StateChanged -= UpdateService_StateChanged;
         AppUpdateService.Shared.StateChanged += UpdateService_StateChanged;
 
         ApplyUpdateStaticLabels();
         SyncUpdatePreferences(AppUpdateSettingsStore.Load());
         SyncUpdateUi(AppUpdateService.Shared.Current);
+#endif
     }
 
     private void AboutSettingsSectionControl_Unloaded(object sender, RoutedEventArgs e)

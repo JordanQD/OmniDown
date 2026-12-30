@@ -347,12 +347,12 @@ namespace OmniDown
 
         private void TaskStatusFilterTokenView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isUpdatingDownloadFilterTokens || sender is not CommunityToolkit.Labs.WinUI.TokenView tokenView)
+            if (_isUpdatingDownloadFilterTokens || sender is not CommunityToolkit.WinUI.Controls.Segmented tokenView)
             {
                 return;
             }
 
-            if (tokenView.SelectedItem is CommunityToolkit.Labs.WinUI.TokenItem item &&
+            if (tokenView.SelectedItem is CommunityToolkit.WinUI.Controls.SegmentedItem item &&
                 item.Tag?.ToString() is string tag &&
                 !string.IsNullOrWhiteSpace(tag))
             {
@@ -364,12 +364,12 @@ namespace OmniDown
 
         private void TaskCategoryFilterTokenView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isUpdatingDownloadFilterTokens || sender is not CommunityToolkit.Labs.WinUI.TokenView tokenView)
+            if (_isUpdatingDownloadFilterTokens || sender is not CommunityToolkit.WinUI.Controls.Segmented tokenView)
             {
                 return;
             }
 
-            if (tokenView.SelectedItem is CommunityToolkit.Labs.WinUI.TokenItem item &&
+            if (tokenView.SelectedItem is CommunityToolkit.WinUI.Controls.SegmentedItem item &&
                 item.Tag?.ToString() is string tag &&
                 !string.IsNullOrWhiteSpace(tag))
             {
@@ -419,11 +419,11 @@ namespace OmniDown
             AutomationProperties.SetName(TaskFilterButton, isFilterApplied ? "筛选，已应用" : "筛选");
         }
 
-        private static void SelectTokenByTag(CommunityToolkit.Labs.WinUI.TokenView tokenView, string tag)
+        private static void SelectTokenByTag(CommunityToolkit.WinUI.Controls.Segmented tokenView, string tag)
         {
             for (int index = 0; index < tokenView.Items.Count; index++)
             {
-                if (tokenView.Items[index] is CommunityToolkit.Labs.WinUI.TokenItem tokenItem &&
+                if (tokenView.Items[index] is CommunityToolkit.WinUI.Controls.SegmentedItem tokenItem &&
                     string.Equals(tokenItem.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase))
                 {
                     tokenView.SelectedIndex = index;

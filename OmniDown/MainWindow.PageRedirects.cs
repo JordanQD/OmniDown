@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Shapes;
-using CommunityToolkit.Labs.WinUI;
 using OmniDown.Controls;
 using OmniDown.Pages;
 
@@ -76,8 +75,8 @@ public sealed partial class MainWindow
     private AppBarToggleButton TaskFilterButton => _downloadsPage!.TaskFilterButton;
     private Grid TaskFilterPanel => _downloadsPage!.TaskFilterPanel;
     private Grid TaskCategoryFilterPanel => _downloadsPage!.TaskCategoryFilterPanel;
-    private TokenView TaskStatusFilterTokenView => _downloadsPage!.TaskStatusFilterTokenView;
-    private TokenView TaskCategoryFilterTokenView => _downloadsPage!.TaskCategoryFilterTokenView;
+    private CommunityToolkit.WinUI.Controls.Segmented TaskStatusFilterTokenView => _downloadsPage!.TaskStatusFilterTokenView;
+    private CommunityToolkit.WinUI.Controls.Segmented TaskCategoryFilterTokenView => _downloadsPage!.TaskCategoryFilterTokenView;
     private ToggleMenuFlyoutItem SortByCreatedAtMenuItem => _downloadsPage!.SortByCreatedAtMenuItem;
     private ToggleMenuFlyoutItem SortByNameMenuItem => _downloadsPage!.SortByNameMenuItem;
     private ToggleMenuFlyoutItem SortBySizeMenuItem => _downloadsPage!.SortBySizeMenuItem;

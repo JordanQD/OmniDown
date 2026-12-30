@@ -197,11 +197,13 @@ namespace OmniDown
             if (!IsPreviewMode)
             {
                 _ = CheckEngineUpdateAsync();
+#if !OMNIDOWN_STORE_BUILD
                 AppUpdateCoordinator.StartBackgroundUpdateCheck(
                     DispatcherQueue,
                     Strings.Get,
                     (msg, actionLabel, onAction) => ShowActionableToast(msg, actionLabel, onAction),
                     NavigateToAboutSettings);
+#endif
             }
         }
 

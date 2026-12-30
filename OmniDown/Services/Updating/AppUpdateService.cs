@@ -307,31 +307,48 @@ public sealed class AppUpdateService
             ? bodyEl.GetString() ?? string.Empty
             : string.Empty;
 
-        string archSuffix = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-            ? "_arm64.msix"
-            : "_x64.msix";
+        string archTag = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+            ? "arm64"
+            : "x64";
+        bool isSelfContained = File.Exists(Path.Combine(AppContext.BaseDirectory, "coreclr.dll"));
+        string preferredSuffix = isSelfContained
+            ? $"_{archTag}.msix"
+            : $"_{archTag}_Lite.msix";
+        string fallbackSuffix = isSelfContained
+            ? $"_{archTag}_Lite.msix"
+            : $"_{archTag}.msix";
 
         if (!root.TryGetProperty("assets", out JsonElement assets) || assets.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
+        AppReleaseInfo? fallbackMatch = null;
         foreach (JsonElement asset in assets.EnumerateArray())
         {
             string? name = asset.TryGetProperty("name", out JsonElement nameEl) ? nameEl.GetString() : null;
             string? downloadUrl = asset.TryGetProperty("browser_download_url", out JsonElement urlEl) ? urlEl.GetString() : null;
             long size = asset.TryGetProperty("size", out JsonElement sizeEl) && sizeEl.TryGetInt64(out long s) ? s : 0;
 
-            if (!string.IsNullOrWhiteSpace(name)
-                && !string.IsNullOrWhiteSpace(downloadUrl)
-                && name.StartsWith("OmniDown_", StringComparison.OrdinalIgnoreCase)
-                && name.EndsWith(archSuffix, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(name)
+                || string.IsNullOrWhiteSpace(downloadUrl)
+                || !name.StartsWith("OmniDown_", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (name.EndsWith(preferredSuffix, StringComparison.OrdinalIgnoreCase))
             {
                 return new AppReleaseInfo(version, tag, htmlUrl, name, downloadUrl, size, body);
             }
+
+            if (fallbackMatch is null && name.EndsWith(fallbackSuffix, StringComparison.OrdinalIgnoreCase))
+            {
+                fallbackMatch = new AppReleaseInfo(version, tag, htmlUrl, name, downloadUrl, size, body);
+            }
         }
 
-        return null;
+        return fallbackMatch;
     }
 
     public static bool TryParseTagVersion(string tag, out Version version)
@@ -370,7 +387,7 @@ public sealed class AppUpdateService
 
     private static bool TryParseVersionFromAssetName(string fileName, out Version version)
     {
-        // Expected patterns: OmniDown_0.3.0.0_x64.msix or OmniDown_0.3.0.0_Release_x64.msix
+        // Expected patterns: OmniDown_0.3.2.0_x64.msix, OmniDown_0.3.2.0_x64_Lite.msix, or OmniDown_0.3.2.0_Release_x64.msix
         string[] parts = fileName.Split('_');
         if (parts.Length >= 3 && TryParseTagVersion(parts[1], out version))
         {

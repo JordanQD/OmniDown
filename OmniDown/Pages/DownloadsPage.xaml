@@ -8,11 +8,11 @@
     xmlns:local="using:OmniDown.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:OmniDown.Models"
-    xmlns:toolkit="using:CommunityToolkit.Labs.WinUI"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     mc:Ignorable="d">
 
     <Page.Resources>
-        <Style x:Key="CompactFilterTokenItemStyle" TargetType="toolkit:TokenItem">
+        <Style x:Key="CompactFilterSegmentedItemStyle" TargetType="toolkit:SegmentedItem">
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="FontSize" Value="12" />
@@ -260,37 +260,41 @@
                     Style="{StaticResource CaptionTextBlockStyle}"
                     x:Uid="StatusColumnHeader"
                     Text="Status" />
-                <toolkit:TokenView
-                    x:Name="_taskStatusFilterTokenView"
+                <ScrollViewer
                     Grid.Column="1"
-                    AutomationProperties.Name="下载状态筛选"
-                    CanRemoveTokens="False"
-                    IsWrapped="False"
-                    SelectedIndex="0"
-                    SelectionChanged="TaskStatusFilterTokenView_SelectionChanged"
-                    SelectionMode="Single">
-                    <toolkit:TokenItem Content="全部" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Home" />
-                    <toolkit:TokenItem Content="下载中" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Downloading">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE896;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="等待中" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Waiting">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE823;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="暂停中" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Paused">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE769;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="异常" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Issues">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE7BA;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                </toolkit:TokenView>
+                    HorizontalScrollBarVisibility="Hidden"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <toolkit:Segmented
+                        x:Name="_taskStatusFilterTokenView"
+                        AutomationProperties.Name="下载状态筛选"
+                        SelectedIndex="0"
+                        SelectionChanged="TaskStatusFilterTokenView_SelectionChanged"
+                        SelectionMode="Single">
+                        <toolkit:SegmentedItem Content="全部" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Home" />
+                        <toolkit:SegmentedItem Content="下载中" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Downloading">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE896;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="等待中" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Waiting">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE823;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="暂停中" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Paused">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE769;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="异常" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Issues">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE7BA;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                    </toolkit:Segmented>
+                </ScrollViewer>
             </Grid>
 
             <Grid
@@ -306,57 +310,61 @@
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="类别" />
-                <toolkit:TokenView
-                    x:Name="_taskCategoryFilterTokenView"
+                <ScrollViewer
                     Grid.Column="1"
-                    AutomationProperties.Name="下载类别筛选"
-                    CanRemoveTokens="False"
-                    IsWrapped="False"
-                    SelectedIndex="0"
-                    SelectionChanged="TaskCategoryFilterTokenView_SelectionChanged"
-                    SelectionMode="Single">
-                    <toolkit:TokenItem Content="全部" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="All" />
-                    <toolkit:TokenItem Content="图片" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Images">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE91B;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="视频" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Videos">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE714;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="音频" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Audio">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE8D6;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="文档" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Documents">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE8A5;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="压缩文件" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Archives">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xF012;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="应用" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Apps">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xECAA;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="文件夹" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Folders">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE8B7;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                    <toolkit:TokenItem Content="其他" Style="{StaticResource CompactFilterTokenItemStyle}" Tag="Other">
-                        <toolkit:TokenItem.Icon>
-                            <FontIcon Glyph="&#xE946;" />
-                        </toolkit:TokenItem.Icon>
-                    </toolkit:TokenItem>
-                </toolkit:TokenView>
+                    HorizontalScrollBarVisibility="Hidden"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <toolkit:Segmented
+                        x:Name="_taskCategoryFilterTokenView"
+                        AutomationProperties.Name="下载类别筛选"
+                        SelectedIndex="0"
+                        SelectionChanged="TaskCategoryFilterTokenView_SelectionChanged"
+                        SelectionMode="Single">
+                        <toolkit:SegmentedItem Content="全部" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="All" />
+                        <toolkit:SegmentedItem Content="图片" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Images">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE91B;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="视频" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Videos">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE714;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="音频" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Audio">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE8D6;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="文档" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Documents">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE8A5;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="压缩文件" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Archives">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xF012;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="应用" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Apps">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xECAA;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="文件夹" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Folders">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE8B7;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                        <toolkit:SegmentedItem Content="其他" Style="{StaticResource CompactFilterSegmentedItemStyle}" Tag="Other">
+                            <toolkit:SegmentedItem.Icon>
+                                <FontIcon Glyph="&#xE946;" />
+                            </toolkit:SegmentedItem.Icon>
+                        </toolkit:SegmentedItem>
+                    </toolkit:Segmented>
+                </ScrollViewer>
             </Grid>
             </Grid>
         </Border>

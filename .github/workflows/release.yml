@@ -99,7 +99,7 @@ jobs:
           }
           Write-Host "Bundled engine (${{ matrix.arch }}): $((Get-Item $targetExe).Length) bytes"
 
-      - name: Build and sign MSIX (${{ matrix.arch }})
+      - name: Build and sign Full & Lite MSIX (${{ matrix.arch }})
         env:
           SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
@@ -108,27 +108,37 @@ jobs:
           $certFile = Join-Path $env:RUNNER_TEMP 'omnidown-signing.pfx'
           $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/release'
           try {
-            if (-not [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64)) {
+            $hasCert = -not [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64)
+            if ($hasCert) {
               [IO.File]::WriteAllBytes($certFile, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64.Trim()))
-              pwsh -NoProfile -File ./scripts/package-msix.ps1 `
-                -Configuration Release `
-                -Architecture ${{ matrix.arch }} `
-                -CertPath $certFile `
-                -CertPassword $env:SIGNING_CERT_PASSWORD `
-                -ReleaseFileName `
-                -BundleAria2Next `
-                -OutputDir $outDir
             } else {
               Write-Warning 'SIGNING_CERT_PFX_BASE64 secret is not configured; building unsigned MSIX.'
-              pwsh -NoProfile -File ./scripts/package-msix.ps1 `
-                -Configuration Release `
-                -Architecture ${{ matrix.arch }} `
-                -Unsigned `
-                -ReleaseFileName `
-                -BundleAria2Next `
-                -OutputDir $outDir
             }
-            if ($LASTEXITCODE -ne 0) { throw "MSIX packaging failed for ${{ matrix.arch }}." }
+
+            foreach ($variant in @('Full', 'Lite')) {
+              Write-Host "=== Packaging ${{ matrix.arch }} ($variant) ==="
+              if ($hasCert) {
+                pwsh -NoProfile -File ./scripts/package-msix.ps1 `
+                  -Configuration Release `
+                  -Architecture ${{ matrix.arch }} `
+                  -Variant $variant `
+                  -CertPath $certFile `
+                  -CertPassword $env:SIGNING_CERT_PASSWORD `
+                  -ReleaseFileName `
+                  -BundleAria2Next `
+                  -OutputDir $outDir
+              } else {
+                pwsh -NoProfile -File ./scripts/package-msix.ps1 `
+                  -Configuration Release `
+                  -Architecture ${{ matrix.arch }} `
+                  -Variant $variant `
+                  -Unsigned `
+                  -ReleaseFileName `
+                  -BundleAria2Next `
+                  -OutputDir $outDir
+              }
+              if ($LASTEXITCODE -ne 0) { throw "MSIX packaging failed for ${{ matrix.arch }} ($variant)." }
+            }
           } finally {
             if (Test-Path -LiteralPath $certFile) {
               Remove-Item -LiteralPath $certFile -Force
@@ -179,22 +189,24 @@ jobs:
       - name: Stage installer script and appinstaller manifests
         run: |
           $ErrorActionPreference = 'Stop'
-          Copy-Item -LiteralPath './scripts/Install-OmniDown.ps1' -Destination 'release-assets/Install-OmniDown.ps1' -Force
+          Copy-Item -LiteralPath './scripts/Install-OmniDown.cmd' -Destination 'release-assets/Install-OmniDown.cmd' -Force
           [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
           $ver = $manifest.Package.Identity.Version
           $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref_name }}" } else { "v$($ver -replace '\.0$', '')" }
-          pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
-            -MsixPath "release-assets/OmniDown_${ver}_x64.msix" `
-            -Architecture x64 `
-            -Version $ver `
-            -Tag $tag `
-            -OutputPath 'release-assets/OmniDown_x64.appinstaller'
-          pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
-            -MsixPath "release-assets/OmniDown_${ver}_arm64.msix" `
-            -Architecture arm64 `
-            -Version $ver `
-            -Tag $tag `
-            -OutputPath 'release-assets/OmniDown_arm64.appinstaller'
+          foreach ($arch in @('x64', 'arm64')) {
+            pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
+              -MsixPath "release-assets/OmniDown_${ver}_${arch}.msix" `
+              -Architecture $arch `
+              -Version $ver `
+              -Tag $tag `
+              -OutputPath "release-assets/OmniDown_${arch}.appinstaller"
+            pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
+              -MsixPath "release-assets/OmniDown_${ver}_${arch}_Lite.msix" `
+              -Architecture $arch `
+              -Version $ver `
+              -Tag $tag `
+              -OutputPath "release-assets/OmniDown_${arch}_Lite.appinstaller"
+          }
 
       - name: Create Draft GitHub Release
         env:

@@ -1,33 +1,31 @@
 # 安装教程
 
-从 [GitHub Releases](../../releases) 下载最新版安装脚本 `Install-OmniDown.ps1`。如果希望同时下载安装文件，请根据电脑架构选择以下任意一种：
+从 [GitHub Releases](../../releases) 下载最新版一键安装脚本 **`Install-OmniDown.cmd`**。OmniDown 同时提供 **Lite 轻量版**（共享系统运行时、体积更小，推荐）与 **Full 完整版**（自包含全部运行时、适合离线环境），两者共享同一包身份，支持互相覆盖升级不丢数据：
 
-| 系统架构 | 本地安装（MSIX） | 联网安装（AppInstaller） |
-| --- | --- | --- |
-| Intel / AMD x64 | `OmniDown_*_x64.msix` | `OmniDown_x64.appinstaller` |
-| ARM64 | `OmniDown_*_arm64.msix` | `OmniDown_arm64.appinstaller` |
+| 系统架构 | Lite 轻量版（推荐） | Full 完整版（离线自包含） | 联网更新清单 |
+| --- | --- | --- | --- |
+| Intel / AMD x64 | `OmniDown_*_x64_Lite.msix` | `OmniDown_*_x64.msix` | `OmniDown_x64_Lite.appinstaller` / `OmniDown_x64.appinstaller` |
+| ARM64 | `OmniDown_*_arm64_Lite.msix` | `OmniDown_*_arm64.msix` | `OmniDown_arm64_Lite.appinstaller` / `OmniDown_arm64.appinstaller` |
 
-> 不确定架构？脚本会自动识别。也可以在 **设置 → 系统 → 系统信息** 查看「系统类型」。
+> 不确定架构？脚本会自动识别本机真实架构，无需手动判断。
 
-## 方式一：一键脚本安装（推荐）
+## 方式一：单文件双击安装（推荐）
 
-将脚本与对应架构的 MSIX 或 AppInstaller 放在**同一个文件夹**，在该文件夹内右键选择「在终端中打开」，运行：
+只需下载 **`Install-OmniDown.cmd`** 并**直接双击运行**：
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
-```
+- **仅下载脚本**：自动联网拉取对应架构的最新 **Lite** 官方发布清单，自动检测并补齐缺失的 `.NET 10 Desktop Runtime`、`Windows App Runtime 2.7+`、`VC++ v14`（优先 `winget`，回退微软官方签名直链），完成安装并注册 Windows 系统自动更新。
+- **同目录放有本地 `.msix` / `.appinstaller`**：自动优先使用本地文件安装，不重复下载。
+- **首次安装证书**：自动请求管理员权限，将脚本内置且经过指纹核验的 `CN=Jordan_QD` 公开证书导入「本地计算机 → 受信任人」，随后回到当前用户身份安装应用。
 
-- MSIX：离线安装。若两种文件同时存在，默认优先使用本地 MSIX。
-- AppInstaller：联网获取对应的官方发布清单，由 Windows 下载安装并注册系统自动更新。
-- 首次安装会请求管理员权限，将脚本内置、经过指纹核验的公开签名证书导入「本地计算机 → 受信任人」，随后为当前用户完成安装。
-
-如果只下载了脚本，也可以直接联网安装最新版本，无需自行选择架构：
+常用命令行参数（可选）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1 -Online
-```
+# 在线安装 Full 离线自包含版
+.\Install-OmniDown.cmd -Online -Variant Full
 
-若同一文件夹存在多个安装文件，可用 `-MsixPath` 或 `-AppInstallerPath` 指定文件。
+# 指定本地安装包并跳过运行时检测
+.\Install-OmniDown.cmd -MsixPath .\OmniDown_0.3.2.0_x64_Lite.msix -SkipRuntimeCheck
+```
 
 ---
 

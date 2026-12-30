@@ -62,19 +62,15 @@
 - **OS**: Windows 10 (1809 / Build 17763) or Windows 11 (`x64` or `ARM64`)
 
 ### Installation Steps
-1. Download `Install-OmniDown.ps1` and either the matching `.msix` (offline installation) or `.appinstaller` (online installation with Windows automatic updates) from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases). Put both files in the same folder.
-2. Open a terminal in that folder and run:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
-   ```
-   The script detects the native architecture, trusts only the embedded public `CN=Jordan_QD` signing certificate in **Local Machine → Trusted People** on first install, then installs OmniDown for the current user. If both file types are present, it prefers the local MSIX.
-3. To install online without downloading a package or manifest first, download only the installation script and run:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1 -Online
-   ```
-   It retrieves the official architecture-specific AppInstaller manifest, which downloads the MSIX and configures automatic updates.
-4. For manual installation with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
-5. **Updating**: Use Windows automatic updates after installing via AppInstaller, check **Settings → About**, or double-click a newer `.msix` to upgrade in place.
+1. **One-click double-click install (Recommended)**: Download **`Install-OmniDown.cmd`** from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) and double-click it:
+   - Automatically detects your native architecture (`x64` / `ARM64`), checks and installs any missing Lite runtimes (`.NET 10 Desktop Runtime`, `Windows App Runtime 2.7+`, `VC++ v14`) via `winget` or Microsoft-signed official installers, trusts the pinned public `CN=Jordan_QD` certificate on first install, and installs **OmniDown Lite** via `.appinstaller` with Windows automatic updates enabled.
+   - To install the self-contained **Full** edition online instead:
+     ```powershell
+     .\Install-OmniDown.cmd -Online -Variant Full
+     ```
+2. **Offline install**: Download `Install-OmniDown.cmd` together with the matching `.msix` (`OmniDown_*_x64.msix` for offline Full, or `OmniDown_*_x64_Lite.msix` for Lite) into the same folder, then double-click `Install-OmniDown.cmd`.
+3. For manual installation with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
+4. **Updating**: Use Windows automatic updates (via `.appinstaller`), check **Settings → About** (automatically matches your Full or Lite edition), or double-click a newer `.msix` to upgrade in place.
 
 ---
 

@@ -62,19 +62,16 @@
 - **操作系统**：Windows 10（1809 / Build 17763）或 Windows 11（`x64` 或 `ARM64`）
 
 ### 安装步骤
-1. 前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 下载 `Install-OmniDown.ps1`，以及对应 CPU 架构的 `.msix`（离线安装）或 `.appinstaller`（联网安装并启用 Windows 自动更新），将两个文件放在同一个文件夹。
-2. 在该文件夹内打开终端运行：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1
-   ```
-   脚本会自动识别本机架构，在首次安装时仅信任内置并经过指纹核验的 `CN=Jordan_QD` 公开签名证书（导入「本地计算机 → 受信任人」），随后为当前用户完成安装。若目录中同时存在两种文件，默认优先使用本地 `.msix`。
-3. **纯在线安装**：也可以只下载 `Install-OmniDown.ps1`，直接运行：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Install-OmniDown.ps1 -Online
-   ```
-   脚本会自动获取对应架构的官方 `.appinstaller` 发布清单，下载安装包并配置系统自动更新。
-4. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
-5. **后续更新**：通过 `.appinstaller` 安装后可由 Windows 自动检查更新；也可在应用内 **设置 → 关于** 一键更新，或直接双击新版 `.msix` 覆盖安装。
+1. **一键双击安装（推荐）**：前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 单独下载 **`Install-OmniDown.cmd`** 并直接双击运行：
+   - 自动识别本机架构（`x64` / `ARM64`），检测并自动补齐 Lite 版缺失的系统运行时（`.NET 10 Desktop Runtime`、`Windows App Runtime 2.7+`、`VC++ v14`，优先 `winget`，回退微软官方签名安装包）；
+   - 首次安装自动请求管理员权限导入内置指纹核验的 `CN=Jordan_QD` 公开证书，并通过 `.appinstaller` 安装 **Lite 轻量版**且开启系统自动更新。
+   - 如需在线安装离线自包含的 **Full 完整版**：
+     ```powershell
+     .\Install-OmniDown.cmd -Online -Variant Full
+     ```
+2. **本地离线安装**：将 `Install-OmniDown.cmd` 与对应架构的 `.msix`（Full 完整版 `OmniDown_*_x64.msix` 或 Lite 轻量版 `OmniDown_*_x64_Lite.msix`）放在同一目录，双击 `Install-OmniDown.cmd` 即可优先本地安装。
+3. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
+4. **后续更新**：通过 `.appinstaller` 安装后由 Windows 自动检查更新；也可在应用内 **设置 → 关于** 一键更新（自动匹配当前 Full / Lite 变体），或直接双击新版 `.msix` 覆盖安装（Full 与 Lite 共享包身份，互覆不丢数据）。
 
 ---
 
