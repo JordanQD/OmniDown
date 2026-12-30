@@ -256,6 +256,7 @@
   <data name="AboutLicenseCard.Header" xml:space="preserve"><value>本代码和信息按原样提供，不附带任何形式的担保，无论是明示或暗示，包括但不限于对适销性和/或特定用途适用性的暗示担保。</value></data>
   <data name="AboutLicenseLink.Content" xml:space="preserve"><value>OmniDown 许可证</value></data>
   <data name="AboutThirdPartyLink.Content" xml:space="preserve"><value>第三方声明</value></data>
+  <data name="AboutPrivacyLink.Content" xml:space="preserve"><value>隐私政策</value></data>
   <data name="CloneCommandCopiedMessage" xml:space="preserve"><value>已复制克隆命令。</value></data>
 
   <data name="GeneralSettingsTitle.Text" xml:space="preserve"><value>通用</value></data>

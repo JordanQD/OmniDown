@@ -256,6 +256,7 @@
   <data name="AboutLicenseCard.Header" xml:space="preserve"><value>THIS CODE AND INFORMATION IS PROVIDED 'AS IS' WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY AND/OR FITNESS FOR A PARTICULAR PURPOSE.</value></data>
   <data name="AboutLicenseLink.Content" xml:space="preserve"><value>OmniDown license</value></data>
   <data name="AboutThirdPartyLink.Content" xml:space="preserve"><value>Third-party notices</value></data>
+  <data name="AboutPrivacyLink.Content" xml:space="preserve"><value>Privacy policy</value></data>
   <data name="CloneCommandCopiedMessage" xml:space="preserve"><value>Clone command copied.</value></data>
 
   <data name="GeneralSettingsTitle.Text" xml:space="preserve"><value>General</value></data>

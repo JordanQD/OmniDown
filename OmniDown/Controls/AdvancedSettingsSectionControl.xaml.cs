@@ -14,7 +14,12 @@ public sealed partial class AdvancedSettingsSectionControl : UserControl
     {
         InitializeComponent();
         BuildAriaEngineDescription();
+#if OMNIDOWN_STORE_BUILD
+        ManualUpdateButton.Visibility = Visibility.Collapsed;
+        EngineAutoUpdateSettingCard.Visibility = Visibility.Collapsed;
+#else
         ApplyEngineAutoUpdate();
+#endif
     }
 
     private void BuildAriaEngineDescription()

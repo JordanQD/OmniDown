@@ -36,8 +36,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
-    <AppxManifest Include="Package.Dev.appxmanifest" Condition="'$(UseProductionPackageIdentity)' != 'true'" />
-    <AppxManifest Include="Package.appxmanifest" Condition="'$(UseProductionPackageIdentity)' == 'true'" />
+    <AppxManifest Include="Package.Dev.appxmanifest" Condition="'$(UseProductionPackageIdentity)' != 'true' and '$(OmniDownStoreBuild)' != 'true'" />
+    <AppxManifest Include="Package.appxmanifest" Condition="'$(UseProductionPackageIdentity)' == 'true' and '$(OmniDownStoreBuild)' != 'true'" />
+    <AppxManifest Include="Package.Store.appxmanifest" Condition="'$(OmniDownStoreBuild)' == 'true'" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(OmniDownStoreBuild)' == 'true'">

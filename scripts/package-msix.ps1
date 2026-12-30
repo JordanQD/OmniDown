@@ -19,7 +19,8 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $projectPath = Join-Path $repoRoot "OmniDown\OmniDown.csproj"
-$manifestPath = Join-Path (Split-Path -Parent $projectPath) "Package.appxmanifest"
+$manifestFileName = if ($StoreUpload) { "Package.Store.appxmanifest" } else { "Package.appxmanifest" }
+$manifestPath = Join-Path (Split-Path -Parent $projectPath) $manifestFileName
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = Join-Path $repoRoot "artifacts\packages"
 }

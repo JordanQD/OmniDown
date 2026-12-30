@@ -171,12 +171,17 @@
                             x:Uid="AboutLicenseLink"
                             Click="OpenAboutLinkButton_Click"
                             Content="OmniDown license"
-                            Tag="https://github.com/JordanQD/OmniDown/blob/main/LICENSE" />
+                            Tag="https://github.com/JordanQD/OmniDown/blob/master/LICENSE" />
                         <HyperlinkButton
                             x:Uid="AboutThirdPartyLink"
                             Click="OpenAboutLinkButton_Click"
                             Content="Third-party notices"
-                            Tag="https://github.com/JordanQD/OmniDown/blob/main/THIRD_PARTY_NOTICES.md" />
+                            Tag="https://github.com/JordanQD/OmniDown/blob/master/THIRD_PARTY_NOTICES.md" />
+                        <HyperlinkButton
+                            x:Uid="AboutPrivacyLink"
+                            Click="OpenAboutLinkButton_Click"
+                            Content="Privacy policy"
+                            Tag="https://github.com/JordanQD/OmniDown/blob/master/PRIVACY.md" />
                     </StackPanel>
                 </controls:SettingsCard>
             </controls:SettingsExpander.Items>

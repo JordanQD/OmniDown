@@ -196,8 +196,8 @@ namespace OmniDown
             InitializeBenchmarkServerIfEnabled();
             if (!IsPreviewMode)
             {
-                _ = CheckEngineUpdateAsync();
 #if !OMNIDOWN_STORE_BUILD
+                _ = CheckEngineUpdateAsync();
                 AppUpdateCoordinator.StartBackgroundUpdateCheck(
                     DispatcherQueue,
                     Strings.Get,
@@ -209,6 +209,10 @@ namespace OmniDown
 
         private async Task CheckEngineUpdateAsync(bool isManual = false)
         {
+#if OMNIDOWN_STORE_BUILD
+            await Task.CompletedTask;
+            return;
+#else
             if (!isManual)
             {
                 if (!AppPreferencesStore.EngineAutoUpdateEnabled) return;
@@ -289,6 +293,7 @@ namespace OmniDown
                 AppLogger.Warning("EngineUpdater", $"update check failed: {ex.Message}");
                 if (isManual) ShowUserError(UserErrorContext.EngineUpdateCheck, ex);
             }
+#endif
         }
 
         private static void TryBustUpdateCache()

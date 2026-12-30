@@ -88,6 +88,7 @@
                     </Grid>
                 </controls:SettingsCard>
                 <controls:SettingsCard
+                    x:Name="EngineAutoUpdateSettingCard"
                     x:Uid="EngineAutoUpdateSettingCard"
                     Header="自动更新内核">
                     <ToggleSwitch
