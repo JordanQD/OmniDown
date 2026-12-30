@@ -36,6 +36,17 @@ namespace OmniDown
                 return ".preview";
             }
 
+            try
+            {
+                if (string.Equals(Windows.ApplicationModel.Package.Current.Id.Name, "OmniDown.Dev", StringComparison.OrdinalIgnoreCase))
+                {
+                    return ".dev";
+                }
+            }
+            catch
+            {
+            }
+
             return string.Empty;
         }
 

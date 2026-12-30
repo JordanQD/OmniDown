@@ -7,6 +7,25 @@
         x:Name="AboutSettingsContent"
         Margin="0,8,0,36"
         Spacing="4">
+        <controls:SettingsCard
+            x:Name="StoreUpdateCard"
+            Visibility="Collapsed">
+            <controls:SettingsCard.HeaderIcon>
+                <FontIcon Glyph="&#xE895;" />
+            </controls:SettingsCard.HeaderIcon>
+            <controls:SettingsCard.Description>
+                <HyperlinkButton
+                    x:Name="StoreReleaseNotesLink"
+                    Padding="0"
+                    NavigateUri="https://github.com/JordanQD/OmniDown/releases" />
+            </controls:SettingsCard.Description>
+            <Button
+                x:Name="StoreCheckUpdatesButton"
+                AutomationProperties.AutomationId="SettingsStoreCheckUpdates"
+                Style="{StaticResource AccentButtonStyle}"
+                Click="StoreCheckUpdatesButton_Click" />
+        </controls:SettingsCard>
+
         <controls:SettingsExpander
             x:Name="UpdateExpander">
             <controls:SettingsExpander.HeaderIcon>

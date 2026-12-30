@@ -6,7 +6,23 @@ namespace OmniDown.Services.Shell;
 
 internal sealed class TrayIconService : IDisposable
 {
-    private static readonly Guid TrayIconGuid = new("7E4D9C2B-6F5A-4B18-9A3E-2D8F1C4E6B90");
+    private static readonly Guid TrayIconGuid = ResolveTrayIconGuid();
+
+    private static Guid ResolveTrayIconGuid()
+    {
+        try
+        {
+            if (string.Equals(Windows.ApplicationModel.Package.Current.Id.Name, "OmniDown.Dev", StringComparison.OrdinalIgnoreCase))
+            {
+                return new Guid("9B2E5A14-3C8D-4F71-B620-5E1A8D3C9F42");
+            }
+        }
+        catch
+        {
+        }
+
+        return new Guid("7E4D9C2B-6F5A-4B18-9A3E-2D8F1C4E6B90");
+    }
 
     private readonly TrayIcon _trayIcon;
     private readonly Func<bool> _isEngineRunning;

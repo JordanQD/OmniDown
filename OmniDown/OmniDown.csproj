@@ -13,10 +13,10 @@
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
-    <!-- Full / Lite / Store deployment switches:
-         - Full (default): OmniDownSelfContained=true -> SelfContained=true, WindowsAppSDKSelfContained=true
-         - Lite: OmniDownSelfContained=false -> SelfContained=false, WindowsAppSDKSelfContained=false
-         - Store: OmniDownStoreBuild=true -> SelfContained=true, WindowsAppSDKSelfContained=false, defines OMNIDOWN_STORE_BUILD -->
+    <!-- On the msstore branch, default to Microsoft Store compliance mode
+         (hides GitHub/engine self-updaters, redirects Check Updates to Microsoft Store,
+          uses Package.Store.appxmanifest on production/packaging builds). -->
+    <OmniDownStoreBuild Condition="'$(OmniDownStoreBuild)' == ''">true</OmniDownStoreBuild>
     <OmniDownSelfContained Condition="'$(OmniDownSelfContained)' == ''">true</OmniDownSelfContained>
     <OmniDownWindowsAppSDKSelfContained Condition="'$(OmniDownWindowsAppSDKSelfContained)' == '' and '$(OmniDownStoreBuild)' == 'true'">false</OmniDownWindowsAppSDKSelfContained>
     <OmniDownWindowsAppSDKSelfContained Condition="'$(OmniDownWindowsAppSDKSelfContained)' == ''">$(OmniDownSelfContained)</OmniDownWindowsAppSDKSelfContained>
@@ -36,9 +36,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
-    <AppxManifest Include="Package.Dev.appxmanifest" Condition="'$(UseProductionPackageIdentity)' != 'true' and '$(OmniDownStoreBuild)' != 'true'" />
+    <AppxManifest Include="Package.Dev.appxmanifest" Condition="'$(UseProductionPackageIdentity)' != 'true'" />
     <AppxManifest Include="Package.appxmanifest" Condition="'$(UseProductionPackageIdentity)' == 'true' and '$(OmniDownStoreBuild)' != 'true'" />
-    <AppxManifest Include="Package.Store.appxmanifest" Condition="'$(OmniDownStoreBuild)' == 'true'" />
+    <AppxManifest Include="Package.Store.appxmanifest" Condition="'$(UseProductionPackageIdentity)' == 'true' and '$(OmniDownStoreBuild)' == 'true'" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(OmniDownStoreBuild)' == 'true'">

@@ -10,6 +10,7 @@ namespace OmniDown.Controls;
 
 public sealed partial class AboutSettingsSectionControl : UserControl
 {
+    private const string MicrosoftStoreProductUri = "ms-windows-store://pdp/?productid=9P07KH2R325B";
     private bool _syncingUpdatePreferences;
 
     public AboutSettingsSectionControl()
@@ -17,6 +18,8 @@ public sealed partial class AboutSettingsSectionControl : UserControl
         InitializeComponent();
 #if OMNIDOWN_STORE_BUILD
         UpdateExpander.Visibility = Visibility.Collapsed;
+        StoreUpdateCard.Visibility = Visibility.Visible;
+        ApplyStoreUpdateLabels();
 #else
         ApplyUpdateStaticLabels();
 #endif
@@ -26,7 +29,9 @@ public sealed partial class AboutSettingsSectionControl : UserControl
 
     internal SettingSearchEntry[] SearchEntries =>
     [
-#if !OMNIDOWN_STORE_BUILD
+#if OMNIDOWN_STORE_BUILD
+        new(StoreUpdateCard, "update", "upgrade", "store", "release", "notes", "version", "更新", "升级", "商店", "版本", "发行说明"),
+#else
         new(UpdateExpander, "update", "upgrade", "release", "notes", "version", "更新", "升级", "版本", "发行说明"),
 #endif
         new(AboutAppCard, "about", "version", "omnidown", "关于", "版本"),
@@ -48,6 +53,8 @@ public sealed partial class AboutSettingsSectionControl : UserControl
     {
 #if OMNIDOWN_STORE_BUILD
         UpdateExpander.Visibility = Visibility.Collapsed;
+        StoreUpdateCard.Visibility = Visibility.Visible;
+        ApplyStoreUpdateLabels();
 #else
         AppUpdateService.Shared.StateChanged -= UpdateService_StateChanged;
         AppUpdateService.Shared.StateChanged += UpdateService_StateChanged;
@@ -67,6 +74,19 @@ public sealed partial class AboutSettingsSectionControl : UserControl
     {
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcher = DispatcherQueue;
         dispatcher?.TryEnqueue(() => SyncUpdateUi(snapshot));
+    }
+
+    private void ApplyStoreUpdateLabels()
+    {
+        StoreUpdateCard.Header = AppUpdateCoordinator.GetCurrentVersionDisplay();
+        StoreReleaseNotesLink.Content = Strings.Get("UpdateReleaseNotes");
+        StoreReleaseNotesLink.NavigateUri = AppUpdateCoordinator.GetCurrentReleasePageUri();
+        StoreCheckUpdatesButton.Content = Strings.Get("UpdateCheckButton");
+    }
+
+    private async void StoreCheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        await Launcher.LaunchUriAsync(new Uri(MicrosoftStoreProductUri));
     }
 
     private void ApplyUpdateStaticLabels()

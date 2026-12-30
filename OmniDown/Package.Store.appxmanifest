@@ -9,20 +9,14 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 uap5 com rescap">
 
-  <!--
-    TODO (Microsoft Partner Center):
-    Before uploading .msixupload to Microsoft Store, replace Identity/@Name,
-    Identity/@Publisher, and Properties/PublisherDisplayName below with the
-    exact values assigned in Partner Center -> Product Identity.
-  -->
   <Identity
-    Name="4a0e4208-8be1-4e00-90d0-404bf41c73d8"
-    Publisher="CN=Jordan_QD"
+    Name="JordanQD.OmniDown"
+    Publisher="CN=55B82F9D-39B5-4EC7-8696-862731CE35AA"
     Version="0.3.2.0" />
 
   <Properties>
     <DisplayName>OmniDown</DisplayName>
-    <PublisherDisplayName>OmniDown</PublisherDisplayName>
+    <PublisherDisplayName>Jordan_QD</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
