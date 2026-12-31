@@ -14,6 +14,16 @@
   <a href="https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5"><img src="https://img.shields.io/badge/Engine-aria2--next%203.1.5-2ea44f.svg" alt="Engine: aria2-next 3.1.5" /></a>
 </p>
 
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9P07KH2R325B?hl=zh-cn&mode=direct">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://get.microsoft.com/images/zh-cn%20dark.svg" />
+      <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" width="200" alt="从 Microsoft Store 获取" />
+    </picture>
+  </a>
+</p>
+
 ---
 
 > **OmniDown** 是一款基于 **WinUI 3**、**Windows App SDK**、**C#** 与 **.NET 10** 构建的原生 Windows 下载管理器，通过本地 JSON-RPC 驱动 `aria2-next` / `aria2` 内核完成传输——纯粹的原生 Fluent 体验，非 Electron 或 WebView 套壳。
@@ -51,7 +61,7 @@
 ### Windows 11 原生体验
 - **Fluent Design 细节**：Mica 材质、深浅色与系统主题自适应、原生 `ListView` 多选、面包屑设置导航及丝滑页面切换动画。
 - **轻量后台运行**：独立后台运行时宿主（`AppRuntimeHost`），支持**无窗口静默开机自启**与托盘自动内存回收（后台驻留约 16–33 MB）、原生 Fluent 托盘右键菜单、系统通知、任务栏进度、下载防休眠、协议关联与 Windows 小组件。
-- **双轨自动更新**：在 **设置 → 关于** 内置 GitHub Releases 更新器（24 小时静默检查、按流量计费网络避让、后台下载与一键覆盖安装），并同步提供 `.appinstaller` 托管更新。
+- **微软商店自动更新**：通过 **Microsoft Store** 分发并自动更新（应用内 **设置 → 关于** 一键直达商店检查更新）。
 - **中英双语**：完整支持简体中文与英文界面。
 
 ---
@@ -61,17 +71,18 @@
 ### 系统要求
 - **操作系统**：Windows 10（1809 / Build 17763）或 Windows 11（`x64` 或 `ARM64`）
 
-### 安装步骤
-1. **一键双击安装（推荐）**：前往 [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) 单独下载 **`Install-OmniDown.cmd`** 并直接双击运行：
-   - 自动识别本机架构（`x64` / `ARM64`），检测并自动补齐 Lite 版缺失的系统运行时（`.NET 10 Desktop Runtime`、`Windows App Runtime 2.7+`、`VC++ v14`，优先 `winget`，回退微软官方签名安装包）；
-   - 首次安装自动请求管理员权限导入内置指纹核验的 `CN=Jordan_QD` 公开证书，并通过 `.appinstaller` 安装 **Lite 轻量版**且开启系统自动更新。
-   - 如需在线安装离线自包含的 **Full 完整版**：
-     ```powershell
-     .\Install-OmniDown.cmd -Online -Variant Full
-     ```
-2. **本地离线安装**：将 `Install-OmniDown.cmd` 与对应架构的 `.msix`（Full 完整版 `OmniDown_*_x64.msix` 或 Lite 轻量版 `OmniDown_*_x64_Lite.msix`）放在同一目录，双击 `Install-OmniDown.cmd` 即可优先本地安装。
-3. 如需手动安装或查看图文步骤，请参阅 **[安装教程](docs/INSTALL.md)**。
-4. **后续更新**：通过 `.appinstaller` 安装后由 Windows 自动检查更新；也可在应用内 **设置 → 关于** 一键更新（自动匹配当前 Full / Lite 变体），或直接双击新版 `.msix` 覆盖安装（Full 与 Lite 共享包身份，互覆不丢数据）。
+### 从 Microsoft Store 安装（官方渠道）
+
+<a href="https://apps.microsoft.com/detail/9P07KH2R325B?hl=zh-cn&mode=direct">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://get.microsoft.com/images/zh-cn%20dark.svg" />
+    <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" width="180" alt="从 Microsoft Store 获取" />
+  </picture>
+</a>
+
+- 前往 **[Microsoft Store](https://apps.microsoft.com/detail/9P07KH2R325B?hl=zh-cn&mode=direct)** 一键安装（同时支持 `x64` 与 `ARM64`），免手动信任证书，并由微软商店自动推送更新。
+- **[GitHub Releases](https://github.com/JordanQD/OmniDown/releases)** 仅保留版本更新日志，不再提供安装包下载；开发者也可以参考下方步骤从源码构建。
 
 ---
 

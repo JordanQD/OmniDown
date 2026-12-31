@@ -1,4 +1,4 @@
-name: Build and Release MSIX
+name: Create Release Notes
 
 on:
   push:
@@ -6,15 +6,10 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      aria2_next_version:
-        description: 'aria2-next version to bundle (without leading v)'
+      tag:
+        description: 'Release tag (e.g. v0.3.3); defaults to Package.Store.appxmanifest version'
         required: false
-        default: '3.1.5'
-      create_draft_release:
-        description: 'Create a GitHub Draft Release with the built MSIX packages'
-        required: false
-        default: false
-        type: boolean
+        default: ''
       prerelease:
         description: 'Mark the Draft Release as a pre-release'
         required: false
@@ -24,206 +19,49 @@ on:
 permissions:
   contents: write
 
-env:
-  ARIA2_NEXT_VERSION: ${{ github.event.inputs.aria2_next_version || '3.1.5' }}
-
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            file_arch: x64
-            rid: win-x64
-            engine_pattern: windows-x86_64
-          - arch: ARM64
-            file_arch: arm64
-            rid: win-arm64
-            engine_pattern: windows-arm64
-    defaults:
-      run:
-        shell: pwsh
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Verify manifest version on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
-          $manifestVersion = $manifest.Package.Identity.Version
-          $tagVersion = "${{ github.ref_name }}".TrimStart('v')
-          Write-Host "Tag: $tagVersion | Manifest: $manifestVersion"
-          if (-not ($manifestVersion -eq $tagVersion -or $manifestVersion -eq "$tagVersion.0")) {
-            throw "Tag version '$tagVersion' does not match Package.appxmanifest Version '$manifestVersion'."
-          }
-
-      - name: Download aria2-next binary (${{ matrix.arch }})
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $ver = $env:ARIA2_NEXT_VERSION
-          $tag = "v$ver"
-          $engineDir = "OmniDown/Engines/aria2/${{ matrix.rid }}"
-          New-Item -ItemType Directory -Force -Path $engineDir | Out-Null
-
-          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/AnInsomniacy/aria2-next/releases/tags/$tag" -Headers @{ 'User-Agent' = 'OmniDown-Release-CI' }
-          $asset = $release.assets | Where-Object { $_.name -match '${{ matrix.engine_pattern }}' } | Select-Object -First 1
-          if (-not $asset) {
-            throw "Could not find ${{ matrix.engine_pattern }} asset in AnInsomniacy/aria2-next $tag."
-          }
-
-          $downloadFile = Join-Path $env:RUNNER_TEMP $asset.name
-          Write-Host "Downloading $($asset.browser_download_url)..."
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $downloadFile -UseBasicParsing
-
-          $targetExe = Join-Path $engineDir "aria2-next.exe"
-          if ($asset.name.EndsWith('.exe', [System.StringComparison]::OrdinalIgnoreCase)) {
-            Copy-Item -LiteralPath $downloadFile -Destination $targetExe -Force
-          } elseif ($asset.name.EndsWith('.zip', [System.StringComparison]::OrdinalIgnoreCase)) {
-            $extractDir = Join-Path $env:RUNNER_TEMP "aria2-next-extract"
-            Expand-Archive -LiteralPath $downloadFile -DestinationPath $extractDir -Force
-            $exe = Get-ChildItem -Path $extractDir -Recurse -Filter '*.exe' | Select-Object -First 1
-            if (-not $exe) { throw "No .exe found inside $($asset.name)." }
-            Copy-Item -LiteralPath $exe.FullName -Destination $targetExe -Force
-          } else {
-            throw "Unsupported aria2-next asset format: $($asset.name)"
-          }
-          Write-Host "Bundled engine (${{ matrix.arch }}): $((Get-Item $targetExe).Length) bytes"
-
-      - name: Build and sign Full & Lite MSIX (${{ matrix.arch }})
-        env:
-          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
-          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $certFile = Join-Path $env:RUNNER_TEMP 'omnidown-signing.pfx'
-          $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/release'
-          try {
-            $hasCert = -not [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64)
-            if ($hasCert) {
-              [IO.File]::WriteAllBytes($certFile, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64.Trim()))
-            } else {
-              Write-Warning 'SIGNING_CERT_PFX_BASE64 secret is not configured; building unsigned MSIX.'
-            }
-
-            foreach ($variant in @('Full', 'Lite')) {
-              Write-Host "=== Packaging ${{ matrix.arch }} ($variant) ==="
-              if ($hasCert) {
-                pwsh -NoProfile -File ./scripts/package-msix.ps1 `
-                  -Configuration Release `
-                  -Architecture ${{ matrix.arch }} `
-                  -Variant $variant `
-                  -CertPath $certFile `
-                  -CertPassword $env:SIGNING_CERT_PASSWORD `
-                  -ReleaseFileName `
-                  -BundleAria2Next `
-                  -OutputDir $outDir
-              } else {
-                pwsh -NoProfile -File ./scripts/package-msix.ps1 `
-                  -Configuration Release `
-                  -Architecture ${{ matrix.arch }} `
-                  -Variant $variant `
-                  -Unsigned `
-                  -ReleaseFileName `
-                  -BundleAria2Next `
-                  -OutputDir $outDir
-              }
-              if ($LASTEXITCODE -ne 0) { throw "MSIX packaging failed for ${{ matrix.arch }} ($variant)." }
-            }
-          } finally {
-            if (Test-Path -LiteralPath $certFile) {
-              Remove-Item -LiteralPath $certFile -Force
-            }
-          }
-
-      - name: Upload MSIX artifact (${{ matrix.arch }})
-        uses: actions/upload-artifact@v4
-        with:
-          name: omnidown-msix-${{ matrix.file_arch }}
-          path: artifacts/release/*.msix
-          if-no-files-found: error
-          retention-days: 14
-
   release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_draft_release == true
-    runs-on: windows-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download x64 MSIX
-        uses: actions/download-artifact@v4
-        with:
-          name: omnidown-msix-x64
-          path: release-assets
-
-      - name: Download ARM64 MSIX
-        uses: actions/download-artifact@v4
-        with:
-          name: omnidown-msix-arm64
-          path: release-assets
-
-      - name: Download corresponding aria2-next GPLv2 source archive
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $tag = "v$($env:ARIA2_NEXT_VERSION)"
-          $srcArchive = "release-assets/aria2-next-$tag-src.tar.gz"
-          Invoke-WebRequest -Uri "https://github.com/AnInsomniacy/aria2-next/archive/refs/tags/$tag.tar.gz" -OutFile $srcArchive -UseBasicParsing
-          Write-Host "Source archive: $((Get-Item $srcArchive).Length) bytes"
-
-      - name: Stage installer script and appinstaller manifests
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Copy-Item -LiteralPath './scripts/Install-OmniDown.cmd' -Destination 'release-assets/Install-OmniDown.cmd' -Force
-          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
-          $ver = $manifest.Package.Identity.Version
-          $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref_name }}" } else { "v$($ver -replace '\.0$', '')" }
-          foreach ($arch in @('x64', 'arm64')) {
-            pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
-              -MsixPath "release-assets/OmniDown_${ver}_${arch}.msix" `
-              -Architecture $arch `
-              -Version $ver `
-              -Tag $tag `
-              -OutputPath "release-assets/OmniDown_${arch}.appinstaller"
-            pwsh -NoProfile -File ./scripts/New-AppInstaller.ps1 `
-              -MsixPath "release-assets/OmniDown_${ver}_${arch}_Lite.msix" `
-              -Architecture $arch `
-              -Version $ver `
-              -Tag $tag `
-              -OutputPath "release-assets/OmniDown_${arch}_Lite.appinstaller"
-          }
-
-      - name: Create Draft GitHub Release
+      - name: Create changelog-only Draft GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.appxmanifest
+          [xml]$manifest = Get-Content -Raw -LiteralPath ./OmniDown/Package.Store.appxmanifest
           $ver = $manifest.Package.Identity.Version
-          $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref_name }}" } else { "v$($ver -replace '\.0$', '')" }
-          $files = (Get-ChildItem release-assets -File | ForEach-Object { $_.FullName })
-          $args = @('release', 'create', $tag) + $files + @(
+          $tag = if ("${{ github.ref }}".StartsWith('refs/tags/')) {
+            "${{ github.ref_name }}"
+          } elseif (-not [string]::IsNullOrWhiteSpace("${{ inputs.tag }}")) {
+            "${{ inputs.tag }}".Trim()
+          } else {
+            "v$($ver -replace '\.0$', '')"
+          }
+
+          $notes = @"
+          ### Download / 下载安装
+
+          OmniDown is officially distributed via the **Microsoft Store** (supports both `x64` and `ARM64` with automatic updates):
+
+          - **[Get OmniDown from Microsoft Store](https://apps.microsoft.com/detail/9P07KH2R325B?mode=direct)**
+          "@
+
+          $args = @(
+            'release', 'create', $tag,
             '--draft',
             '--generate-notes',
-            '--title', "OmniDown $tag"
+            '--title', "OmniDown $tag",
+            '--notes', $notes
           )
           if ("${{ inputs.prerelease }}" -eq 'true') {
             $args += '--prerelease'
           }
+
           gh @args
-          if ($LASTEXITCODE -ne 0) { throw "Failed to create draft release." }
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create draft release for $tag." }

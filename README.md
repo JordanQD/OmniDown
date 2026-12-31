@@ -14,6 +14,16 @@
   <a href="https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5"><img src="https://img.shields.io/badge/Engine-aria2--next%203.1.5-2ea44f.svg" alt="Engine: aria2-next 3.1.5" /></a>
 </p>
 
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9P07KH2R325B?hl=en-us&mode=direct">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://get.microsoft.com/images/en-us%20dark.svg" />
+      <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store" />
+    </picture>
+  </a>
+</p>
+
 ---
 
 > **OmniDown** is a native Windows desktop download manager built with **WinUI 3**, **Windows App SDK**, **C#**, and **.NET 10**. It controls a local `aria2-next` / `aria2` engine over JSON-RPC — pure native Fluent UI, not an Electron or WebView wrapper.
@@ -51,7 +61,7 @@
 ### Native Windows 11 Experience
 - **Fluent Design Craft**: Mica backdrop, adaptive light/dark/system themes, native `ListView` selection, breadcrumb settings navigation, and smooth page transitions.
 - **Lightweight Background Runtime**: Decoupled background host (`AppRuntimeHost`) with **windowless silent autostart**, aggressive tray memory trimming (~16–33 MB in tray), native Fluent tray context menu, Windows toast notifications, taskbar progress, sleep prevention, protocol associations, and Windows Widgets.
-- **Dual-Track Auto-Updates**: Built-in GitHub Releases updater in **Settings → About** (24h silent check, metered-network awareness, background download, one-click install) alongside Windows `.appinstaller` support.
+- **Automatic Store Updates**: Distributed and automatically updated through the **Microsoft Store** (with a one-click shortcut in **Settings → About**).
 - **Bilingual UI**: Full English and Simplified Chinese localization.
 
 ---
@@ -61,16 +71,18 @@
 ### Requirements
 - **OS**: Windows 10 (1809 / Build 17763) or Windows 11 (`x64` or `ARM64`)
 
-### Installation Steps
-1. **One-click double-click install (Recommended)**: Download **`Install-OmniDown.cmd`** from [GitHub Releases](https://github.com/JordanQD/OmniDown/releases) and double-click it:
-   - Automatically detects your native architecture (`x64` / `ARM64`), checks and installs any missing Lite runtimes (`.NET 10 Desktop Runtime`, `Windows App Runtime 2.7+`, `VC++ v14`) via `winget` or Microsoft-signed official installers, trusts the pinned public `CN=Jordan_QD` certificate on first install, and installs **OmniDown Lite** via `.appinstaller` with Windows automatic updates enabled.
-   - To install the self-contained **Full** edition online instead:
-     ```powershell
-     .\Install-OmniDown.cmd -Online -Variant Full
-     ```
-2. **Offline install**: Download `Install-OmniDown.cmd` together with the matching `.msix` (`OmniDown_*_x64.msix` for offline Full, or `OmniDown_*_x64_Lite.msix` for Lite) into the same folder, then double-click `Install-OmniDown.cmd`.
-3. For manual installation with screenshots, see **[docs/INSTALL.md](docs/INSTALL.md)** (Chinese).
-4. **Updating**: Use Windows automatic updates (via `.appinstaller`), check **Settings → About** (automatically matches your Full or Lite edition), or double-click a newer `.msix` to upgrade in place.
+### Install from Microsoft Store (Official)
+
+<a href="https://apps.microsoft.com/detail/9P07KH2R325B?hl=en-us&mode=direct">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://get.microsoft.com/images/en-us%20dark.svg" />
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="180" alt="Get it from Microsoft Store" />
+  </picture>
+</a>
+
+- Install directly from the **[Microsoft Store](https://apps.microsoft.com/detail/9P07KH2R325B?hl=en-us&mode=direct)** for both `x64` and `ARM64` — no manual certificates required, with automatic updates managed by Windows.
+- **[GitHub Releases](https://github.com/JordanQD/OmniDown/releases)** is used for version changelogs and release notes only (installer binaries are distributed exclusively via the Microsoft Store).
 
 ---
 
